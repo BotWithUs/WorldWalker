@@ -263,5 +263,27 @@
       "never allow",
       "never buy"
     ]
+  },
+  {
+    "name": "Kazgar (npc 2086) in the Lumbridge Castle cellar caves: Follow asks where to go",
+    "min_x": 3224,
+    "min_y": 9604,
+    "max_x": 3238,
+    "max_y": 9618,
+    "plane": 0,
+    "answers": [
+      "Dorgeshuun"
+    ]
+  },
+  {
+    "name": "Mistag (npc 2084) in the Dorgeshuun Mines: Follow asks where to go",
+    "min_x": 3306,
+    "min_y": 9606,
+    "max_x": 3322,
+    "max_y": 9620,
+    "plane": 0,
+    "answers": [
+      "Lumbridge"
+    ]
   }
 ]
