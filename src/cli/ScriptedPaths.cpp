@@ -971,6 +971,85 @@ namespace
         }
         return {"phasmatys_barrier", Outcome::Pass, nullptr};
     }
+
+    constexpr std::int32_t kMineDoor = 78505;           // GOBLIN_MINE2012_CAVE_DOOR
+    constexpr std::int32_t kLostTribeVarbit = 13963;    // LOST_TRIBE_QUEST, done at 11
+    constexpr std::int32_t kDorgeshuunVarbit = 11533;   // DTTD_MAIN, done at 13
+
+    // True when `route` uses a transition on loc `objectId`.
+    bool usesLoc(const std::vector<ww::format::TransitionRecord> &route, std::int32_t objectId)
+    {
+        return std::any_of(route.begin(), route.end(),
+            [objectId](const ww::format::TransitionRecord &tx) { return tx.objectId == objectId; });
+    }
+
+    // Category 10 - a named route: Lumbridge to Dorgesh-Kaan through the castle
+    // cellar, the Lost Tribe hole, Kazgar and the mine door. Every row past the
+    // cellar trapdoor once named object_id 0 and was dropped by the bake, so the
+    // city had no way in at all (BWU-SUQQQQ). The door needs Death to the
+    // Dorgeshuun as well as The Lost Tribe. Skips on an artifact without the door.
+    CaseResult dorgeshKaan(const ww::format::ArtifactReader &reader,
+                           ww::runtime::PathAssembler &assembler)
+    {
+        const auto txs = reader.transitions();
+        const auto baked = txs.begin() + reader.bakedTransitions();
+        if (std::none_of(txs.begin(), baked,
+                         [](const ww::format::TransitionRecord &tx) { return tx.objectId == kMineDoor; }))
+        {
+            return {"dorgesh_kaan", Outcome::Skip, "the artifact predates the mine door row"};
+        }
+        constexpr std::int32_t kCityX = 2720;
+        constexpr std::int32_t kCityY = 5280;
+        ww::runtime::CapabilitySnapshot done;
+        done.setVarbit(kLostTribeVarbit, 11);
+        done.setVarbit(kDorgeshuunVarbit, 13);
+        if (!usesLoc(routeTransitions(reader, assembler, done, 3222, 3218, kCityX, kCityY), kMineDoor))
+        {
+            return {"dorgesh_kaan", Outcome::Fail, "both quests done: no route through the mine door"};
+        }
+        ww::runtime::CapabilitySnapshot lostTribeOnly = done;
+        lostTribeOnly.setVarbit(kDorgeshuunVarbit, 12);
+        if (!routeTransitions(reader, assembler, lostTribeOnly, 3222, 3218, kCityX, kCityY).empty())
+        {
+            return {"dorgesh_kaan", Outcome::Fail, "Death to the Dorgeshuun unfinished: city reached"};
+        }
+        return {"dorgesh_kaan", Outcome::Pass, nullptr};
+    }
+
+    constexpr std::int32_t kArcMiniquestVarbit = 33059;  // ELR0_MINIQUEST, done at 3
+    constexpr std::int32_t kArcMapToggleVarbit = 34241;  // ELR1_MAP_TOGGLE, 0 = the Arc map
+    constexpr std::int32_t kTortlePortalVarbit = 33874;  // ELR1_REWARD_TORTLE_PORTAL_UNLOCKED
+    constexpr std::int32_t kColonyPortal = 105111;      // ELR2_TORTLE_PORTAL_DIVINER_TO_COLONY
+
+    // Category 11 - a named route: Port Sarim to the west turtle island of The
+    // Arc (BWU-DHGBGW), by Gully's boat to the Islands That Once Were Turtles
+    // and two tortle portals. Gully needs the Arc miniquest (33059 = 3) and the
+    // Arc side of his map (34241 = 0); the second portal is charged at 33874 = 2.
+    CaseResult arcTurtles(const ww::format::ArtifactReader &reader,
+                          ww::runtime::PathAssembler &assembler)
+    {
+        const auto txs = reader.transitions();
+        const auto baked = txs.begin() + reader.bakedTransitions();
+        if (std::none_of(txs.begin(), baked,
+                         [](const ww::format::TransitionRecord &tx) { return tx.objectId == kColonyPortal; }))
+        {
+            return {"arc_turtles", Outcome::Skip, "the artifact predates the tortle portal rows"};
+        }
+        ww::runtime::CapabilitySnapshot arc;
+        arc.setVarbit(kArcMiniquestVarbit, 3);
+        arc.setVarbit(kArcMapToggleVarbit, 0);
+        arc.setVarbit(kTortlePortalVarbit, 2);
+        if (!usesLoc(routeTransitions(reader, assembler, arc, 3053, 3248, 2103, 11425), kColonyPortal))
+        {
+            return {"arc_turtles", Outcome::Fail, "Arc done, portals charged: no route to the colony"};
+        }
+        arc.setVarbit(kTortlePortalVarbit, 1);
+        if (!routeTransitions(reader, assembler, arc, 3053, 3248, 2103, 11425).empty())
+        {
+            return {"arc_turtles", Outcome::Fail, "colony portal uncharged: colony reached"};
+        }
+        return {"arc_turtles", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -994,6 +1073,8 @@ int runScriptedPaths(const char *wwaPath)
             portSarimBoat(reader, assembler),
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
+            dorgeshKaan(reader, assembler),
+            arcTurtles(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
