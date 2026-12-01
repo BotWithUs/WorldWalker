@@ -7138,7 +7138,13 @@
     "option_index": 0,
     "dest_x": 3522,
     "dest_y": 3285,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2355,
+        "value": 110
+      }
+    }
   },
   {
     "name": "Traverse",
@@ -18262,7 +18268,13 @@
     "option_index": 0,
     "dest_x": 3522,
     "dest_y": 3285,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2355,
+        "value": 110
+      }
+    }
   },
   {
     "name": "Boats",
@@ -18275,7 +18287,13 @@
     "option_index": 0,
     "dest_x": 3498,
     "dest_y": 3380,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2355,
+        "value": 110
+      }
+    }
   },
   {
     "name": "Boats",
