@@ -40304,7 +40304,13 @@
     "option_index": 0,
     "dest_x": 2875,
     "dest_y": 9880,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2331,
+        "value": 5
+      }
+    }
   },
   {
     "name": "Dungeon entrances",
@@ -42634,7 +42640,13 @@
     "option_index": 0,
     "dest_x": 2820,
     "dest_y": 9882,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2331,
+        "value": 5
+      }
+    }
   },
   {
     "name": "Dungeon entrances",
