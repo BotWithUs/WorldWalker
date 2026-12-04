@@ -47667,5 +47667,57 @@
     "dest_x": 2208,
     "dest_y": 4946,
     "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4672,
+    "x": 2506,
+    "y": 3864,
+    "plane": 1,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2506,
+    "dest_y": 3863,
+    "dest_plane": 1
+  },
+  {
+    "name": "Open",
+    "object_id": 4672,
+    "x": 2506,
+    "y": 3863,
+    "plane": 1,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2506,
+    "dest_y": 3864,
+    "dest_plane": 1
+  },
+  {
+    "name": "Open",
+    "object_id": 4672,
+    "x": 2506,
+    "y": 3856,
+    "plane": 1,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2506,
+    "dest_y": 3857,
+    "dest_plane": 1
+  },
+  {
+    "name": "Open",
+    "object_id": 4672,
+    "x": 2506,
+    "y": 3857,
+    "plane": 1,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2506,
+    "dest_y": 3856,
+    "dest_plane": 1
   }
 ]
