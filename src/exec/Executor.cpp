@@ -157,6 +157,17 @@ namespace ww::exec
         // target interface as param3>>16, which the chain loop gates on.
         constexpr int32_t kComponentActionId = 57;
 
+        // Fairy ring dial (interface 784, gamevals FAIRYRINGS_*): per dial the
+        // anticlockwise and clockwise turn buttons, then the Teleport button.
+        // A turn that does not move the dial varbit within the poll budget is
+        // retried; past kFairyDialMaxTurns clicks on one dial the step fails.
+        constexpr int32_t kFairyDialAnticlockwise[3] = {7, 16, 25};
+        constexpr int32_t kFairyDialClockwise[3]     = {8, 17, 26};
+        constexpr int32_t kFairyRingTeleportComponent = 23;
+        constexpr int32_t kFairyRingClickOption       = 1;
+        constexpr int32_t kFairyDialPollTicks         = 4;
+        constexpr int32_t kFairyDialMaxTurns          = 6;
+
         // Re-plan budget. Each walk-stuck recovery and each teleport-allowed
         // flip consumes one re-plan; the cap stops a pathological loop (e.g.,
         // a planner that keeps proposing the same unreachable step) from
@@ -576,6 +587,63 @@ namespace ww::exec
         return WwStatus::Arrived;
     }
 
+    WwStatus Executor::turnFairyDial(int32_t dial, int32_t target) const
+    {
+        const int32_t varbit = data::kFairyRingDialVarbits[dial];
+        int32_t face = 0;
+        callbacks->readVarbits(callbacks->user, &varbit, 1, &face);
+        for (int32_t turns = 0; (face & 3) != target; ++turns)
+        {
+            if (turns >= kFairyDialMaxTurns)
+            {
+                return WwStatus::Failed;
+            }
+            // Clockwise moves the face up by one; take the shorter way round.
+            const bool clockwise = ((target - face) & 3) <= 2;
+            const int32_t comp = clockwise ? kFairyDialClockwise[dial]
+                                           : kFairyDialAnticlockwise[dial];
+            callbacks->runChainStep(callbacks->user,
+                                    static_cast<int32_t>(data::ChainStepKind::Click),
+                                    kComponentActionId, kFairyRingClickOption, kNoSubComponent,
+                                    (data::kFairyRingInterface << 16) | comp, 0, 0, 0, 0, 0);
+            const int32_t before = face;
+            for (int32_t poll = 0; poll < kFairyDialPollTicks && face == before; ++poll)
+            {
+                const WwStatus st = sleepCancellable(1);
+                if (st != WwStatus::Arrived)
+                {
+                    return st;
+                }
+                callbacks->readVarbits(callbacks->user, &varbit, 1, &face);
+            }
+        }
+        return WwStatus::Arrived;
+    }
+
+    WwStatus Executor::dialFairyRing(const format::ChainStepRecord &cs) const
+    {
+        const WwStatus open = waitForInterface(data::kFairyRingInterface);
+        if (open != WwStatus::Arrived)
+        {
+            return open;
+        }
+        const int32_t targets[3] = {cs.a, cs.b, cs.c};
+        for (int32_t dial = 0; dial < 3; ++dial)
+        {
+            const WwStatus st = turnFairyDial(dial, targets[dial] & 3);
+            if (st != WwStatus::Arrived)
+            {
+                return st;
+            }
+        }
+        callbacks->runChainStep(callbacks->user,
+                                static_cast<int32_t>(data::ChainStepKind::Click),
+                                kComponentActionId, kFairyRingClickOption, kNoSubComponent,
+                                (data::kFairyRingInterface << 16) | kFairyRingTeleportComponent,
+                                0, 0, 0, 0, 0);
+        return WwStatus::Arrived;
+    }
+
     void Executor::dispatchChainStep(const format::ChainStepRecord &cs) const
     {
         callbacks->runChainStep(callbacks->user, static_cast<int32_t>(cs.kind),
@@ -686,6 +754,12 @@ namespace ww::exec
                 // clicks it; the chain's WaitInterface is what notices a miss.
                 dispatchChainStep(cs);
                 return WwStatus::Arrived;
+            }
+            case data::ChainStepKind::DialFairyRing:
+            {
+                // Turn the three dials to faces a,b,c by plain component
+                // clicks, reading each dial's varbit back, then Teleport.
+                return dialFairyRing(cs);
             }
             default:
             {

@@ -75,6 +75,7 @@ static_assert(WW_CHAIN_STEP_DIALOGUE_SELECT == static_cast<int>(ww::data::ChainS
 static_assert(WW_CHAIN_STEP_CLICK_ITEM      == static_cast<int>(ww::data::ChainStepKind::ClickItem));
 static_assert(WW_CHAIN_STEP_DIALOGUE_ANSWER == static_cast<int>(ww::data::ChainStepKind::DialogueAnswer));
 static_assert(WW_CHAIN_STEP_CLICK_NPC       == static_cast<int>(ww::data::ChainStepKind::ClickNpc));
+static_assert(WW_CHAIN_STEP_DIAL_FAIRY_RING == static_cast<int>(ww::data::ChainStepKind::DialFairyRing));
 
 // Backs the opaque ww_artifact handle with the loaded, validated artifact.
 //

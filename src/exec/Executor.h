@@ -987,6 +987,14 @@ namespace ww::exec
         // host-side kinds (DialogueSelect paging).
         void dispatchChainStep(const format::ChainStepRecord &cs) const;
 
+        // DialFairyRing: wait for the ring interface, turn each dial to its
+        // face (cs.a..c, 0..3) and press Teleport. Failed when a dial will not
+        // reach its face within the turn budget.
+        WwStatus dialFairyRing(const format::ChainStepRecord &cs) const;
+
+        // Click one dial's turn buttons until its varbit reads `target`.
+        WwStatus turnFairyDial(int32_t dial, int32_t target) const;
+
         // Resolve a ClickItem step's worn-vs-backpack variant using `tx`'s item
         // requirements (the candidate item ids) + the isItemWorn callback, then
         // forward the chosen variant (iface, comp, option, sub, special) to the

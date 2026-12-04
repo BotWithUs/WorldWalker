@@ -452,6 +452,33 @@ namespace
       ]
     })";
 
+    // A fairy ring code step: "dis" loads as dial faces 1,0,1 (letters adcb /
+    // ilkj / psrq); a code that is not three dial letters refuses the load.
+    const char *const kFairyCodeFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: DIS", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "requirements": { "items": [ { "id": 65001, "count": 1 } ] },
+          "chain": [ { "wait_interface": 784 }, { "fairy_ring_code": "dis" } ] }
+      ]
+    })";
+
+    const char *const kFairyCodeBadLetterFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: bad", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "chain": [ { "fairy_ring_code": "dzs" } ] }
+      ]
+    })";
+
+    const char *const kFairyCodeShortFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: short", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "chain": [ { "fairy_ring_code": "di" } ] }
+      ]
+    })";
+
     // A typo inside a gate object: loaded as `value` 0 (an exact match on 0)
     // before gate keys were checked.
     const char *const kGateKeyTypoFixture = R"({
@@ -1079,6 +1106,22 @@ namespace
         return fail(label);
     }
 
+    int checkFairyCode(const std::filesystem::path &dir)
+    {
+        const ww::data::LoadedDatasets loaded = loadFixture(dir, kFairyCodeFixture);
+        const std::vector<Transition> &txs = loaded.model.transitions;
+        const bool isDial = txs.size() == 1 && txs[0].chain.size() == 2
+                         && txs[0].chain[1].kind == ChainStepKind::DialFairyRing
+                         && txs[0].chain[1].a == 1 && txs[0].chain[1].b == 0
+                         && txs[0].chain[1].c == 1;
+        std::printf("fairy code: dis -> dial 1,0,1 %d (expect 1)\n", isDial ? 1 : 0);
+        int failures = isDial ? 0 : fail("fairy code: dis did not load as faces 1,0,1");
+        failures += expectLoadThrows(dir, "a fairy code with a bad letter",
+                                     kFairyCodeBadLetterFixture);
+        failures += expectLoadThrows(dir, "a two-letter fairy code", kFairyCodeShortFixture);
+        return failures;
+    }
+
     // A dialogue_select's `text` packs into f..i four printable ASCII bytes
     // per slot little-endian, and the item + varbit_at_least gate pair of the
     // row loads ANDed (both requirements on one transition). A text that is
@@ -1504,6 +1547,7 @@ namespace
             failures += checkWornSetGate(dir);
             failures += expectLoadThrows(dir, "worn as an object", kWornAsObjectFixture);
             failures += checkSelectText(dir);
+            failures += checkFairyCode(dir);
             failures += expectLoadThrows(dir, "a scalar skill gate", kScalarSkillFixture);
             failures += expectLoadThrows(dir, "a varp_bit gate past bit 31",
                                          kVarpBitOutOfRangeFixture);

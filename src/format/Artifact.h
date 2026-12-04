@@ -199,6 +199,8 @@ namespace ww::format
         //                   (data::kClickItemBackpackSpecial / kClickItemWornDirect)
         //   ClickNpc:       a=option, b..d=search centre x,y,plane, e=radius,
         //                   f..g=NPC type id range (inclusive)
+        //   DialFairyRing:  a..c=dial faces 0..3 (data::kFairyRingDialLetters);
+        //                   run by the executor as Clicks, never sent to the host
         int32_t  a;
         int32_t  b;
         int32_t  c;
