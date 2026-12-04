@@ -1360,6 +1360,13 @@ Left as they were, and still dropped: the near-duplicate row one tile east
 answers yet. Not run against a live client: the wait and whether the fare
 raises a conversation are unverified.
 
+The fare does raise one (2026-12-04). Clicking Captain Tobias opens a chat
+page about the 30-coin fare, which the executor continues, and then an
+option list (1188) with "Take me to Karamja, please." and "No, thank you."
+No zone covered the dock, so the bot stood there forever. A dialog zone
+around the dock and the captain (3020,3208 to 3036,3224, plane 0) now
+answers "Take me to Karamja". The return trip is unchanged.
+
 ## Stronghold of Security (2026-10-24)
 
 Nothing reached the Stronghold of Security (entrance 16154 `SOS_DUNG_ENT_OPEN`,

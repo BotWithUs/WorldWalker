@@ -121,6 +121,17 @@
     ]
   },
   {
+    "name": "Port Sarim dock, Captain Tobias's Karamja boat (npc 376 at 3028,3216): the 30-coin fare question",
+    "min_x": 3020,
+    "min_y": 3208,
+    "max_x": 3036,
+    "max_y": 3224,
+    "plane": 0,
+    "answers": [
+      "Take me to Karamja"
+    ]
+  },
+  {
     "name": "Stronghold of Security, Vault of War: the doors' security questions (safe answers, see README)",
     "min_x": 1856,
     "min_y": 5184,
