@@ -9501,6 +9501,2502 @@
           }
         ]
       }
+    },
+    {
+      "name": "Portable fairy ring: AIQ",
+      "members": true,
+      "global": true,
+      "dest_x": 2996,
+      "dest_y": 3114,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "aiq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: AIR",
+      "members": true,
+      "global": true,
+      "dest_x": 2700,
+      "dest_y": 3247,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "air"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: AIS",
+      "members": true,
+      "global": true,
+      "dest_x": 2030,
+      "dest_y": 5982,
+      "dest_plane": 2,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ais"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 18021,
+            "value": 250
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: AJQ",
+      "members": true,
+      "global": true,
+      "dest_x": 2735,
+      "dest_y": 5221,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ajq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 11533,
+            "value": 13
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: AJR",
+      "members": true,
+      "global": true,
+      "dest_x": 2780,
+      "dest_y": 3613,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ajr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: AJS",
+      "members": true,
+      "global": true,
+      "dest_x": 2500,
+      "dest_y": 3896,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ajs"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: AKQ",
+      "members": true,
+      "global": true,
+      "dest_x": 2319,
+      "dest_y": 3619,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "akq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: AKS",
+      "members": true,
+      "global": true,
+      "dest_x": 2571,
+      "dest_y": 2956,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "aks"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: ALP",
+      "members": true,
+      "global": true,
+      "dest_x": 2468,
+      "dest_y": 4189,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "alp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 9928,
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: ALQ",
+      "members": true,
+      "global": true,
+      "dest_x": 3597,
+      "dest_y": 3495,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "alq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: ALR",
+      "members": true,
+      "global": true,
+      "dest_x": 3059,
+      "dest_y": 4875,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "alr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: ALS",
+      "members": true,
+      "global": true,
+      "dest_x": 2644,
+      "dest_y": 3495,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "als"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BIP",
+      "members": true,
+      "global": true,
+      "dest_x": 3410,
+      "dest_y": 3324,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bip"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BIQ",
+      "members": true,
+      "global": true,
+      "dest_x": 3251,
+      "dest_y": 3095,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "biq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BIR",
+      "members": true,
+      "global": true,
+      "dest_x": 2455,
+      "dest_y": 4396,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bir"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 9928,
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: BIS",
+      "members": true,
+      "global": true,
+      "dest_x": 2635,
+      "dest_y": 3266,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bis"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BJP",
+      "members": true,
+      "global": true,
+      "dest_x": 3347,
+      "dest_y": 3540,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bjp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 52991,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: BJQ",
+      "members": true,
+      "global": true,
+      "dest_x": 1737,
+      "dest_y": 5342,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bjq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 12078,
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: BJS",
+      "members": true,
+      "global": true,
+      "dest_x": 1359,
+      "dest_y": 5635,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bjs"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 30276,
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: BKP",
+      "members": true,
+      "global": true,
+      "dest_x": 2385,
+      "dest_y": 3035,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bkp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BKQ",
+      "members": true,
+      "global": true,
+      "dest_x": 3041,
+      "dest_y": 4532,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bkq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BKR",
+      "members": true,
+      "global": true,
+      "dest_x": 3469,
+      "dest_y": 3431,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bkr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BKS",
+      "members": true,
+      "global": true,
+      "dest_x": 3599,
+      "dest_y": 1410,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "bks"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 60595,
+            "value": 51
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: BLP",
+      "members": true,
+      "global": true,
+      "dest_x": 4622,
+      "dest_y": 5147,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "blp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: BLR",
+      "members": true,
+      "global": true,
+      "dest_x": 2740,
+      "dest_y": 3351,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "blr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CIP",
+      "members": true,
+      "global": true,
+      "dest_x": 2513,
+      "dest_y": 3884,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cip"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        },
+        "varp_at_least": {
+          "id": 2262,
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CIQ",
+      "members": true,
+      "global": true,
+      "dest_x": 2528,
+      "dest_y": 3127,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ciq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CIS",
+      "members": true,
+      "global": true,
+      "dest_x": 3419,
+      "dest_y": 4772,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cis"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CJR",
+      "members": true,
+      "global": true,
+      "dest_x": 2705,
+      "dest_y": 3576,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cjr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CJS",
+      "members": true,
+      "global": true,
+      "dest_x": 2901,
+      "dest_y": 2930,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cjs"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 36856,
+            "value": 1
+          }
+        ],
+        "varp_at_least": {
+          "id": 2265,
+          "value": 75
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CKQ",
+      "members": true,
+      "global": true,
+      "dest_x": 3086,
+      "dest_y": 2704,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ckq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 36140,
+            "value": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: CKR",
+      "members": true,
+      "global": true,
+      "dest_x": 2801,
+      "dest_y": 3003,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "ckr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CKS",
+      "members": true,
+      "global": true,
+      "dest_x": 3447,
+      "dest_y": 3470,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cks"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CLP",
+      "members": true,
+      "global": true,
+      "dest_x": 3082,
+      "dest_y": 3206,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "clp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: CLR",
+      "members": true,
+      "global": true,
+      "dest_x": 2735,
+      "dest_y": 2742,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "clr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 9928,
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: CLS",
+      "members": true,
+      "global": true,
+      "dest_x": 2682,
+      "dest_y": 3081,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "cls"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DIP",
+      "members": true,
+      "global": true,
+      "dest_x": 3763,
+      "dest_y": 2930,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dip"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DIR",
+      "members": true,
+      "global": true,
+      "dest_x": 3038,
+      "dest_y": 5348,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dir"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DIS",
+      "members": true,
+      "global": true,
+      "dest_x": 3092,
+      "dest_y": 3137,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dis"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DJP",
+      "members": true,
+      "global": true,
+      "dest_x": 2658,
+      "dest_y": 3230,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "djp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DJR",
+      "members": true,
+      "global": true,
+      "dest_x": 2676,
+      "dest_y": 3587,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "djr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DJS",
+      "members": true,
+      "global": true,
+      "dest_x": 2130,
+      "dest_y": 3369,
+      "dest_plane": 1,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "djs"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 23198,
+            "value": 400
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: DKP",
+      "members": true,
+      "global": true,
+      "dest_x": 2900,
+      "dest_y": 3111,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dkp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DKQ",
+      "members": true,
+      "global": true,
+      "dest_x": 4183,
+      "dest_y": 5726,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dkq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 11610,
+            "value": 400
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: DKR",
+      "members": true,
+      "global": true,
+      "dest_x": 3129,
+      "dest_y": 3496,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dkr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DKS",
+      "members": true,
+      "global": true,
+      "dest_x": 2744,
+      "dest_y": 3719,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dks"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DLP",
+      "members": true,
+      "global": true,
+      "dest_x": 3742,
+      "dest_y": 1601,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dlp"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 12056,
+            "value": 90
+          },
+          {
+            "id": 52651,
+            "value": 170
+          }
+        ]
+      }
+    },
+    {
+      "name": "Portable fairy ring: DLQ",
+      "members": true,
+      "global": true,
+      "dest_x": 3423,
+      "dest_y": 3016,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dlq"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DLR",
+      "members": true,
+      "global": true,
+      "dest_x": 2213,
+      "dest_y": 3099,
+      "dest_plane": 0,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dlr"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        }
+      }
+    },
+    {
+      "name": "Portable fairy ring: DLS",
+      "members": true,
+      "global": true,
+      "dest_x": 3501,
+      "dest_y": 9821,
+      "dest_plane": 3,
+      "cost": 20.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 784
+        },
+        {
+          "fairy_ring_code": "dls"
+        },
+        {
+          "wait": 6
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 41076,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 12056,
+          "value": 90
+        },
+        "varp_at_least": {
+          "id": 2696,
+          "value": 105
+        }
+      }
     }
   ]
 }

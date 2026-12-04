@@ -1824,6 +1824,76 @@ with tokens before stage 7 charges them without `Pay toll`, and the worn
 bedsheet, which the barrier refuses ("You can't pass the barriers of Port
 Phasmatys while wearing the bedsheet"); no gate expresses it.
 
+## Fairy rings (2026-12-04)
+
+BWU-32S8CZ: the walker had no coded fairy ring network. It has two parts now.
+
+**The dial step.** A chain step `{"fairy_ring_code": "dis"}` loads as
+`DialFairyRing` with the three dial faces (0..3). Each dial's letters, in
+face order, are `adcb`, `ilkj` and `psrq` (V1 `Constants.handleFairyRing`;
+clientscript 964 turns faces 0/1/2/3 to 0/270/180/90 degrees). Anything other
+than three letters, each on its own dial, faults the row. The executor runs
+the step itself on interface 784 (gamevals `FAIRYRINGS`). For each dial it
+reads varbit 12072 / 12073 / 12074 (`FAIRYRING1..3`) and clicks the shorter
+turn button, anticlockwise 7 / 16 / 25 or clockwise 8 / 17 / 26. A clockwise
+turn adds one face. It reads the varbit back after every click. When all
+three dials are set it clicks Teleport (23). If a dial is not set after six
+turns, the step fails. The host only ever sees plain component Clicks. An
+older DLL faults the rows that carry the step, so a datasets or artifact
+update with these rows must ship with the DLL that knows the step.
+
+**Rows.** Codes, landing tiles and gates are from V1's `teleports.dat`
+(51 codes). The ring locs are from a locdump of the cache: one "Fairy ring"
+loc (options `Configure`, `Zanaris`, `Last-destination`) at each landing
+tile. A player lands on the ring itself.
+
+- `transport_links`: one row per ring with a loc and per destination code,
+  `Configure` (option 0), then `wait_interface 784`, the code and a 6-tick
+  wait. 45 origins x 49 destinations = 2205 rows, named `Fairy ring <from>
+  to <to>`.
+- `item_teleports`: one row per code for the portable fairy ring (41076):
+  backpack op 1 `Teleport` [1473,5,1,-1], or worn op `Teleport`
+  (`wear_op1`, pocket slot 17) [1464,15,2,17]; then the same dial steps.
+  50 rows, named `Portable fairy ring: <code>`.
+- Every row needs `varbit_at_least` 12056 (`FAIRY2_QUEENCURE_QUEST`) >= 90,
+  plus the destination's own V1 gates. In V1, `exact=false` means at least
+  (`Requirement.java`), so these become `varbit_at_least` / `varp_at_least`:
+  AIS 18021 >= 250; AJQ 11533 >= 13 (its 13322 >= 0 always holds and is
+  dropped); ALP / BIR / CLR 9928 >= 180; BJP 52991 >= 2; BJQ 12078 >= 1;
+  BJS 30276 >= 1; BKS 60595 >= 51; CIP varp 2262 >= 10; CJS 36856 >= 1 and
+  varp 2265 >= 75; CKQ 36140 >= 100; DJS 23198 >= 400; DKQ 11610 >= 400;
+  DLP 52651 >= 170; DLS varp 2696 >= 105.
+- AJQ, BJP, BJQ, BJS and CJS have no ring loc at their V1 landing tile, so
+  they are destinations only. CKP is left out: V1 lands on plane 0 but the
+  ring loc there (14127) is on plane 1.
+
+**Not modelled.** The Zanaris hub and `Last-destination`; the travel log; a
+dramen or lunar staff (V1 does not gate on one); the house fairy ring and
+Passage of the Abyss (see the BWU-32S8CZ write-up).
+
+**A pocket goal now routes in.** The BIS ring stands in a fenced pocket at
+Ardougne Zoo (area 9679 around 2635,3266). Before these rows that pocket had
+no edges, so a goal inside it snapped to the zoo outside the fence. Now the
+ring links it, so the planner routes in by ring, and finds no route when
+rings are disabled or gated off. A goal outside the fence (2638,3266) routes
+as before.
+
+`wwcli path`, bake of this branch, `--teleports datasets`:
+
+| Query | Flags | Result |
+|---|---|---|
+| Wizards' Tower 3092,3140 -> Zoo 2635,3268 | `--ungated --varbit 12056=90` | 19.4, ring DIS -> BIS |
+| same | `--ungated --varbit 12056=89` | no route |
+| Mudskipper 2996,3116 -> Mort Myre 3469,3433 | `--disable teleports,lodestones` | 18.4, ring AIQ -> BKR |
+| same | same, `--varbit 12056=0` | 483.7, on foot |
+| Burthorpe 2899,3544 -> Feldip 2571,2958 | `--ungated --item 41076=1 --varbit 12056=90` | 21.4, portable ring AKS |
+| same | `--ungated --item 41076=1 --varbit 12056=89` | 876.9, no ring |
+| Burthorpe -> DLS 3501,9823,3 | `--ungated --item 41076=1 --varbit 12056=90 --varp 2696=105` | 15.4, portable ring DLS |
+| same | same, `--varp 2696=104` | no route |
+
+**Not verified live:** the dial turn direction (V1: clockwise adds one), the
+six-tick settle, and that the ring lands exactly on its loc tile.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
