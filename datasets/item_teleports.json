@@ -7972,6 +7972,317 @@
           "value": 1
         }
       }
+    },
+    {
+      "name": "Luck of the Dwarves: Miscellania",
+      "members": true,
+      "global": true,
+      "dest_x": 2508,
+      "dest_y": 3860,
+      "dest_plane": 1,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              2,
+              12
+            ],
+            "backpack": [
+              1473,
+              5,
+              7,
+              -1
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 0,
+            "text": "Miscellania"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 39812,
+            "count": 1
+          },
+          {
+            "id": 44559,
+            "count": 1
+          },
+          {
+            "id": 39814,
+            "count": 1
+          },
+          {
+            "id": 44560,
+            "count": 1
+          }
+        ],
+        "varp_at_least": {
+          "id": 2236,
+          "value": 100
+        }
+      }
+    },
+    {
+      "name": "Luck of the Dwarves: Grand Exchange",
+      "members": true,
+      "global": true,
+      "dest_x": 3163,
+      "dest_y": 3464,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              12
+            ],
+            "backpack": [
+              1473,
+              5,
+              7,
+              -1
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 1,
+            "text": "Grand Exchange"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 39812,
+            "count": 1
+          },
+          {
+            "id": 44559,
+            "count": 1
+          },
+          {
+            "id": 39814,
+            "count": 1
+          },
+          {
+            "id": 44560,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Luck of the Dwarves: Keldagrim",
+      "members": true,
+      "global": true,
+      "dest_x": 2857,
+      "dest_y": 10199,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              12
+            ],
+            "backpack": [
+              1473,
+              5,
+              7,
+              -1
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 2,
+            "text": "Keldagrim"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 39812,
+            "count": 1
+          },
+          {
+            "id": 44559,
+            "count": 1
+          },
+          {
+            "id": 39814,
+            "count": 1
+          },
+          {
+            "id": 44560,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": [
+          {
+            "id": 23653,
+            "value": 1
+          },
+          {
+            "id": 23654,
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Luck of the Dwarves: Dwarven Outpost",
+      "members": true,
+      "global": true,
+      "dest_x": 2550,
+      "dest_y": 3477,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              6,
+              12
+            ],
+            "backpack": [
+              1473,
+              5,
+              7,
+              -1
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 3,
+            "text": "Dwarven Outpost"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 39812,
+            "count": 1
+          },
+          {
+            "id": 44559,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 52158,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Hazelmere's signet ring: Dwarven Outpost",
+      "members": true,
+      "global": true,
+      "dest_x": 2550,
+      "dest_y": 3477,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              6,
+              12
+            ],
+            "backpack": [
+              1473,
+              5,
+              7,
+              -1
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 4,
+            "text": "Dwarven Outpost"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 39814,
+            "count": 1
+          },
+          {
+            "id": 44560,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 52158,
+          "value": 1
+        }
+      }
     }
   ]
 }

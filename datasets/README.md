@@ -239,6 +239,21 @@ check` proves each lands in a seedable area near the intended destination,
 not that it is the real landing spot. Correct them from the first live log
 that uses a row.
 
+## Luck of the Dwarves (39812)
+
+Rows for Miscellania, Grand Exchange, Keldagrim and Dwarven Outpost
+(BWU-PB2GVD), held by the ring, its `(i)` copy (44559) and Hazelmere's
+signet ring and its `(i)` copy (39814, 44560), which carry the same ops.
+Worn, each destination is its own equipment op (`wear_op1..3`, `wear_op5`
+-> option 2, 3, 4, 6 on slot 12) and teleports directly (`worn_direct`);
+carried, `Rub` is op 7 and opens the 720 chooser, picked by text with the
+worn-op order as the fallback index. Hazelmere's ring lists `Hazelmere`
+before the outpost, so its outpost row is separate with index 4. Landing
+tiles and gates are V1's: Miscellania needs varp 2236 (MISC_QUEST) >= 100,
+which the live host does not send yet, so that row stays unplanned live;
+Keldagrim needs varbits 23653 and 23654 >= 1; the outpost needs the luck
+enchantment varbit 52158 >= 1.
+
 ## Op check
 
 A row's `option_index` must name an option its origin has: for a loc row, an
