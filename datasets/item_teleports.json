@@ -8475,6 +8475,1032 @@
           }
         ]
       }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Archaeology Campus",
+      "members": true,
+      "global": true,
+      "dest_x": 3336,
+      "dest_y": 3378,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 1
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Kharid-et",
+      "members": true,
+      "global": true,
+      "dest_x": 3345,
+      "dest_y": 3194,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 2
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Everlight",
+      "members": true,
+      "global": true,
+      "dest_x": 3697,
+      "dest_y": 3206,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 3
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Infernal Source",
+      "members": true,
+      "global": true,
+      "dest_x": 3271,
+      "dest_y": 3504,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 4
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Stormguard Citadel",
+      "members": true,
+      "global": true,
+      "dest_x": 2680,
+      "dest_y": 3403,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 5
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Warforge",
+      "members": true,
+      "global": true,
+      "dest_x": 2409,
+      "dest_y": 2824,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 6
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Art Critic Jacques",
+      "members": true,
+      "global": true,
+      "dest_x": 3254,
+      "dest_y": 3453,
+      "dest_plane": 2,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 7
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Chief Tess",
+      "members": true,
+      "global": true,
+      "dest_x": 2550,
+      "dest_y": 2853,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 8
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Generals Bentnoze & Wartface",
+      "members": true,
+      "global": true,
+      "dest_x": 2957,
+      "dest_y": 3510,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 9
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Isaura",
+      "members": true,
+      "global": true,
+      "dest_x": 2921,
+      "dest_y": 9701,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 10
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Sir Atcha",
+      "members": true,
+      "global": true,
+      "dest_x": 2963,
+      "dest_y": 3346,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 12
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Soran",
+      "members": true,
+      "global": true,
+      "dest_x": 3181,
+      "dest_y": 3417,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 13
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Velucia",
+      "members": true,
+      "global": true,
+      "dest_x": 3342,
+      "dest_y": 3383,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 14
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Wise Old Man",
+      "members": true,
+      "global": true,
+      "dest_x": 3088,
+      "dest_y": 3254,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 15
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Orthen",
+      "members": true,
+      "global": true,
+      "dest_x": 5457,
+      "dest_y": 2339,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 16
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Sharrigan",
+      "members": true,
+      "global": true,
+      "dest_x": 5456,
+      "dest_y": 2344,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 17
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Senntisten",
+      "members": true,
+      "global": true,
+      "dest_x": 1784,
+      "dest_y": 1296,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 18
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Eblis",
+      "members": true,
+      "global": true,
+      "dest_x": 3214,
+      "dest_y": 2953,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 19
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master archaeologist's outfit quick teleport: Daemonheim",
+      "members": true,
+      "global": true,
+      "dest_x": 3428,
+      "dest_y": 3699,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              3,
+              0
+            ],
+            "worn_direct": true
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "varbit": {
+          "id": 48157,
+          "value": 20
+        },
+        "items": [
+          {
+            "id": 49941,
+            "count": 1
+          }
+        ],
+        "worn": [
+          {
+            "id": 49941
+          },
+          {
+            "id": 49942
+          },
+          {
+            "id": 49943
+          },
+          {
+            "id": 49944
+          },
+          {
+            "id": 49945
+          }
+        ]
+      }
     }
   ]
 }
