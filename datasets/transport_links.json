@@ -47563,5 +47563,109 @@
         }
       ]
     }
+  },
+  {
+    "name": "Open",
+    "object_id": 4629,
+    "x": 2207,
+    "y": 4943,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2207,
+    "dest_y": 4944,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4629,
+    "x": 2207,
+    "y": 4944,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2207,
+    "dest_y": 4943,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4633,
+    "x": 2208,
+    "y": 4943,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2208,
+    "dest_y": 4944,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4633,
+    "x": 2208,
+    "y": 4944,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2208,
+    "dest_y": 4943,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4633,
+    "x": 2207,
+    "y": 4946,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2207,
+    "dest_y": 4945,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4633,
+    "x": 2207,
+    "y": 4945,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2207,
+    "dest_y": 4946,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4629,
+    "x": 2208,
+    "y": 4946,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2208,
+    "dest_y": 4945,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 4629,
+    "x": 2208,
+    "y": 4945,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2208,
+    "dest_y": 4946,
+    "dest_plane": 0
   }
 ]
