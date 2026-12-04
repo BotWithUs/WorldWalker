@@ -47477,5 +47477,91 @@
         "value": 15
       }
     }
+  },
+  {
+    "name": "Quick-pay(100)",
+    "object_id": 9038,
+    "x": 2816,
+    "y": 3083,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 1,
+    "dest_x": 2817,
+    "dest_y": 3083,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 6306,
+          "count": 100
+        }
+      ]
+    },
+    "extra_cost": 10
+  },
+  {
+    "name": "Open",
+    "object_id": 9038,
+    "x": 2817,
+    "y": 3083,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2816,
+    "dest_y": 3083,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 6306,
+          "count": 100
+        }
+      ]
+    }
+  },
+  {
+    "name": "Quick-pay(100)",
+    "object_id": 9039,
+    "x": 2816,
+    "y": 3084,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 1,
+    "dest_x": 2817,
+    "dest_y": 3084,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 6306,
+          "count": 100
+        }
+      ]
+    },
+    "extra_cost": 10
+  },
+  {
+    "name": "Open",
+    "object_id": 9039,
+    "x": 2817,
+    "y": 3084,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2816,
+    "dest_y": 3084,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 6306,
+          "count": 100
+        }
+      ]
+    }
   }
 ]
