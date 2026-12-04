@@ -270,6 +270,26 @@ which the live host does not send yet, so that row stays unplanned live;
 Keldagrim needs varbits 23653 and 23654 >= 1; the outpost needs the luck
 enchantment varbit 52158 >= 1.
 
+## Master archaeologist's outfit (49941..49945)
+
+Nineteen rows, one per destination of the hat's worn `Quick teleport` op
+(`wear_op2` -> equipment option 3 on the head slot), for BWU-29PHY8 (a
+player in the full outfit was sent by the journal to the Campus). The
+quick teleport goes straight to the one destination the player configured,
+which varbit 48157 (`ARCH_ELITE_SKILLING_OUTFIT_QUICK_TELEPORT_EXPANDED`)
+holds as a number; each row is gated on that number (V1 `teleports.dat`:
+1 Campus, 2 Kharid-et, 3 Everlight, 4 Infernal Source, 5 Stormguard, 6
+Warforge, 7 Art Critic Jacques, 8 Chief Tess, 9 Bentnoze & Wartface, 10
+Isaura, 12 Sir Atcha, 13 Soran, 14 Velucia, 15 Wise Old Man, 16 Orthen, 17
+Sharrigan, 18 Senntisten, 19 Eblis, 20 Daemonheim; V1 has no 11) and on all
+five pieces worn (`worn`), the set the cache names as struct 36003
+`ARCH_ELITE_SKILLING_OUTFIT`. Landing tiles are V1's.
+
+Not added: the hat's full `Teleport` menu. V1 works it as a 1188 option
+(dig sites or collectors) and then a 720 list; neither the labels nor their
+order are in the cache (the menu is built by the server), and the host's
+text pick reads only the 720 chooser.
+
 ## Op check
 
 A row's `option_index` must name an option its origin has: for a loc row, an
