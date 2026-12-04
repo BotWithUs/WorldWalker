@@ -11,6 +11,7 @@
 #  pragma warning(pop)
 #endif
 
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -20,6 +21,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -672,6 +674,41 @@ namespace ww::data
             return true;
         }
 
+        // `fairy_ring_code: "dis"`: dial that code on the open fairy-ring
+        // interface and teleport. Each letter must be one its dial shows
+        // (data::kFairyRingDialLetters), case-insensitive; anything else fails
+        // the load rather than dial a code nobody wrote.
+        bool parseFairyRingCodeStep(const json &step, std::vector<ChainStep> &out)
+        {
+            if (!step.contains("fairy_ring_code"))
+            {
+                return false;
+            }
+            const json &node = step.at("fairy_ring_code");
+            const std::string code = node.is_string() ? node.get<std::string>() : std::string{};
+            if (code.size() != 3)
+            {
+                throw std::runtime_error("chain.fairy_ring_code must be three letters");
+            }
+            int32_t faces[3]{};
+            for (std::size_t dial = 0; dial < 3; ++dial)
+            {
+                const char letter = static_cast<char>(
+                    std::tolower(static_cast<unsigned char>(code[dial])));
+                const std::string_view letters = kFairyRingDialLetters[dial];
+                const std::size_t face = letters.find(letter);
+                if (face == std::string_view::npos)
+                {
+                    throw std::runtime_error("chain.fairy_ring_code '" + code
+                                             + "': no such letter on dial "
+                                             + std::to_string(dial + 1));
+                }
+                faces[dial] = static_cast<int32_t>(face);
+            }
+            out.push_back({ChainStepKind::DialFairyRing, faces[0], faces[1], faces[2]});
+            return true;
+        }
+
         void parseChain(const json &node, std::vector<ChainStep> &out)
         {
             if (!node.contains("chain") || !node.at("chain").is_array())
@@ -689,6 +726,7 @@ namespace ww::data
                 parseWaitInterfaceStep,
                 parseDialogueSelectStep,
                 parseClickItemStep,
+                parseFairyRingCodeStep,
             };
             for (const json &step : node.at("chain"))
             {

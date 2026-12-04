@@ -723,6 +723,7 @@ WW_API void ww_path_free(WwPath *path);
 #define WW_CHAIN_STEP_CLICK_ITEM      4
 #define WW_CHAIN_STEP_DIALOGUE_ANSWER 5  /* never baked; the executor sends it itself */
 #define WW_CHAIN_STEP_CLICK_NPC       6
+#define WW_CHAIN_STEP_DIAL_FAIRY_RING 7  /* never sent; the executor turns the dials with CLICKs */
 
 /* Capacity of WwTransitionInfo's arrays. Generous: the largest record in the
    artifact shipped 2026-10-05 has 4 requirements and 5 chain steps, and the
