@@ -1773,6 +1773,89 @@ with tokens before stage 7 charges them without `Pay toll`, and the worn
 bedsheet, which the barrier refuses ("You can't pass the barriers of Port
 Phasmatys while wearing the bedsheet"); no gate expresses it.
 
+## Dorgesh-Kaan and The Arc (2026-11-29)
+
+Two SDN reports on 2026-11-29: every walk into Dorgesh-Kaan failed at once
+from War's Retreat and Lumbridge (BWU-SUQQQQ, an elite scan clue), and every
+walk to the Islands That Once Were Turtles (2103,11425) failed from
+everywhere, for a player carrying the Arc journal (BWU-DHGBGW). In a bake of
+master both goals had no route at all, with the permissive snapshot or `--ungated`.
+
+**Why.** Both ways in were in `transport_links.json` already, but every row
+past the Lumbridge Castle cellar trapdoor, every Gully boat row and every
+tortle portal row named `object_id` 0 with no `npc`, and the bake drops such
+a row as naming nothing to click (`no-loc`). The ids come from V1's link data
+(rs3-nav-api `mapdata.zip`, `areas.dat`), checked against gameval and
+rs3-cs2-dumps; the quest ends are `quests.json`'s `endvalue`.
+
+**Dorgesh-Kaan rows** (V1's way: cellar, the Lost Tribe hole, Kazgar, the
+mine door):
+
+| Row | Loc / NPC | Gate |
+|---|---|---|
+| cellar ladder up 3208,9616 -> 3210,3216 | 29355 `DI1_LADDER_FROM_CELLAR` | none |
+| hole 3219,9618 <-> 3222,9618 | 6898 / 78450, morph to `Squeeze-through` from 13963 = 4 | 13963 `LOST_TRIBE_QUEST` >= 11 |
+| hole 3224,9603 <-> 3224,9599 (swamp caves) | 78443 / 78631 | none (V1 had none) |
+| Kazgar 3232,9610 -> 3313,9613 | npc 2086 `LOST_TRIBE_GUIDE_THERE`, op 2 `Follow` | 13963 >= 11 |
+| Mistag 3313,9613 -> 3232,9610 | npc 2084 `LOST_TRIBE_MISTAG`, op 2 `Follow` | 13963 >= 11 |
+| mine door 3317,9602 -> 2747,5374 | 78505 `GOBLIN_MINE2012_CAVE_DOOR` | 13963 >= 11 and 11533 `DTTD_MAIN` >= 13 |
+| bone door 2748,5374 -> 3318,9602 (new) | 22945 `DORGESH_BONEDOOR_ENTRANCE` | same |
+
+`Follow` asks where to go in the option list (1188). A chain's
+`dialogue_select` picks by text only on 720 today, so two dialog zones answer
+it instead: `Dorgeshuun` around Kazgar, `Lumbridge` around Mistag. A zone has
+one answer list, so the guides' other destination (the water mill cellar,
+behind Death to the Dorgeshuun) and Dartog's two rows are disabled with a
+reason. The door gate on Death to the Dorgeshuun is ours, not V1's: V1 left
+the door ungated and gated the AJQ fairy ring inside the city on 11533 >= 13.
+
+**The Arc rows:**
+
+- **Gully** (npc 22942 `ELR0_QUARTERMASTER_01`, op 0 `Travel`): his map is
+  interface 1776 `ELR1_MAP`, one button per island, named in gameval: 0 Tuai
+  Leit, 1 Goshima, 2 Waiko, 3 Aminishi, 4 Islands That Once Were Turtles, 10
+  Cyclosis, 16 Whale's Maw. Gate: 33059 `ELR0_MINIQUEST` >= 3 (V1's), and
+  34241 `ELR1_MAP_TOGGLE` = 0, because V1 clicked the map's back button (44)
+  first when that toggle was set and a chain cannot branch. Cyclosis also
+  takes V1's varp 4036 `POP_ISLAND_TRACKER` >= 1, which the live host does
+  not supply yet (see "A varp gate is denied"). The seven rows back to Port
+  Sarim are disabled: V1 clicked 1776:65, which gameval names a button
+  layer, not a destination.
+- **Tortle portals**: 105109 / 105110 (2251,11431 <-> 2216,11482), 105111 /
+  105112 (2191,11475 <-> 2105,11444) and 105113 (2092,11453 -> Waiko), each
+  morphing on 33874 `ELR1_REWARD_TORTLE_PORTAL_UNLOCKED` into an `Activate`
+  portal at 1, 2 and 3. The row from Waiko back to 2092,11453 is disabled:
+  there is no portal at Waiko.
+- **Arc journal** (item 37729, `item_teleports.json`): Port Sarim plus one
+  row per stored teleport, each gated on its `ELR1_*_TELEPORT_CHARGES`
+  varbit (43780..43786) >= 1, V1's `Book` condition. Carried, `Teleport` is
+  backpack op 3; worn in the pocket it is `wear_op3`, equipment option 4.
+  The 720 chooser is picked by `text` (`Turtles` for the Islands That Once
+  Were Turtles, which is longer than 16 bytes); `index` is V1's list order
+  with Port Sarim first and is a guess. The landing tiles are where V1's
+  matching teletabs land (37903, 38575..38580), not a capture of the
+  journal.
+
+`wwcli path`, `--ungated --teleports datasets` plus the flags shown:
+
+| From | To | Flags | Before | After |
+|---|---|---|---|---|
+| Lumbridge 3233,3221 | 2720,5280 | 13963=11 11533=13 | no route | 278.3: trapdoor, hole, Kazgar, mine door |
+| Lumbridge 3233,3221 | 2720,5280 | 13963=10 11533=13 | no route | no route |
+| War's Retreat 3294,10127 | 2720,5280 | 13963=11 11533=13 | no route | 404.0: portal to Draynor, then as above |
+| Lumbridge / War's Retreat | 2103,11425 | item 37729, 43785=1, 33874=3 | no route | 181.7: journal to 2280,11500, portals 105109, 105111 |
+| Lumbridge 3233,3221 | 2103,11425 | item 37729, 43785=1, 33874=1 | no route | no route |
+| Lumbridge 3233,3221 | 2103,11425 | item 37729, 33059=3, 34241=0, 33874=3 | no route | 93.6: journal to Port Sarim, Gully, portals |
+
+`wwcli scripted` cases `dorgesh_kaan` and `arc_turtles` cover the baked half.
+
+**Not verified live:** the option texts of the guides' 1188 list (V1 called
+them `Dorgeshuun Mines` and `Lumbridge Castle cellar`) and that 1188 is the
+list they open; how long the follow takes (the rows wait 6 ticks, then the
+landing wait); that 1776 opens straight on the Arc map with 34241 = 0; the
+journal's chooser texts and landing tiles; that the cellar-side hole needs a
+light source, which V1 required and no gate here expresses.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a

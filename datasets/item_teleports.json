@@ -7972,6 +7972,418 @@
           "value": 1
         }
       }
+    },
+    {
+      "name": "Arc journal: Port Sarim",
+      "members": true,
+      "global": true,
+      "dest_x": 3053,
+      "dest_y": 3247,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 0,
+            "text": "Port Sarim"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Arc journal: Waiko",
+      "members": true,
+      "global": true,
+      "dest_x": 1819,
+      "dest_y": 11613,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 1,
+            "text": "Waiko"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43780,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Whale's Maw",
+      "members": true,
+      "global": true,
+      "dest_x": 2056,
+      "dest_y": 11799,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 2,
+            "text": "Whale's Maw"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43781,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Aminishi",
+      "members": true,
+      "global": true,
+      "dest_x": 2081,
+      "dest_y": 11274,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 3,
+            "text": "Aminishi"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43782,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Cyclosis",
+      "members": true,
+      "global": true,
+      "dest_x": 2316,
+      "dest_y": 11223,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 4,
+            "text": "Cyclosis"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43783,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Tuai Leit",
+      "members": true,
+      "global": true,
+      "dest_x": 1800,
+      "dest_y": 11961,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 5,
+            "text": "Tuai Leit"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43784,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Islands That Once Were Turtles",
+      "members": true,
+      "global": true,
+      "dest_x": 2280,
+      "dest_y": 11500,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 6,
+            "text": "Turtles"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43785,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "Arc journal: Goshima",
+      "members": true,
+      "global": true,
+      "dest_x": 2463,
+      "dest_y": 11548,
+      "dest_plane": 0,
+      "cost": 360.0,
+      "chain": [
+        {
+          "click_item": {
+            "worn": [
+              1464,
+              15,
+              4,
+              17
+            ],
+            "backpack": [
+              1473,
+              5,
+              3,
+              -1
+            ]
+          }
+        },
+        {
+          "wait_interface": 720
+        },
+        {
+          "dialogue_select": {
+            "interface": 720,
+            "index": 7,
+            "text": "Goshima"
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 37729,
+            "count": 1
+          }
+        ],
+        "varbit_at_least": {
+          "id": 43786,
+          "value": 1
+        }
+      }
     }
   ]
 }
