@@ -239,6 +239,18 @@ check` proves each lands in a seedable area near the intended destination,
 not that it is the real landing spot. Correct them from the first live log
 that uses a row.
 
+## Chipped teleport tablets (42605..42610)
+
+Six rows, one per `'Chipped' <city> teleport` tablet (BWU-HH65RK,
+BWU-FC4668: players with them were walked from a lodestone instead). The
+tablet's only backpack op is `Break` (inventory action 1, op 1) and it
+teleports straight, so the chain is `click_item` + `wait 12`, gated on
+holding the tablet. The landing tiles are V1 `teleports.dat`'s (Watchtower
+2444,3178; Camelot 2798,3419; Falador 3005,3318; Ardougne 2539,3305;
+Lumbridge 3167,3199; Varrock 3252,3449). V1 maps each tablet to the Dave's
+spellbook charge it stores, so these are also the best evidence for where
+the book lands; the book rows above still carry their older guesses.
+
 ## Luck of the Dwarves (39812)
 
 Rows for Miscellania, Grand Exchange, Keldagrim and Dwarven Outpost

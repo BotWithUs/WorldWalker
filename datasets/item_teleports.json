@@ -8283,6 +8283,198 @@
           "value": 1
         }
       }
+    },
+    {
+      "name": "'Chipped' Watchtower teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 2444,
+      "dest_y": 3178,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42610,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "'Chipped' Camelot teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 2798,
+      "dest_y": 3419,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42608,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "'Chipped' Falador teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 3005,
+      "dest_y": 3318,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42607,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "'Chipped' Ardougne teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 2539,
+      "dest_y": 3305,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42609,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "'Chipped' Lumbridge teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 3167,
+      "dest_y": 3199,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42606,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "'Chipped' Varrock teleport",
+      "members": true,
+      "global": true,
+      "dest_x": 3252,
+      "dest_y": 3449,
+      "dest_plane": 0,
+      "cost": 3.0,
+      "chain": [
+        {
+          "click_item": {
+            "backpack": [
+              1473,
+              5,
+              1,
+              -1
+            ]
+          }
+        },
+        {
+          "wait": 12
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "id": 42605,
+            "count": 1
+          }
+        ]
+      }
     }
   ]
 }
