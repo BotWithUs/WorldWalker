@@ -5929,6 +5929,74 @@ namespace ww::cli
             return failures;
         }
 
+        // The fixture amulet, but its teleport needs it WORN (an ItemWorn gate,
+        // as the master archaeologist's outfit rows carry one per piece).
+        const char *const kWornGateFixture = R"({
+          "teleports": [
+            { "name": "fixture worn amulet: Lumbridge", "global": true,
+              "dest_x": 3233, "dest_y": 3222, "dest_plane": 0, "cost": 3.0,
+              "requirements": { "items": [ { "id": 65000, "count": 1 } ],
+                                "worn": [ { "id": 65000 } ] },
+              "chain": [
+                { "click_item": { "worn": [1464, 15, 2, 2], "worn_direct": true } },
+                { "wait": 12 } ] }
+          ]
+        })";
+
+        // One run of the worn-gated amulet from off the map, where only the
+        // teleport reaches the goal: worn it is clicked and arrives; carried
+        // the gate (read through isItemWorn) refuses it and nothing is clicked.
+        std::size_t runWornGate(const format::ArtifactReader &reader, runtime::ContextPool &pool,
+                                bool isWorn, const exec::WwTile &landing)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kOffMapStart.x,
+                                              kOffMapStart.y, kOffMapStart.plane);
+            harness.transitionDest = landing;
+            harness.heldItem       = kFixtureItem;
+            harness.isHeldItemWorn = isWorn;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ landing.x, landing.y, landing.plane, 0 });
+            const bool isArrived = status == exec::WwStatus::Arrived;
+            const int clicks = harness.wornItemClicks + harness.backpackItemClicks;
+            std::printf("  exec:   worn gate %s arrived=%d (expect %d) clicks=%d (expect %d)\n",
+                        isWorn ? "worn" : "carried", isArrived ? 1 : 0, isWorn ? 1 : 0, clicks,
+                        isWorn ? 1 : 0);
+            std::size_t failures = isArrived == isWorn ? 0u : 1u;
+            failures += clicks == (isWorn ? 1 : 0) ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7c': an ItemWorn gate reaches the planner through the executor's
+        // isItemWorn reads, so a set carried but not worn is never planned.
+        std::size_t testWornGate(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   worn-gate test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kWornGateFixture) != 1)
+            {
+                std::printf("  exec:   worn-gate fixture did not append the amulet\n");
+                return 1;
+            }
+            const format::TransitionRecord &amulet = reader.transitions().back();
+            const exec::WwTile landing{ amulet.destX, amulet.destY,
+                                        static_cast<std::int32_t>(amulet.destPlane) };
+            runtime::WorldView view(reader);
+            if (view.areaAt(landing.x, landing.y, landing.plane) < 0)
+            {
+                std::printf("  exec:   worn-gate test skipped (no Lumbridge landing)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            return runWornGate(reader, pool, true, landing) + runWornGate(reader, pool, false, landing);
+        }
+
         // A book whose carried click opens the 720 chooser, whose pick carries an
         // option text beside the fallback index, as each Dave's-spellbook row
         // does. 65001 is past the last obj id, so no baked row is gated on it.
@@ -6329,6 +6397,7 @@ namespace ww::cli
         failures += testRefusedTeleport(artifactPath);
         failures += testDeadChainTeleport(artifactPath);
         failures += testWornDirectItem(artifactPath);
+        failures += testWornGate(artifactPath);
         failures += testDialogueSelectText(artifactPath);
         failures += testDoorOpensShort(ctx, true);
         failures += testDoorOpensShort(ctx, false);

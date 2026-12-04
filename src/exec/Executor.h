@@ -1025,6 +1025,9 @@ namespace ww::exec
         // from the artifact that outlives the Executor.
         std::span<const int32_t> requirementItemIds;
 
+        // Distinct item ids an ItemWorn gate names, borrowed likewise.
+        std::span<const int32_t> requirementWornItemIds;
+
         // Reused per (re-)plan so consecutive plans share their backing
         // storage. CapabilitySnapshot has its own clear() that preserves
         // vector capacity; Plan's steps vector grows once and is then reused

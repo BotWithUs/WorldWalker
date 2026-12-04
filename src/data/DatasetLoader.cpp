@@ -378,6 +378,15 @@ namespace ww::data
                            readOptionalInt(v, "count", 1, kContext)});
         }
 
+        // One `worn` entry: `{id}`, an item that must be worn. Every entry on a
+        // row must pass (a set worn together), unlike `items`.
+        void pushWornRequirement(const json &v, std::vector<Requirement> &out)
+        {
+            constexpr const char *kContext = "requirements.worn";
+            requireKnownKeys(v, {"id"}, kContext);
+            out.push_back({RequirementKind::ItemWorn, readRequiredInt(v, "id", kContext), 1});
+        }
+
         void parseRequirements(const json &node, std::vector<Requirement> &out)
         {
             if (!node.contains("requirements"))
@@ -395,7 +404,7 @@ namespace ww::data
                 throw std::runtime_error(
                     "requirements must be an object of gate kinds "
                     "(skill / varbit / varbit_at_least / varp / varp_at_least / varp_bit / "
-                    "items)");
+                    "items / worn)");
             }
             // `id` is required on every gate: a requirement without one is
             // meaningless, and the silent -1 default used to flow through to
@@ -406,7 +415,7 @@ namespace ww::data
             // artifact drops, which is how `extra` went unnoticed.
             requireKnownKeys(req,
                              {"skill", "varbit", "varbit_at_least", "varp", "varp_at_least",
-                              "varp_bit", "items", "extra"},
+                              "varp_bit", "items", "worn", "extra"},
                              "requirements");
             for (const VarGateKey &gate : kVarGateKeys)
             {
@@ -422,6 +431,17 @@ namespace ww::data
                 for (const json &it : req.at("items"))
                 {
                     pushItemRequirement(it, out);
+                }
+            }
+            if (req.contains("worn"))
+            {
+                if (!req.at("worn").is_array())
+                {
+                    throw std::runtime_error("requirements.worn: must be an array");
+                }
+                for (const json &it : req.at("worn"))
+                {
+                    pushWornRequirement(it, out);
                 }
             }
             if (req.contains("extra"))
