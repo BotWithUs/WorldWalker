@@ -47719,5 +47719,31 @@
     "dest_x": 2506,
     "dest_y": 3856,
     "dest_plane": 1
+  },
+  {
+    "name": "Climb-down",
+    "object_id": 24360,
+    "x": 3188,
+    "y": 3432,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3190,
+    "dest_y": 9833,
+    "dest_plane": 0
+  },
+  {
+    "name": "Climb-up",
+    "object_id": 24365,
+    "x": 3187,
+    "y": 9832,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3188,
+    "dest_y": 3432,
+    "dest_plane": 0
   }
 ]
