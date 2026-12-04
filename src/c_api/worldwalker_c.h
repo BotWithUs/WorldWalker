@@ -712,6 +712,7 @@ WW_API void ww_path_free(WwPath *path);
 #define WW_REQUIREMENT_VARBIT_AT_LEAST 4  /* amount = minimum value */
 #define WW_REQUIREMENT_VARP_AT_LEAST   5  /* amount = minimum value */
 #define WW_REQUIREMENT_VARP_BIT        6  /* amount = bit index (0..31) that must be set */
+#define WW_REQUIREMENT_ITEM_WORN       7  /* id = item that must be worn (every one on a row) */
 
 /* Chain-step kind, value for value with ww::data::ChainStepKind — the same
    `kind` runChainStep receives. */

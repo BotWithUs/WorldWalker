@@ -345,9 +345,10 @@ namespace
             {
                 return true;
             }
-            if (kind == ww::data::RequirementKind::VarpBit)
+            if (kind == ww::data::RequirementKind::VarpBit
+                || kind == ww::data::RequirementKind::ItemWorn)
             {
-                // The empty snapshot reads 0, which has no bit set.
+                // The empty snapshot reads 0: no bit set, nothing worn.
                 return true;
             }
         }

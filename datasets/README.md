@@ -112,7 +112,11 @@ one var â€” an unlock *and* a setting, or the unlocks at both ends of a route â€
 without the loader having to know what those vars mean. `varp_bit` takes the
 same two spellings of `{id, bit}` and passes when bit `bit` (0..31, default 0)
 of the varp is set, for a varp the game packs as a bitfield with no varbit
-over the bit (the key ring's stored keys, varp 2673).
+over the bit (the key ring's stored keys, varp 2673). `worn` is an array of
+`{id}`, items that must all be **worn** (not merely carried), for a teleport
+a set gives only while worn together; the executor asks the host's
+`isItemWorn` for each, and a loader older than the key refuses the row
+(the runtime load drops just that row).
 
 **Gates are ANDed; an OR is two rows.** Outside item teleports, every gate on
 an entry must pass. A crossing that opens for either of two things (a key in

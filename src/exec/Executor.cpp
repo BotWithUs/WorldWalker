@@ -341,6 +341,7 @@ namespace ww::exec
           planVarbitIds(reader.requirementVarbitIds().begin(),
                         reader.requirementVarbitIds().end()),
           requirementItemIds(reader.requirementItemIds()),
+          requirementWornItemIds(reader.requirementWornItemIds()),
           dialogBudget(kMaxDialogActions + largestAnswerCount(reader.dialogZones())),
           fixedSeed(fixedSeed),
           disabledMoves(disabledMoves),
@@ -1296,6 +1297,13 @@ namespace ww::exec
             {
                 snapshot.setItemCount(requirementItemIds[i], itemValues[i]);
             }
+        }
+        // An ItemWorn gate (a set worn together) asks the host's isItemWorn,
+        // the primitive the item click already uses to pick its worn variant.
+        // One call per id: only the few pieces of such a set are named.
+        for (const int32_t id : requirementWornItemIds)
+        {
+            snapshot.setItemWorn(id, callbacks->isItemWorn(callbacks->user, id) != 0);
         }
     }
 

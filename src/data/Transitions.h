@@ -87,6 +87,13 @@ namespace ww::data
         // readCapability like the other varp gates; a reader older than this
         // kind denies it (CapabilitySnapshot::meets).
         VarpBit       = 6,
+        // id = item that must be WORN (amount = 1). Unlike Item, which counts
+        // worn + carried and on an item teleport is one of several
+        // alternatives, every ItemWorn gate on a row must pass: a row lists
+        // one per piece of a set the teleport needs worn together (the master
+        // archaeologist's outfit). The executor reads each through the host's
+        // isItemWorn primitive; a reader older than this kind denies it.
+        ItemWorn      = 7,
     };
 
     // One structured predicate filtered against a per-query capability snapshot.

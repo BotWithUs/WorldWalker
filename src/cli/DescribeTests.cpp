@@ -147,6 +147,14 @@ namespace
                 }
                 continue;
             }
+            if (key == "worn")
+            {
+                for (const json &item : value)
+                {
+                    out.push_back({WW_REQUIREMENT_ITEM_WORN, item.at("id").get<int32_t>(), 1});
+                }
+                continue;
+            }
             const auto gate = std::find_if(std::begin(kGateKeys), std::end(kGateKeys),
                                            [&key](const GateKey &g) { return key == g.key; });
             if (gate == std::end(kGateKeys))

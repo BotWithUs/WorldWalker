@@ -18,7 +18,7 @@ namespace ww::runtime
     // skill/item/varbit/varp ids the caller has populated are present; unset ids
     // read as zero, which conservatively fails any non-zero-threshold predicate.
     //
-    // Storage is four sorted vector<(id, value)> tables. Setters append + mark
+    // Storage is five sorted vector<(id, value)> tables. Setters append + mark
     // the table dirty; the first read (lookup or meets) lazily sorts and
     // dedups so subsequent reads can use std::lower_bound. The build-then-
     // query pattern of the executor (set every entry from the host callbacks,
@@ -33,7 +33,7 @@ namespace ww::runtime
     public:
         CapabilitySnapshot() = default;
 
-        // Drop every entry across all four tables so the same snapshot can
+        // Drop every entry across all five tables so the same snapshot can
         // be reused for a fresh query without reallocating its backing
         // storage. Capacity is retained — typical workloads cycle through
         // similar snapshot sizes, so the next round of setters reuses the
@@ -44,10 +44,12 @@ namespace ww::runtime
             items.clear();
             varbits.clear();
             varps.clear();
+            wornItems.clear();
             skillsDirty = false;
             itemsDirty = false;
             varbitsDirty = false;
             varpsDirty = false;
+            wornItemsDirty = false;
             excludedTransitions.clear();
             disabledMoves = 0;
             moveCategories = {};
@@ -164,6 +166,13 @@ namespace ww::runtime
             varpsDirty = true;
         }
 
+        // Whether item `id` is worn (an ItemWorn gate); `isWorn` false clears it.
+        void setItemWorn(int32_t id, bool isWorn)
+        {
+            wornItems.push_back({id, isWorn ? 1 : 0});
+            wornItemsDirty = true;
+        }
+
         int32_t skillLevel(int32_t id) const
         {
             return lookup(skills, skillsDirty, id);
@@ -182,6 +191,11 @@ namespace ww::runtime
         int32_t varp(int32_t id) const
         {
             return lookup(varps, varpsDirty, id);
+        }
+
+        bool isItemWorn(int32_t id) const
+        {
+            return lookup(wornItems, wornItemsDirty, id) != 0;
         }
 
         // True when this snapshot satisfies one structured predicate. Skill and
@@ -213,6 +227,8 @@ namespace ww::runtime
                     return varp(req.id) >= req.amount;
                 case data::RequirementKind::VarpBit:
                     return isBitSet(varp(req.id), req.amount);
+                case data::RequirementKind::ItemWorn:
+                    return isItemWorn(req.id);
             }
             return false;
         }
@@ -284,10 +300,12 @@ namespace ww::runtime
         mutable std::vector<Entry> items;
         mutable std::vector<Entry> varbits;
         mutable std::vector<Entry> varps;
+        mutable std::vector<Entry> wornItems;
         mutable bool skillsDirty{false};
         mutable bool itemsDirty{false};
         mutable bool varbitsDirty{false};
         mutable bool varpsDirty{false};
+        mutable bool wornItemsDirty{false};
         std::vector<uint32_t> excludedTransitions;
         uint32_t disabledMoves{0};
         std::span<const uint8_t> moveCategories;
@@ -307,6 +325,9 @@ namespace ww::runtime
     //     nav stack's evaluateTeleport: hasItemReq && !hasAnyItem.)
     //   - everything else (spell teleports list the runes a cast consumes,
     //     transport links, …): item gates are all-required (AND).
+    //
+    // ItemWorn gates are never alternatives, whatever the kind: a row lists one
+    // per piece of a set that must all be worn together.
     //
     // A null snapshot accepts everything (the no-gate default used by the
     // unfiltered overloads). Used by both AreaSearch (edge gating) and
@@ -361,6 +382,15 @@ namespace ww::runtime
                         const uint32_t bits = static_cast<uint32_t>(outSnapshot.varp(r.id))
                                               | (1u << r.amount);
                         outSnapshot.setVarp(r.id, static_cast<int32_t>(bits));
+                    }
+                    break;
+                case data::RequirementKind::ItemWorn:
+                    // A worn item is also held: an ItemWorn row's click picks
+                    // its worn variant from the row's Item gate.
+                    outSnapshot.setItemWorn(r.id, true);
+                    if (outSnapshot.itemCount(r.id) < 1)
+                    {
+                        outSnapshot.setItemCount(r.id, 1);
                     }
                     break;
             }
