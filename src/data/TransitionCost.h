@@ -21,6 +21,9 @@ namespace ww::data
     inline constexpr float kSpellBaseTicks = 1.0f;
     inline constexpr float kLodestoneBaseTicks = 1.0f;
     inline constexpr float kItemTeleportBaseTicks = 1.0f;
+    // Turning the dials of a fairy ring: up to two clicks a dial, about a tick
+    // each with the read-back, then Teleport.
+    inline constexpr float kFairyRingDialTicks = 4.0f;
 
     inline float baseTicks(TransitionKind kind)
     {
@@ -44,6 +47,10 @@ namespace ww::data
             if (s.kind == ChainStepKind::Wait)
             {
                 waits += static_cast<float>(s.a);
+            }
+            else if (s.kind == ChainStepKind::DialFairyRing)
+            {
+                waits += kFairyRingDialTicks;
             }
         }
         return waits + baseTicks(t.kind) + t.extraCost;

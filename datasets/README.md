@@ -112,7 +112,11 @@ one var â€” an unlock *and* a setting, or the unlocks at both ends of a route â€
 without the loader having to know what those vars mean. `varp_bit` takes the
 same two spellings of `{id, bit}` and passes when bit `bit` (0..31, default 0)
 of the varp is set, for a varp the game packs as a bitfield with no varbit
-over the bit (the key ring's stored keys, varp 2673).
+over the bit (the key ring's stored keys, varp 2673). `worn` is an array of
+`{id}`, items that must all be **worn** (not merely carried), for a teleport
+a set gives only while worn together; the executor asks the host's
+`isItemWorn` for each, and a loader older than the key refuses the row
+(the runtime load drops just that row).
 
 **Gates are ANDed; an OR is two rows.** Outside item teleports, every gate on
 an entry must pass. A crossing that opens for either of two things (a key in
@@ -238,6 +242,53 @@ Catherby docks 2796,3416; Falador south gate 3006,3320; West Ardougne plaza
 check` proves each lands in a seedable area near the intended destination,
 not that it is the real landing spot. Correct them from the first live log
 that uses a row.
+
+## Chipped teleport tablets (42605..42610)
+
+Six rows, one per `'Chipped' <city> teleport` tablet (BWU-HH65RK,
+BWU-FC4668: players with them were walked from a lodestone instead). The
+tablet's only backpack op is `Break` (inventory action 1, op 1) and it
+teleports straight, so the chain is `click_item` + `wait 12`, gated on
+holding the tablet. The landing tiles are V1 `teleports.dat`'s (Watchtower
+2444,3178; Camelot 2798,3419; Falador 3005,3318; Ardougne 2539,3305;
+Lumbridge 3167,3199; Varrock 3252,3449). V1 maps each tablet to the Dave's
+spellbook charge it stores, so these are also the best evidence for where
+the book lands; the book rows above still carry their older guesses.
+
+## Luck of the Dwarves (39812)
+
+Rows for Miscellania, Grand Exchange, Keldagrim and Dwarven Outpost
+(BWU-PB2GVD), held by the ring, its `(i)` copy (44559) and Hazelmere's
+signet ring and its `(i)` copy (39814, 44560), which carry the same ops.
+Worn, each destination is its own equipment op (`wear_op1..3`, `wear_op5`
+-> option 2, 3, 4, 6 on slot 12) and teleports directly (`worn_direct`);
+carried, `Rub` is op 7 and opens the 720 chooser, picked by text with the
+worn-op order as the fallback index. Hazelmere's ring lists `Hazelmere`
+before the outpost, so its outpost row is separate with index 4. Landing
+tiles and gates are V1's: Miscellania needs varp 2236 (MISC_QUEST) >= 100,
+which the live host does not send yet, so that row stays unplanned live;
+Keldagrim needs varbits 23653 and 23654 >= 1; the outpost needs the luck
+enchantment varbit 52158 >= 1.
+
+## Master archaeologist's outfit (49941..49945)
+
+Nineteen rows, one per destination of the hat's worn `Quick teleport` op
+(`wear_op2` -> equipment option 3 on the head slot), for BWU-29PHY8 (a
+player in the full outfit was sent by the journal to the Campus). The
+quick teleport goes straight to the one destination the player configured,
+which varbit 48157 (`ARCH_ELITE_SKILLING_OUTFIT_QUICK_TELEPORT_EXPANDED`)
+holds as a number; each row is gated on that number (V1 `teleports.dat`:
+1 Campus, 2 Kharid-et, 3 Everlight, 4 Infernal Source, 5 Stormguard, 6
+Warforge, 7 Art Critic Jacques, 8 Chief Tess, 9 Bentnoze & Wartface, 10
+Isaura, 12 Sir Atcha, 13 Soran, 14 Velucia, 15 Wise Old Man, 16 Orthen, 17
+Sharrigan, 18 Senntisten, 19 Eblis, 20 Daemonheim; V1 has no 11) and on all
+five pieces worn (`worn`), the set the cache names as struct 36003
+`ARCH_ELITE_SKILLING_OUTFIT`. Landing tiles are V1's.
+
+Not added: the hat's full `Teleport` menu. V1 works it as a 1188 option
+(dig sites or collectors) and then a 720 list; neither the labels nor their
+order are in the cache (the menu is built by the server), and the host's
+text pick reads only the 720 chooser.
 
 ## Op check
 
@@ -1772,6 +1823,76 @@ click (the script's experience says so), the landing tiles, whether `Pass`
 with tokens before stage 7 charges them without `Pay toll`, and the worn
 bedsheet, which the barrier refuses ("You can't pass the barriers of Port
 Phasmatys while wearing the bedsheet"); no gate expresses it.
+
+## Fairy rings (2026-12-04)
+
+BWU-32S8CZ: the walker had no coded fairy ring network. It has two parts now.
+
+**The dial step.** A chain step `{"fairy_ring_code": "dis"}` loads as
+`DialFairyRing` with the three dial faces (0..3). Each dial's letters, in
+face order, are `adcb`, `ilkj` and `psrq` (V1 `Constants.handleFairyRing`;
+clientscript 964 turns faces 0/1/2/3 to 0/270/180/90 degrees). Anything other
+than three letters, each on its own dial, faults the row. The executor runs
+the step itself on interface 784 (gamevals `FAIRYRINGS`). For each dial it
+reads varbit 12072 / 12073 / 12074 (`FAIRYRING1..3`) and clicks the shorter
+turn button, anticlockwise 7 / 16 / 25 or clockwise 8 / 17 / 26. A clockwise
+turn adds one face. It reads the varbit back after every click. When all
+three dials are set it clicks Teleport (23). If a dial is not set after six
+turns, the step fails. The host only ever sees plain component Clicks. An
+older DLL faults the rows that carry the step, so a datasets or artifact
+update with these rows must ship with the DLL that knows the step.
+
+**Rows.** Codes, landing tiles and gates are from V1's `teleports.dat`
+(51 codes). The ring locs are from a locdump of the cache: one "Fairy ring"
+loc (options `Configure`, `Zanaris`, `Last-destination`) at each landing
+tile. A player lands on the ring itself.
+
+- `transport_links`: one row per ring with a loc and per destination code,
+  `Configure` (option 0), then `wait_interface 784`, the code and a 6-tick
+  wait. 45 origins x 49 destinations = 2205 rows, named `Fairy ring <from>
+  to <to>`.
+- `item_teleports`: one row per code for the portable fairy ring (41076):
+  backpack op 1 `Teleport` [1473,5,1,-1], or worn op `Teleport`
+  (`wear_op1`, pocket slot 17) [1464,15,2,17]; then the same dial steps.
+  50 rows, named `Portable fairy ring: <code>`.
+- Every row needs `varbit_at_least` 12056 (`FAIRY2_QUEENCURE_QUEST`) >= 90,
+  plus the destination's own V1 gates. In V1, `exact=false` means at least
+  (`Requirement.java`), so these become `varbit_at_least` / `varp_at_least`:
+  AIS 18021 >= 250; AJQ 11533 >= 13 (its 13322 >= 0 always holds and is
+  dropped); ALP / BIR / CLR 9928 >= 180; BJP 52991 >= 2; BJQ 12078 >= 1;
+  BJS 30276 >= 1; BKS 60595 >= 51; CIP varp 2262 >= 10; CJS 36856 >= 1 and
+  varp 2265 >= 75; CKQ 36140 >= 100; DJS 23198 >= 400; DKQ 11610 >= 400;
+  DLP 52651 >= 170; DLS varp 2696 >= 105.
+- AJQ, BJP, BJQ, BJS and CJS have no ring loc at their V1 landing tile, so
+  they are destinations only. CKP is left out: V1 lands on plane 0 but the
+  ring loc there (14127) is on plane 1.
+
+**Not modelled.** The Zanaris hub and `Last-destination`; the travel log; a
+dramen or lunar staff (V1 does not gate on one); the house fairy ring and
+Passage of the Abyss (see the BWU-32S8CZ write-up).
+
+**A pocket goal now routes in.** The BIS ring stands in a fenced pocket at
+Ardougne Zoo (area 9679 around 2635,3266). Before these rows that pocket had
+no edges, so a goal inside it snapped to the zoo outside the fence. Now the
+ring links it, so the planner routes in by ring, and finds no route when
+rings are disabled or gated off. A goal outside the fence (2638,3266) routes
+as before.
+
+`wwcli path`, bake of this branch, `--teleports datasets`:
+
+| Query | Flags | Result |
+|---|---|---|
+| Wizards' Tower 3092,3140 -> Zoo 2635,3268 | `--ungated --varbit 12056=90` | 19.4, ring DIS -> BIS |
+| same | `--ungated --varbit 12056=89` | no route |
+| Mudskipper 2996,3116 -> Mort Myre 3469,3433 | `--disable teleports,lodestones` | 18.4, ring AIQ -> BKR |
+| same | same, `--varbit 12056=0` | 483.7, on foot |
+| Burthorpe 2899,3544 -> Feldip 2571,2958 | `--ungated --item 41076=1 --varbit 12056=90` | 21.4, portable ring AKS |
+| same | `--ungated --item 41076=1 --varbit 12056=89` | 876.9, no ring |
+| Burthorpe -> DLS 3501,9823,3 | `--ungated --item 41076=1 --varbit 12056=90 --varp 2696=105` | 15.4, portable ring DLS |
+| same | same, `--varp 2696=104` | no route |
+
+**Not verified live:** the dial turn direction (V1: clockwise adds one), the
+six-tick settle, and that the ring lands exactly on its loc tile.
 
 ## How they're consumed
 

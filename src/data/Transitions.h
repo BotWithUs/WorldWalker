@@ -87,6 +87,13 @@ namespace ww::data
         // readCapability like the other varp gates; a reader older than this
         // kind denies it (CapabilitySnapshot::meets).
         VarpBit       = 6,
+        // id = item that must be WORN (amount = 1). Unlike Item, which counts
+        // worn + carried and on an item teleport is one of several
+        // alternatives, every ItemWorn gate on a row must pass: a row lists
+        // one per piece of a set the teleport needs worn together (the master
+        // archaeologist's outfit). The executor reads each through the host's
+        // isItemWorn primitive; a reader older than this kind denies it.
+        ItemWorn      = 7,
     };
 
     // One structured predicate filtered against a per-query capability snapshot.
@@ -139,7 +146,23 @@ namespace ww::data
         // chain's next WaitInterface then times out and the executor treats
         // the origin as missing. Only ever a chain's first step.
         ClickNpc = 6,
+        // Dial a fairy-ring code on the open dial interface (784) and teleport:
+        // a, b, c = the face (0..3) each of the three dials must show, the
+        // value its varbit (12072..12074) reads when it does. The executor
+        // turns each dial with its rotate buttons until the varbit matches,
+        // then clicks Teleport; it expands into Click steps, so the host never
+        // receives this kind. A reader older than it forwards it to a host that
+        // ignores it, the ring never fires, and the walk re-plans.
+        DialFairyRing = 7,
     };
+
+    // The fairy-ring dial interface and the varbits its three dials read.
+    inline constexpr int32_t kFairyRingInterface = 784;
+    inline constexpr int32_t kFairyRingDialVarbits[3] = {12072, 12073, 12074};
+    // The letter each dial shows at varbit value 0..3, the code's three
+    // letters (V1 nav FAIRY_RING_LETTERS; clientscript 964 turns the wheel
+    // 0/270/180/90 degrees for those values).
+    inline constexpr const char *kFairyRingDialLetters[3] = {"adcb", "ilkj", "psrq"};
 
     // A DialogueSelect's optional option text: at most this many printable
     // ASCII bytes, carried in slots f..i four bytes per slot little-endian

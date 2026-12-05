@@ -431,6 +431,54 @@ namespace
       }
     })";
 
+    // An item teleport gated on a two-piece set worn together, plus the piece
+    // its click is made on. 65001/65002 are past the last obj id.
+    const char *const kWornSetFixture = R"({
+      "teleports": [
+        { "name": "fixture set: Lumbridge", "global": true,
+          "dest_x": 3233, "dest_y": 3222, "dest_plane": 0, "cost": 3.0,
+          "requirements": { "items": [ { "id": 65001, "count": 1 } ],
+                            "worn": [ { "id": 65001 }, { "id": 65002 } ] },
+          "chain": [ { "click_item": { "worn": [1464, 15, 3, 0], "worn_direct": true } },
+                     { "wait": 12 } ] }
+      ]
+    })";
+
+    const char *const kWornAsObjectFixture = R"({
+      "teleports": [
+        { "name": "fixture set: bad", "global": true,
+          "dest_x": 3233, "dest_y": 3222, "dest_plane": 0,
+          "requirements": { "worn": { "id": 65001 } } }
+      ]
+    })";
+
+    // A fairy ring code step: "dis" loads as dial faces 1,0,1 (letters adcb /
+    // ilkj / psrq); a code that is not three dial letters refuses the load.
+    const char *const kFairyCodeFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: DIS", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "requirements": { "items": [ { "id": 65001, "count": 1 } ] },
+          "chain": [ { "wait_interface": 784 }, { "fairy_ring_code": "dis" } ] }
+      ]
+    })";
+
+    const char *const kFairyCodeBadLetterFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: bad", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "chain": [ { "fairy_ring_code": "dzs" } ] }
+      ]
+    })";
+
+    const char *const kFairyCodeShortFixture = R"({
+      "teleports": [
+        { "name": "fixture ring: short", "global": true,
+          "dest_x": 3092, "dest_y": 3137, "dest_plane": 0,
+          "chain": [ { "fairy_ring_code": "di" } ] }
+      ]
+    })";
+
     // A typo inside a gate object: loaded as `value` 0 (an exact match on 0)
     // before gate keys were checked.
     const char *const kGateKeyTypoFixture = R"({
@@ -779,6 +827,56 @@ namespace
         return failures;
     }
 
+    // The fixture set's gates against a snapshot holding the click piece and
+    // wearing the pieces flagged in `wornMask` (bit 0 = 65001, bit 1 = 65002).
+    bool meetsWornSet(const Transition &tx, uint32_t wornMask)
+    {
+        std::vector<ww::format::RequirementRecord> records;
+        for (const ww::data::Requirement &r : tx.requirements)
+        {
+            records.push_back({static_cast<uint8_t>(r.kind), {}, r.id, r.amount});
+        }
+        ww::runtime::CapabilitySnapshot snapshot;
+        snapshot.setItemCount(65001, 1);
+        snapshot.setItemWorn(65001, (wornMask & 1u) != 0u);
+        snapshot.setItemWorn(65002, (wornMask & 2u) != 0u);
+        return ww::runtime::meetsRequirements(&snapshot, records,
+                                              ww::data::TransitionKind::ItemTeleport);
+    }
+
+    // `worn` loads as one ItemWorn per entry after the item gate, and on an
+    // item teleport (where item gates are alternatives) every worn piece must
+    // still pass: none, either one alone, or the click piece carried -> denied.
+    int checkWornSetGate(const std::filesystem::path &dir)
+    {
+        const ww::data::LoadedDatasets loaded = loadFixture(dir, kWornSetFixture);
+        const std::vector<Transition> &txs = loaded.model.transitions;
+        std::printf("lodestones: worn-set fixture -> %zu transitions (expect 1)\n", txs.size());
+        if (txs.size() != 1)
+        {
+            return fail("worn set: expected the one fixture teleport");
+        }
+        const std::vector<ww::data::Requirement> &reqs = txs[0].requirements;
+        const bool isLoaded = reqs.size() == 3
+            && reqs[0].kind == ww::data::RequirementKind::Item && reqs[0].id == 65001
+            && reqs[1].kind == ww::data::RequirementKind::ItemWorn && reqs[1].id == 65001
+            && reqs[2].kind == ww::data::RequirementKind::ItemWorn && reqs[2].id == 65002;
+        int failures = isLoaded ? 0 : fail("worn set: worn did not load as two ItemWorn gates");
+        const bool isNoneDenied = !meetsWornSet(txs[0], 0u);
+        const bool isFirstDenied = !meetsWornSet(txs[0], 1u);
+        const bool isSecondDenied = !meetsWornSet(txs[0], 2u);
+        const bool isBothAdmitted = meetsWornSet(txs[0], 3u);
+        std::printf("lodestones: worn set none/first/second/both -> %d/%d/%d/%d"
+                    " (expect 0/0/0/1)\n",
+                    isNoneDenied ? 0 : 1, isFirstDenied ? 0 : 1, isSecondDenied ? 0 : 1,
+                    isBothAdmitted ? 1 : 0);
+        if (!isNoneDenied || !isFirstDenied || !isSecondDenied || !isBothAdmitted)
+        {
+            failures += fail("worn set: not every piece is required worn");
+        }
+        return failures;
+    }
+
     // A skill array loads as one Skill per element, after the destination's
     // own gate, and both must pass.
     int checkSkillArrayGate(const std::filesystem::path &dir)
@@ -1006,6 +1104,22 @@ namespace
             return 0;
         }
         return fail(label);
+    }
+
+    int checkFairyCode(const std::filesystem::path &dir)
+    {
+        const ww::data::LoadedDatasets loaded = loadFixture(dir, kFairyCodeFixture);
+        const std::vector<Transition> &txs = loaded.model.transitions;
+        const bool isDial = txs.size() == 1 && txs[0].chain.size() == 2
+                         && txs[0].chain[1].kind == ChainStepKind::DialFairyRing
+                         && txs[0].chain[1].a == 1 && txs[0].chain[1].b == 0
+                         && txs[0].chain[1].c == 1;
+        std::printf("fairy code: dis -> dial 1,0,1 %d (expect 1)\n", isDial ? 1 : 0);
+        int failures = isDial ? 0 : fail("fairy code: dis did not load as faces 1,0,1");
+        failures += expectLoadThrows(dir, "a fairy code with a bad letter",
+                                     kFairyCodeBadLetterFixture);
+        failures += expectLoadThrows(dir, "a two-letter fairy code", kFairyCodeShortFixture);
+        return failures;
     }
 
     // A dialogue_select's `text` packs into f..i four printable ASCII bytes
@@ -1430,7 +1544,10 @@ namespace
             failures += checkAtLeastGates(dir);
             failures += checkVarpBitGate(dir);
             failures += checkSkillArrayGate(dir);
+            failures += checkWornSetGate(dir);
+            failures += expectLoadThrows(dir, "worn as an object", kWornAsObjectFixture);
             failures += checkSelectText(dir);
+            failures += checkFairyCode(dir);
             failures += expectLoadThrows(dir, "a scalar skill gate", kScalarSkillFixture);
             failures += expectLoadThrows(dir, "a varp_bit gate past bit 31",
                                          kVarpBitOutOfRangeFixture);
