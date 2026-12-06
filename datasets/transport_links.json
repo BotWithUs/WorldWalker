@@ -6683,7 +6683,13 @@
     "option_index": 0,
     "dest_x": 3297,
     "dest_y": 2812,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 10987,
+        "value": 26
+      }
+    }
   },
   {
     "name": "Enter",
@@ -29296,7 +29302,13 @@
     "option_index": 0,
     "dest_x": 3322,
     "dest_y": 2761,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 10987,
+        "value": 26
+      }
+    }
   },
   {
     "name": "Interactive scenery",

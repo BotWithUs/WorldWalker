@@ -1824,6 +1824,23 @@ with tokens before stage 7 charges them without `Pay toll`, and the worn
 bedsheet, which the barrier refuses ("You can't pass the barriers of Port
 Phasmatys while wearing the bedsheet"); no gate expresses it.
 
+## Sophanem gates (2026-12-06)
+
+Live on 2026-12-06 a walk to the Plague frogs in Sophanem (3276,2760) stopped
+at the city gate, loc 109350 (`CONTACT_SOPHANEM_MAIN_ENTRANCE_CLICKZONE`), on
+an account that had not started Icthlarin's Little Helper. The quest's rewards
+name "Access to the city of Sophanem", and the magic carpet rows to Sophanem
+already ask for it.
+
+| Row into the city | Origin | Dest | Gate |
+|---|---|---|---|
+| `Enter` 109350, north gate | 3296,2817 | 3297,2812 | varbit 10987 (`ics_little_var`) >= 26 |
+| 109350, east gate | 3330,2759 | 3322,2761 | varbit 10987 >= 26 |
+
+The rows out of the city carry no gate, so a player inside can always leave.
+The river bank west of the gate (3251,2837, the crocodiles) is outside the
+walls and is still walked to without the quest.
+
 ## Fairy rings (2026-12-04)
 
 BWU-32S8CZ: the walker had no coded fairy ring network. It has two parts now.
