@@ -126,6 +126,16 @@ namespace ww::exec
         constexpr int32_t kRangeStillTicks    = 3;
         constexpr int32_t kRangeSlackTicks    = 4;
         static_assert(kRangeNearTiles < kClickRangeMinTiles, "a click from range is never at it");
+        // A stop to click a loc from range at, between two planned targets,
+        // is a tile on the straight line between them, and the planned walk
+        // (every kWalkStepTiles-th tile of the planner's route) may bend
+        // round a wall that line cuts across. Such a stop is taken only when
+        // the game walks to it from the line's start, and from it on to the
+        // line's end, each within this many steps more than the straight
+        // line: a tile beside the route, not one the walk must go round a
+        // wall to reach and come back from. Both ways, as a diagonal's
+        // corner rule makes a walk one way no guide to the walk back.
+        constexpr int32_t kRangeStopSlackSteps = 1;
         // Salts the run's seed for clickRng, so it draws apart from rng.
         constexpr uint32_t kClickSeedSalt     = 0x9E3779B9U;
         // A click hands the route to the game's pathfinder, which knows
@@ -2086,7 +2096,7 @@ namespace ww::exec
     std::optional<Executor::RangeClick> Executor::planRangeClick(std::size_t first, Hop &ioHop,
                                                                 const WwTile &from,
                                                                 const WwGoal &goal,
-                                                                runtime::WorldView &view)
+                                                                runtime::SearchContext &context)
     {
         std::size_t k = first;
         while (k < plan.steps.size() && plan.steps[k].kind == runtime::StepKind::Walk)
@@ -2102,7 +2112,8 @@ namespace ww::exec
         const int32_t range = drawBetween(clickRng, kClickRangeMinTiles, kClickRangeMaxTiles);
         bool isFenced = false;
         const std::vector<format::WildernessRegion> boxes = fenceBoxesAt(from, goal, isFenced);
-        const std::optional<Hop> stop = findRangeStop(first, k, ioHop.last, from, range, boxes, view);
+        const std::optional<Hop> stop =
+            findRangeStop(first, k, ioHop.last, from, range, boxes, context);
         if (!stop.has_value())
         {
             return std::nullopt;
@@ -2134,7 +2145,7 @@ namespace ww::exec
                                                          std::size_t last, const WwTile &from,
                                                          int32_t range,
                                                          std::span<const format::WildernessRegion> boxes,
-                                                         runtime::WorldView &view) const
+                                                         runtime::SearchContext &context) const
     {
         const format::TransitionRecord &tx = artifact->transitions()[plan.steps[k].transitionIndex];
         const WwTile origin{ tx.originX, tx.originY, static_cast<int32_t>(tx.originPlane) };
@@ -2143,7 +2154,10 @@ namespace ww::exec
         // Back from the approach along the plan, tile by tile on the line
         // between consecutive targets; every tile passed is walked by the
         // game's pathfinder once the click is made, so the Wilderness fence
-        // rules each one out as chooseHop does.
+        // rules each one out as chooseHop does. A tile of the line the game
+        // walks to, or on from, only by going round a wall is passed over
+        // (isBesideLine): it is not on the planned path, and stopping there
+        // would walk the player round and back.
         for (std::size_t e = k; e-- > first;)
         {
             const WwTile end = targetOf(plan.steps[e]);
@@ -2168,7 +2182,8 @@ namespace ww::exec
                     return stop;
                 }
                 if (e <= last && chebyshev(at, origin) >= kClickRangeMinTiles
-                    && view.isStandable(at.x, at.y, at.plane))
+                    && context.view.isStandable(at.x, at.y, at.plane)
+                    && isBesideLine(start, end, at, d, len, context))
                 {
                     stop = Hop{ e, toEnd + d, d == 0 ? std::nullopt : std::optional<WwTile>{ at } };
                 }
@@ -2176,6 +2191,28 @@ namespace ww::exec
             toEnd += len;
         }
         return stop;
+    }
+
+    bool Executor::isBesideLine(const WwTile &start, const WwTile &end, const WwTile &at,
+                                int32_t d, int32_t len, runtime::SearchContext &context) const
+    {
+        if (d == 0 || d == len)
+        {
+            return true;  // a planned target, or the player's own tile
+        }
+        runtime::TileSearch &search = context.tileSearch;
+        // A player the collision has on a tile nobody stands on (the line
+        // from them is the first) is not walked from by the search: the
+        // walk on to `end` alone is held to.
+        const bool isFromStartChecked = context.view.isStandable(start.x, start.y, start.plane);
+        const bool isReached = !isFromStartChecked
+            || search.walkStepsWithin(start.x, start.y, runtime::TilePoint{ at.x, at.y }, at.plane,
+                                      len - d + kRangeStopSlackSteps)
+                   .has_value();
+        return isReached
+            && search.walkStepsWithin(at.x, at.y, runtime::TilePoint{ end.x, end.y }, at.plane,
+                                      d + kRangeStopSlackSteps)
+                   .has_value();
     }
 
     bool Executor::isRangeClickable(const runtime::Step &step, const WwTile &from,
@@ -2386,7 +2423,7 @@ namespace ww::exec
                     i = 0;
                     continue;
                 }
-                st.rangeClick = planRangeClick(i, hop, st.position, goal, context.view);
+                st.rangeClick = planRangeClick(i, hop, st.position, goal, context);
                 const WwTile hopTarget = hop.stopAt.value_or(targetOf(plan.steps[hop.last]));
                 if (st.rangeClick.has_value()
                     && chebyshev(hopTarget, st.position) <= kArrivalChebyshev)

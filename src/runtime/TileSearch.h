@@ -127,6 +127,13 @@ namespace ww::runtime
                                                      std::span<const format::WildernessRegion> boxes,
                                                      int32_t reach, int32_t minTiles, int32_t maxTiles);
 
+        // The steps of the least-step walk from start to `goal` on one plane,
+        // counted as canShortestWalkEnter counts them, when it takes at most
+        // `limit` steps; nullopt when it takes more, there is none, or
+        // either end is not standable.
+        std::optional<int32_t> walkStepsWithin(int32_t startX, int32_t startY, TilePoint goal,
+                                               int32_t plane, int32_t limit);
+
     private:
         struct Node
         {

@@ -398,6 +398,32 @@ namespace ww::runtime
         return false;
     }
 
+    std::optional<int32_t> TileSearch::walkStepsWithin(int32_t startX, int32_t startY,
+                                                       TilePoint goal, int32_t plane,
+                                                       int32_t limit)
+    {
+        if (limit < 0)
+        {
+            return std::nullopt;
+        }
+        const std::ptrdiff_t goalCell = windowCell(goal.x, goal.y, startX, startY, limit);
+        if (goalCell < 0 || !view->isStandable(startX, startY, plane)
+            || !view->isStandable(goal.x, goal.y, plane))
+        {
+            return std::nullopt;
+        }
+        currentFence = WalkFence{};
+        isExpandingFromFreeToPlay = false;
+        std::vector<int32_t> fromStart;
+        stepCounts(startX, startY, startX, startY, plane, limit, limit, false, fromStart);
+        const int32_t steps = fromStart[static_cast<std::size_t>(goalCell)];
+        if (steps < 0)
+        {
+            return std::nullopt;
+        }
+        return steps;
+    }
+
     std::vector<uint8_t> TileSearch::boxReachedCells(int32_t centreX, int32_t centreY, int32_t plane,
                                                      std::span<const format::WildernessRegion> boxes,
                                                      int32_t reach, const std::vector<int32_t> &fromStart)
