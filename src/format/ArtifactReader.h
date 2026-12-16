@@ -137,6 +137,13 @@ namespace ww::format
             return {requirementItemIdList.data(), requirementItemIdList.size()};
         }
 
+        // Distinct item ids an ItemWorn gate names; the Executor asks the host
+        // whether each is worn.
+        std::span<const int32_t> requirementWornItemIds() const
+        {
+            return {requirementWornItemIdList.data(), requirementWornItemIdList.size()};
+        }
+
         // The MoveCategory (format/MoveCategory.h) of every transition, by
         // index, so a query that disables some categories tests each edge with
         // one lookup. Rebuilt in lockstep with the transition table, like the
@@ -420,6 +427,7 @@ namespace ww::format
         // every ww_executor_run call.
         std::vector<int32_t> requirementVarbitIdList;
         std::vector<int32_t> requirementItemIdList;
+        std::vector<int32_t> requirementWornItemIdList;
         // One MoveCategory per transitionTable entry (rebuildMoveCategories).
         std::vector<uint8_t> moveCategoryTable;
         // One entry per transitionTable entry: the dataset override (-1 none)
