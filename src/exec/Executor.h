@@ -263,6 +263,10 @@ namespace ww::exec
             // A Walk's re-click (stall, dialog resume) would have gone past the
             // leg ceiling from where the player now stands, so none was made.
             bool isDisplaced{false};
+            // The walk-in after a click from range that did not take stalled
+            // (clickFromRange): a walk click that went nowhere, as a refused
+            // minimap click does, not a failure of the crossing itself.
+            bool isWalkInStalled{false};
         };
 
         // Outcome of one in-loop re-plan: the plan was rebuilt and the step

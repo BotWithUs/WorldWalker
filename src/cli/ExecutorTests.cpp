@@ -75,6 +75,9 @@ namespace ww::cli
             SimulateReplanRecovery = 3,
         };
 
+        std::vector<exec::WwTile> gameWalkTo(runtime::WorldView &view, const exec::WwTile &from,
+                                             const exec::WwTile &to);
+
         // One walk hop as the executor announced it: the plan step it named,
         // the plan it belongs to, its interaction hint, where the player stood,
         // and the tile the walkTo straight after the announcement clicked
@@ -273,6 +276,16 @@ namespace ww::cli
             // With tilesPerTick: every tile the paced walk stepped onto, in
             // order, so a test can see the tiles between two polls.
             std::vector<exec::WwTile> trail;
+            // When set (runSeeded sets it), a walk click moves the player as
+            // the game's pathfinder does: along a least-step walk that keeps
+            // to the collision (gameWalkTo), or, when no walk reaches the
+            // click, to the reachable tile nearest it, and there it stops.
+            // Unset, the walk is a straight line that passes through walls
+            // and blocked tiles, which can leave the player on a tile no
+            // player stands on, or one nobody can walk out of.
+            runtime::WorldView     *walkView;
+            std::vector<exec::WwTile> walkPath;
+            std::size_t             walkPathNext;
             // With tilesPerTick and walkStartDelayTicks: when set, the player
             // keeps walking the previous click through the delay, as the game
             // carries a moving player on until the new walk takes, instead of
@@ -405,6 +418,16 @@ namespace ww::cli
             int                     fallbackPastCeiling;
             int                     fallbackReplans;
             bool                    isDisplacedOnDroppedInteract;
+            // With isWalkInRefused: the walk-in after a dropped click from
+            // range (a walk click onto the approach of the crossing just
+            // clicked, in the same plan) is refused, and so is every later
+            // click on that tile until the next re-plan, as a minimap that
+            // cannot reach it from here refuses it each time. refusedWalkIns
+            // counts the walk-ins so refused.
+            bool                    isWalkInRefused;
+            bool                    hasRefusedTarget;
+            exec::WwTile            refusedTarget;
+            int                     refusedWalkIns;
         };
 
         // Every callback that can surprise the harness. The class each one
@@ -685,6 +708,36 @@ namespace ww::cli
             return dx * dx + dy * dy;
         }
 
+        // Whether the walk just announced is the approach of the last crossing
+        // clicked, in the same plan: the walk-in of a click from range.
+        bool isWalkIn(const ExecHarness &h)
+        {
+            if (h.steps.empty() || h.interactPlanSteps.empty())
+            {
+                return false;
+            }
+            const StepRecord &walk = h.steps.back();
+            const auto [plan, crossing] = h.interactPlanSteps.back();
+            return !walk.isTransition && walk.plan == plan && walk.stepIndex + 1 == crossing;
+        }
+
+        // A walk click taking: the player heads for `goal`, along the game's
+        // walk when the harness has the collision (walkView), else in a
+        // straight line.
+        void startWalk(ExecHarness *h, const exec::WwTile &goal)
+        {
+            h->walkGoal = goal;
+            h->walkPath.clear();
+            h->walkPathNext = 0;
+            if (h->walkView != nullptr && h->position.plane == goal.plane)
+            {
+                h->walkPath = gameWalkTo(*h->walkView, h->position, goal);
+                h->hasWalkGoal = !h->walkPath.empty();
+                return;
+            }
+            h->hasWalkGoal = !isSameTile(h->position, goal);
+        }
+
         extern "C" void harnessWalkTo(void *user, exec::WwTile target)
         {
             ExecHarness *h = static_cast<ExecHarness *>(user);
@@ -700,6 +753,12 @@ namespace ww::cli
                     const std::int64_t ceilingSq =
                         std::int64_t{ h->lastClickCeiling } * h->lastClickCeiling;
                     h->fallbackPastCeiling += reachSq > ceilingSq ? 1 : 0;
+                    if (h->isWalkInRefused && isWalkIn(*h))
+                    {
+                        h->hasRefusedTarget = true;
+                        h->refusedTarget = target;
+                        ++h->refusedWalkIns;
+                    }
                 }
             }
             if (h->isHopClickPending)
@@ -723,6 +782,11 @@ namespace ww::cli
             {
                 ++h->refusedClicks;
                 h->refusedAfterReplan += h->planGeneration > 0 ? 1 : 0;
+                return;
+            }
+            if (h->hasRefusedTarget && isSameTile(h->refusedTarget, target))
+            {
+                ++h->refusedClicks;
                 return;
             }
             if (h->isChatOpen || h->isOptionListOpen || h->isContentWarningOpen)
@@ -786,10 +850,14 @@ namespace ww::cli
             }
             else if (isWalkingMode && h->tilesPerTick > 0)
             {
-                h->walkGoal = target;
-                h->hasWalkGoal = !isSameTile(h->position, target);
+                startWalk(h, target);
                 h->isWalkingUpToLoc = false;
                 h->walkDelayLeft = h->walkStartDelayTicks;
+            }
+            else if (isWalkingMode && h->walkView != nullptr && h->position.plane == target.plane)
+            {
+                const std::vector<exec::WwTile> walk = gameWalkTo(*h->walkView, h->position, target);
+                h->position = walk.empty() ? h->position : walk.back();
             }
             else if (isWalkingMode)
             {
@@ -929,6 +997,8 @@ namespace ww::cli
             {
                 h->walkGoal = origin;
                 h->hasWalkGoal = true;
+                h->walkPath.clear();
+                h->walkPathNext = 0;
                 h->isWalkingUpToLoc = true;
             }
             else if (h->hasEntryChat && !h->isEntryChatDone)
@@ -1207,12 +1277,18 @@ namespace ww::cli
             else if (h->hasPendingGoal)
             {
                 h->hasPendingGoal = false;
-                h->walkGoal = h->pendingGoal;
-                h->hasWalkGoal = !isSameTile(h->position, h->walkGoal);
-                h->walkStarts.emplace_back(h->position, h->walkGoal);
+                h->walkStarts.emplace_back(h->position, h->pendingGoal);
+                startWalk(h, h->pendingGoal);
             }
             for (int t = 0; t < h->tilesPerTick && h->hasWalkGoal; ++t)
             {
+                if (h->walkPathNext < h->walkPath.size())
+                {
+                    h->position = h->walkPath[h->walkPathNext++];
+                    h->hasWalkGoal = h->walkPathNext < h->walkPath.size();
+                    h->trail.push_back(h->position);
+                    continue;
+                }
                 const std::int32_t dx = h->walkGoal.x - h->position.x;
                 const std::int32_t dy = h->walkGoal.y - h->position.y;
                 h->position.x += (dx > 0) - (dx < 0);
@@ -1312,6 +1388,7 @@ namespace ww::cli
             else if (kind == exec::WwEventKind::ReplanStarted)
             {
                 h->fallbackReplans += std::exchange(h->isFallbackPending, false) ? 1 : 0;
+                h->hasRefusedTarget = false;
                 ++h->replanStartedEvents;
                 ++h->planGeneration;
                 h->replanFroms.push_back(h->position);
@@ -3019,6 +3096,7 @@ namespace ww::cli
             cb.user = &ioHarness;
             exec::Executor executor(ctx.reader, ctx.pool, cb, seed);
             ioHarness.executor = &executor;
+            ioHarness.walkView = &ctx.view;
             const exec::WwStatus status = executor.run(goal);
             ioHarness.executor = nullptr;
             return status;
@@ -4428,6 +4506,65 @@ namespace ww::cli
             return steps;
         }
 
+        // The tiles a walk click from `from` to `to` steps onto, in order, as
+        // the game's pathfinder walks it: a least-step game walk (gameWalkSteps)
+        // to `to`, or, when none within kGameWalkReach reaches it, to the
+        // reachable tile nearest `to` in a straight line (fewest steps on a
+        // tie). Empty when the player cannot get any nearer.
+        std::vector<exec::WwTile> gameWalkTo(runtime::WorldView &view, const exec::WwTile &from,
+                                             const exec::WwTile &to)
+        {
+            const std::vector<std::int32_t> out = gameWalkSteps(view, from, from, false);
+            const std::int32_t side = 2 * kGameWalkReach + 1;
+            const auto tileOf = [&](std::size_t cell)
+            {
+                return exec::WwTile{ from.x - kGameWalkReach + static_cast<std::int32_t>(cell) % side,
+                                     from.y - kGameWalkReach + static_cast<std::int32_t>(cell) / side,
+                                     from.plane };
+            };
+            const auto distSq = [&](const exec::WwTile &t)
+            {
+                const std::int64_t dx = t.x - to.x;
+                const std::int64_t dy = t.y - to.y;
+                return dx * dx + dy * dy;
+            };
+            std::size_t best = static_cast<std::size_t>(gameWalkCell(from, from));
+            for (std::size_t c = 0; c < out.size(); ++c)
+            {
+                const bool isNearer = out[c] >= 0
+                    && (distSq(tileOf(c)) < distSq(tileOf(best))
+                        || (distSq(tileOf(c)) == distSq(tileOf(best)) && out[c] < out[best]));
+                best = isNearer ? c : best;
+            }
+            // Back from the end tile, one step at a time onto a tile one step
+            // nearer `from` from which the game may step here. The search
+            // reached every counted tile that way, so one always exists; were
+            // it ever missing, the player is left standing.
+            std::vector<exec::WwTile> walk;
+            exec::WwTile at = tileOf(best);
+            bool isStepped = true;
+            while (isStepped && out[static_cast<std::size_t>(gameWalkCell(at, from))] > 0)
+            {
+                walk.push_back(at);
+                const std::int32_t count = out[static_cast<std::size_t>(gameWalkCell(at, from))];
+                isStepped = false;
+                for (int dir = 0; dir < 8 && !isStepped; ++dir)
+                {
+                    const exec::WwTile prev{ at.x - kGameStepDx[dir], at.y - kGameStepDy[dir], at.plane };
+                    const std::ptrdiff_t cell = gameWalkCell(prev, from);
+                    isStepped = cell >= 0 && out[static_cast<std::size_t>(cell)] == count - 1
+                        && isGameStep(view, prev, dir);
+                    at = isStepped ? prev : at;
+                }
+            }
+            if (!isStepped)
+            {
+                return {};
+            }
+            std::reverse(walk.begin(), walk.end());
+            return walk;
+        }
+
         bool isNearWildernessBox(ExecContext &ctx, const exec::WwTile &t)
         {
             for (const format::WildernessRegion &w : ctx.reader.wildernessRegions())
@@ -5500,9 +5637,8 @@ namespace ww::cli
         // clicked straight after that hop and the hop's interaction hint is
         // the plain path to the loc (a part-way hop adds the rest of its
         // step to it); else a part-way tile. Only the first hop is looked at:
-        // it is clicked from `start`, where a real player could stand, while
-        // the harness walks through walls, so a later hop may start from a
-        // tile the game would never put the player on.
+        // it is clicked from `start` itself, against the plan built here,
+        // which a later hop may have left behind on a re-plan.
         std::optional<std::pair<HopStopKind, HopStop>>
         firstHopStop(runtime::TileSearch &search, const ExecHarness &h, const runtime::Plan &plan,
                      const exec::WwTile &start, std::size_t t)
@@ -5592,11 +5728,13 @@ namespace ww::cli
         // against the walk between those two. A tile on the path, or beside
         // it on its line (a corner clipped), costs at most kStopDetourMax
         // more; one across a wall costs the walk round the wall and back.
-        // Range stops are held to that; part-way tiles are only counted.
+        // Range stops and part-way tiles (a hop's leg run out between two
+        // targets, partWayAlong) are both held to that.
         // So that the test cannot pass by measuring nothing, it also needs
         // kMinStops distinct range stops in all, and some in kMinStopTowns
-        // towns: on the 2026-10-22 artifact it finds 1250 in 13 towns, so
-        // the floors leave room for a planner or data change to move a
+        // towns, and kMinPartWays distinct part-way tiles: on the 2026-10-22
+        // artifact it finds 1249 stops in 13 towns and 358 part-way tiles,
+        // so the floors leave room for a planner or data change to move a
         // fifth of them, or three towns, without a false failure.
         std::size_t testRangeStopWalls(ExecContext &ctx)
         {
@@ -5604,6 +5742,7 @@ namespace ww::cli
             constexpr std::int32_t  kRings[] = { 10, 14, 18 };
             constexpr int           kMinStops = 1000;
             constexpr int           kMinStopTowns = 10;
+            constexpr int           kMinPartWays = 280;
             struct Town
             {
                 const char        *name;
@@ -5702,11 +5841,15 @@ namespace ww::cli
             }
             std::printf("  exec:   range-stop-walls: towns=%d with-stops=%d (expect >= %d) runs=%d"
                         " clicked-from-range=%d stops=%d (expect >= %d) across-wall=%d (expect 0)"
-                        " walk-back=%.1f; part-way=%d across-wall=%d walk-back=%.1f\n",
+                        " walk-back=%.1f; part-way=%d (expect >= %d) across-wall=%d (expect 0)"
+                        " walk-back=%.1f\n",
                         towned, stopTowns, kMinStopTowns, runs, rangeRuns, stops, kMinStops,
-                        stopsAcross, static_cast<double>(stopWalkBack), parts, partsAcross,
-                        static_cast<double>(partWalkBack));
-            return (stopTowns >= kMinStopTowns && stops >= kMinStops && stopsAcross == 0) ? 0u : 1u;
+                        stopsAcross, static_cast<double>(stopWalkBack), parts, kMinPartWays,
+                        partsAcross, static_cast<double>(partWalkBack));
+            const bool areStopsBeside = stopTowns >= kMinStopTowns && stops >= kMinStops
+                && stopsAcross == 0;
+            const bool arePartWaysBeside = parts >= kMinPartWays && partsAcross == 0;
+            return areStopsBeside && arePartWaysBeside ? 0u : 1u;
         }
 
         // Test 4ai: the walk-in after a click from range the game drops
@@ -5810,6 +5953,56 @@ namespace ww::cli
             // Each variant must have met what it is about: clicks from range
             // under a lowered ceiling, or walk-ins refused by the move.
             failures += (isDisplaced ? fallbackReplans > 0 : lowered > 0) ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 4ak: the walk-in after a dropped click from range is a walk
+        // click like any other, and a minimap may refuse it: here it refuses
+        // the walk-in and every re-click of it. That is a walk that went
+        // nowhere, not a crossing that failed: the run must lower the leg
+        // ceiling and re-plan, as for any refused hop, and arrive, instead
+        // of failing on the crossing it never got to click from the approach.
+        std::size_t testWalkInRefused(ExecContext &ctx)
+        {
+            exec::WwTile start{};
+            exec::WwGoal goal{};
+            runtime::Plan plan;
+            const bool isPicked = pickWalkToCrossing(ctx, start, goal, plan);
+            const std::size_t approachStep = isPicked ? firstApproachStep(plan) : 0;
+            if (!isPicked || approachStep + 1 >= plan.steps.size())
+            {
+                std::printf("  exec:   walk-in-refused test skipped (no walk to one crossing)\n");
+                return 0;
+            }
+            const format::TransitionRecord &tx =
+                ctx.reader.transitions()[plan.steps[approachStep + 1].transitionIndex];
+            int arrived = 0;
+            int refusedRuns = 0;
+            int crossingFailures = 0;
+            int replansAfter = 0;
+            for (std::uint32_t seed = 1; seed <= kStrideSeeds; ++seed)
+            {
+                ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition,
+                                                  start.x, start.y, start.plane);
+                harness.tilesPerTick = kRunTilesPerTick;
+                harness.transitionDest = exec::WwTile{ tx.destX, tx.destY,
+                                                       static_cast<std::int32_t>(tx.destPlane) };
+                harness.droppedInteracts = 1;
+                harness.isWalkInRefused = true;
+                const exec::WwStatus status = runSeeded(ctx, harness, goal, seed);
+                arrived += status == exec::WwStatus::Arrived ? 1 : 0;
+                refusedRuns += harness.refusedWalkIns > 0 ? 1 : 0;
+                crossingFailures += harness.failedTransitionIndex >= 0 ? 1 : 0;
+                replansAfter += harness.refusedWalkIns > 0 && harness.replanStartedEvents > 0 ? 1 : 0;
+            }
+            std::printf("  exec:   walk-in-refused: arrived=%d (expect %u) runs with a refused walk-in=%d"
+                        " (expect > 0) re-planned=%d (expect the same) failed on the crossing=%d"
+                        " (expect 0)\n",
+                        arrived, kStrideSeeds, refusedRuns, replansAfter,
+                        crossingFailures);
+            std::size_t failures = arrived == static_cast<int>(kStrideSeeds) ? 0u : 1u;
+            failures += refusedRuns > 0 && replansAfter == refusedRuns ? 0u : 1u;
+            failures += crossingFailures == 0 ? 0u : 1u;
             return failures;
         }
 
@@ -6843,6 +7036,7 @@ namespace ww::cli
         failures += testLegPartWayGuards(ctx);
         failures += testLegRangeFallback(ctx, false);
         failures += testLegRangeFallback(ctx, true);
+        failures += testWalkInRefused(ctx);
         failures += testLeadClicks(ctx, kRunTilesPerTick, "run");
         failures += testLeadClicks(ctx, kWalkTilesPerTick, "walk");
         failures += testLeadStopsAtCrossing(ctx, kRunTilesPerTick, "run");
