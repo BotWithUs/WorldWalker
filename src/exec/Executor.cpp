@@ -2182,10 +2182,16 @@ namespace ww::exec
             return true;  // a planned target, or the player's own tile
         }
         runtime::TileSearch &search = context.tileSearch;
-        // A player the collision has on a tile nobody stands on (the line
-        // from them is the first) is not walked from by the search: the
-        // walk on to `end` alone is held to.
-        const bool isFromStartChecked = context.view.isStandable(start.x, start.y, start.plane);
+        // The walk from `start` is looked for only within a leg. A line
+        // between two targets is at most kWalkStepTiles long; only the first
+        // line, from the player, can be longer, and a tile on it more than
+        // kLegMaxTiles from the player is past every leg (a tile `len - d`
+        // steps along the line is that far from `start` in a straight line
+        // or more), so planRangeClick never walks to it whatever is said
+        // here. Nor is a player the collision has on a tile nobody stands on
+        // walked from. In either case the walk on to `end` alone is held to.
+        const bool isFromStartChecked = len - d <= kLegMaxTiles
+            && context.view.isStandable(start.x, start.y, start.plane);
         const bool isReached = !isFromStartChecked
             || search.walkStepsWithin(start.x, start.y, runtime::TilePoint{ at.x, at.y }, at.plane,
                                       len - d + kRangeStopSlackSteps)

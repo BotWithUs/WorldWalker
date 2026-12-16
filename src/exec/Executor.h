@@ -584,7 +584,8 @@ namespace ww::exec
         // `start` (`len` steps long), is one the game walks to from `start`
         // and on to `end` each within kRangeStopSlackSteps of the line:
         // beside the planned path, not across a wall it goes round. Either
-        // end of the line is.
+        // end of the line is. The walk from `start` is only looked for
+        // within kLegMaxTiles of it: past that, only the walk on to `end`.
         bool isBesideLine(const WwTile &start, const WwTile &end, const WwTile &at, int32_t d,
                           int32_t len, runtime::SearchContext &context) const;
 
