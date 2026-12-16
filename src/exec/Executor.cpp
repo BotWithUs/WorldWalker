@@ -865,6 +865,10 @@ namespace ww::exec
                                outReport.isDisplaced);
             if (ranged != WwStatus::Arrived)
             {
+                // Failed here, neither started nor displaced, is the walk-in
+                // stalling: the crossing was never clicked from the approach.
+                outReport.isWalkInStalled = ranged == WwStatus::Failed && !isStarted
+                    && !outReport.isDisplaced;
                 return ranged;
             }
         }
@@ -1993,9 +1997,11 @@ namespace ww::exec
         // Furthest first: the tile nearest `end` that is in reach, inside the
         // path budget, standable, clear of the Wilderness fence, and nearer
         // `end` than the player already is (else the hop would go nowhere and
-        // the cursor, held on the step, would choose it again). Counted back
-        // from `end`, as findRangeStop counts, so both land on the same tiles
-        // of the line.
+        // the cursor, held on the step, would choose it again), and beside
+        // the line (isBesideLine): one the game walks to, or on from, only
+        // round a wall is no part of the way, as findRangeStop holds its
+        // stops. Counted back from `end`, as findRangeStop counts, so both
+        // land on the same tiles of the line.
         const int32_t nearest = std::max(1, len - std::min(pathLeft, len));
         const int32_t playerToEnd = chebyshev(from, end);
         for (int32_t back = nearest; back < len && back < playerToEnd; ++back)
@@ -2003,7 +2009,8 @@ namespace ww::exec
             const WwTile at = tileAlong(end, start, back, len);
             if (isWithinLeg(from, at, leg) && chebyshev(from, at) >= kLegMinPartTiles
                 && context.view.isStandable(at.x, at.y, at.plane)
-                && isClearOfFence(from, at, fence, boxes, context))
+                && isClearOfFence(from, at, fence, boxes, context)
+                && isBesideLine(start, end, at, back, len, context))
             {
                 return at;
             }
@@ -2463,7 +2470,8 @@ namespace ww::exec
             {
                 // Transition failures and exhausted re-plan budgets are
                 // terminal. Walk failures (the Stuck event was emitted inside
-                // walkOneStep) consume one re-plan from the live position —
+                // walkOneStep), a crossing's walk-in among them, consume one
+                // re-plan from the live position —
                 // re-read, because a host that teleports us between samples
                 // may have moved further than walkOneStep's last sample.
                 const runtime::Step &step = plan.steps[i];
@@ -2485,14 +2493,17 @@ namespace ww::exec
                     i = 0;
                     continue;
                 }
-                if (isTransition && !report.isDisplaced)
+                if (isTransition && !report.isDisplaced && !report.isWalkInStalled)
                 {
                     return failRun(stepIndex, static_cast<int32_t>(step.transitionIndex));
                 }
                 callbacks->readPosition(callbacks->user, &st.position);
                 if (!report.isDisplaced)
                 {
-                    shortenLegs(hopLeg);  // a displaced player is no fault of the leg
+                    // A displaced player is no fault of the leg. A stalled
+                    // walk-in was clicked within the ceiling (clickFromRange),
+                    // so it is the ceiling that comes down, as for a hop.
+                    shortenLegs(report.isWalkInStalled ? legCeilingTiles : hopLeg);
                 }
                 WwStatus terminal = WwStatus::Failed;
                 if (!replanOnBudget(goal, context, stepIndex, st, terminal))
