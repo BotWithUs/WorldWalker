@@ -559,7 +559,7 @@ namespace ww::exec
         // clickRng only.
         std::optional<RangeClick> planRangeClick(std::size_t first, Hop &ioHop,
                                                  const WwTile &from, const WwGoal &goal,
-                                                 runtime::WorldView &view);
+                                                 runtime::SearchContext &context);
 
         // The earliest standable tile on the planned path from `from` (itself
         // included: then no walk is made before the click) through
@@ -571,11 +571,22 @@ namespace ww::exec
         // within `range` (or, when no tile within it qualifies, the nearest
         // past it within kClickRangeMaxTiles) and on the origin's plane, at
         // least kClickRangeMinTiles from the origin, and with no tile from it
-        // to the approach near the Wilderness fence when `isFenced`.
+        // to the approach near the Wilderness fence when `isFenced`. A tile
+        // between two targets is taken only when it is beside the planned
+        // path (isBesideLine): not one the line reaches across a wall the
+        // path goes round.
         std::optional<Hop> findRangeStop(std::size_t first, std::size_t k, std::size_t last,
                                          const WwTile &from, int32_t range,
                                          std::span<const format::WildernessRegion> boxes,
-                                         runtime::WorldView &view) const;
+                                         runtime::SearchContext &context) const;
+
+        // Whether `at`, `d` steps short of `end` on the straight line from
+        // `start` (`len` steps long), is one the game walks to from `start`
+        // and on to `end` each within kRangeStopSlackSteps of the line:
+        // beside the planned path, not across a wall it goes round. Either
+        // end of the line is.
+        bool isBesideLine(const WwTile &start, const WwTile &end, const WwTile &at, int32_t d,
+                          int32_t len, runtime::SearchContext &context) const;
 
         // Whether `step` is a Transition that may be clicked from range: a
         // local loc or NPC origin on the plane of `from` and at least
