@@ -147,6 +147,14 @@ namespace
                 }
                 continue;
             }
+            if (key == "worn")
+            {
+                for (const json &item : value)
+                {
+                    out.push_back({WW_REQUIREMENT_ITEM_WORN, item.at("id").get<int32_t>(), 1});
+                }
+                continue;
+            }
             const auto gate = std::find_if(std::begin(kGateKeys), std::end(kGateKeys),
                                            [&key](const GateKey &g) { return key == g.key; });
             if (gate == std::end(kGateKeys))
@@ -200,6 +208,22 @@ namespace
                 text[0], text[1], text[2], text[3]};
     }
 
+    // A fairy_ring_code ("dis") as its dial faces: each letter's position on
+    // its dial, faces 0..3 in varbit order (adcb / ilkj / psrq). Spelled out
+    // here rather than read from the loader, so the oracle stays independent.
+    Step fairyRingStep(const json &code)
+    {
+        static const char *const kDials[3] = {"adcb", "ilkj", "psrq"};
+        const std::string text = code.get<std::string>();
+        int32_t faces[3] = {-1, -1, -1};
+        for (std::size_t d = 0; d < 3 && d < text.size(); ++d)
+        {
+            const char *hit = std::strchr(kDials[d], text[d]);
+            faces[d] = hit != nullptr && *hit != '\0' ? static_cast<int32_t>(hit - kDials[d]) : -1;
+        }
+        return {WW_CHAIN_STEP_DIAL_FAIRY_RING, faces[0], faces[1], faces[2], 0, 0, 0, 0, 0, 0};
+    }
+
     // One dataset chain step. Unknown shapes are errors, for the same reason
     // unknown requirement keys are.
     bool readStep(const json &step, Step &outStep)
@@ -235,6 +259,11 @@ namespace
         if (step.contains("click_item"))
         {
             outStep = clickItemStep(step.at("click_item"));
+            return true;
+        }
+        if (step.contains("fairy_ring_code"))
+        {
+            outStep = fairyRingStep(step.at("fairy_ring_code"));
             return true;
         }
         return false;

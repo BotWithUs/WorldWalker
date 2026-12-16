@@ -1333,7 +1333,7 @@ namespace
         {"path",       7, "wwcli path <artifact.wwa> <fromX> <fromY> <fromPlane>"
                           " <toX> <toY> <toPlane> [--out path.json] [--teleports dir]"
                           " [--ungated] [--varp id=value] [--varbit id=value]"
-                          " [--skill id=level] [--item id=count]"
+                          " [--skill id=level] [--item id=count] [--worn id=1]"
                           " [--disable name[,name...]]",
          runPathExport},
     };

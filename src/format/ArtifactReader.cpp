@@ -459,6 +459,7 @@ namespace ww::format
         // order — the Executor borrows the spans verbatim.
         requirementVarbitIdList.clear();
         requirementItemIdList.clear();
+        requirementWornItemIdList.clear();
         const auto addUnique = [](std::vector<int32_t> &list, int32_t id)
         {
             for (const int32_t existing : list)
@@ -486,6 +487,10 @@ namespace ww::format
             else if (kind == ww::data::RequirementKind::Item)
             {
                 addUnique(requirementItemIdList, r.id);
+            }
+            else if (kind == ww::data::RequirementKind::ItemWorn)
+            {
+                addUnique(requirementWornItemIdList, r.id);
             }
         }
     }
