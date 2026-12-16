@@ -67,6 +67,7 @@ static_assert(WW_REQUIREMENT_VARP            == static_cast<int>(ww::data::Requi
 static_assert(WW_REQUIREMENT_VARBIT_AT_LEAST == static_cast<int>(ww::data::RequirementKind::VarbitAtLeast));
 static_assert(WW_REQUIREMENT_VARP_AT_LEAST   == static_cast<int>(ww::data::RequirementKind::VarpAtLeast));
 static_assert(WW_REQUIREMENT_VARP_BIT        == static_cast<int>(ww::data::RequirementKind::VarpBit));
+static_assert(WW_REQUIREMENT_ITEM_WORN       == static_cast<int>(ww::data::RequirementKind::ItemWorn));
 static_assert(WW_CHAIN_STEP_CLICK           == static_cast<int>(ww::data::ChainStepKind::Click));
 static_assert(WW_CHAIN_STEP_WAIT            == static_cast<int>(ww::data::ChainStepKind::Wait));
 static_assert(WW_CHAIN_STEP_WAIT_INTERFACE  == static_cast<int>(ww::data::ChainStepKind::WaitInterface));
@@ -74,6 +75,7 @@ static_assert(WW_CHAIN_STEP_DIALOGUE_SELECT == static_cast<int>(ww::data::ChainS
 static_assert(WW_CHAIN_STEP_CLICK_ITEM      == static_cast<int>(ww::data::ChainStepKind::ClickItem));
 static_assert(WW_CHAIN_STEP_DIALOGUE_ANSWER == static_cast<int>(ww::data::ChainStepKind::DialogueAnswer));
 static_assert(WW_CHAIN_STEP_CLICK_NPC       == static_cast<int>(ww::data::ChainStepKind::ClickNpc));
+static_assert(WW_CHAIN_STEP_DIAL_FAIRY_RING == static_cast<int>(ww::data::ChainStepKind::DialFairyRing));
 
 // Backs the opaque ww_artifact handle with the loaded, validated artifact.
 //

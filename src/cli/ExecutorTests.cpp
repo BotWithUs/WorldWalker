@@ -302,6 +302,16 @@ namespace ww::cli
             // poll of the dialog.
             std::int32_t            heldItem;
             bool                    isHeldItemWorn;
+            // A fairy ring dial (interface 784) when hasFairyRing: the three
+            // dial faces (varbits 12072-12074), the code Teleport lands on,
+            // the turn clicks and Teleport presses seen, and a stuck dial 0
+            // that ignores every turn. A ClickItem only opens the dial.
+            bool                    hasFairyRing;
+            std::int32_t            fairyDials[3];
+            std::int32_t            fairyTarget[3];
+            int                     fairyTurns;
+            int                     fairyTeleports;
+            bool                    isFairyDialStuck;
             bool                    isItemDialogPending;
             int                     itemDialogClosedPolls;
             int                     itemDialogPolls;
@@ -504,6 +514,12 @@ namespace ww::cli
             for (size_t i = 0; i < count; ++i)
             {
                 out[i] = 0;
+                const std::int32_t dial = ids[i] - data::kFairyRingDialVarbits[0];
+                if (h->hasFairyRing && dial >= 0 && dial < 3)
+                {
+                    out[i] = h->fairyDials[dial];
+                    continue;
+                }
                 if (ids[i] != runtime::kInCombatVarbitId)
                 {
                     hasOtherId = true;
@@ -1037,6 +1053,41 @@ namespace ww::cli
             h->position = h->transitionDest;
         }
 
+        // A click while the fairy ring fixture is up: the item click opens the
+        // dial (nothing to do), a turn button moves its dial one face, and
+        // Teleport lands the player only when the dials read the target code.
+        void workFairyRing(ExecHarness *h, std::int32_t kind, std::int32_t hash)
+        {
+            if (kind != static_cast<std::int32_t>(data::ChainStepKind::Click)
+                || (hash >> 16) != data::kFairyRingInterface)
+            {
+                return;
+            }
+            const std::int32_t comp = hash & 0xFFFF;
+            if (comp == 23)
+            {
+                ++h->fairyTeleports;
+                const bool isSet = h->fairyDials[0] == h->fairyTarget[0]
+                                && h->fairyDials[1] == h->fairyTarget[1]
+                                && h->fairyDials[2] == h->fairyTarget[2];
+                if (isSet)
+                {
+                    h->position    = h->transitionDest;
+                    h->hasWalkGoal = false;
+                }
+                return;
+            }
+            // ACW 7/16/25, CW 8/17/26: dial = (comp - 7) / 9, CW one past ACW.
+            const std::int32_t dial = (comp - 7) / 9;
+            const std::int32_t step = ((comp - 7) % 9) == 1 ? 1 : -1;
+            ++h->fairyTurns;
+            if (dial < 0 || dial > 2 || (dial == 0 && h->isFairyDialStuck))
+            {
+                return;
+            }
+            h->fairyDials[dial] = (h->fairyDials[dial] + step) & 3;
+        }
+
         extern "C" void harnessRunChainStep(void *user, std::int32_t kind, std::int32_t a,
                                             std::int32_t b, std::int32_t c, std::int32_t d,
                                             std::int32_t e, std::int32_t f, std::int32_t g,
@@ -1046,6 +1097,11 @@ namespace ww::cli
             if (kind == kDialogueAnswerKind)
             {
                 harnessAnswer(h, { a, b, c, d, e, f, g, hh, i });
+                return;
+            }
+            if (h->hasFairyRing)
+            {
+                workFairyRing(h, kind, d);
                 return;
             }
             if (a == kDialogueAction && d == kMessageBoxContinue && h->isChatOpen)
@@ -5929,6 +5985,172 @@ namespace ww::cli
             return failures;
         }
 
+        // The fixture amulet, but its teleport needs it WORN (an ItemWorn gate,
+        // as the master archaeologist's outfit rows carry one per piece).
+        const char *const kWornGateFixture = R"({
+          "teleports": [
+            { "name": "fixture worn amulet: Lumbridge", "global": true,
+              "dest_x": 3233, "dest_y": 3222, "dest_plane": 0, "cost": 3.0,
+              "requirements": { "items": [ { "id": 65000, "count": 1 } ],
+                                "worn": [ { "id": 65000 } ] },
+              "chain": [
+                { "click_item": { "worn": [1464, 15, 2, 2], "worn_direct": true } },
+                { "wait": 12 } ] }
+          ]
+        })";
+
+        // One run of the worn-gated amulet from off the map, where only the
+        // teleport reaches the goal: worn it is clicked and arrives; carried
+        // the gate (read through isItemWorn) refuses it and nothing is clicked.
+        std::size_t runWornGate(const format::ArtifactReader &reader, runtime::ContextPool &pool,
+                                bool isWorn, const exec::WwTile &landing)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kOffMapStart.x,
+                                              kOffMapStart.y, kOffMapStart.plane);
+            harness.transitionDest = landing;
+            harness.heldItem       = kFixtureItem;
+            harness.isHeldItemWorn = isWorn;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ landing.x, landing.y, landing.plane, 0 });
+            const bool isArrived = status == exec::WwStatus::Arrived;
+            const int clicks = harness.wornItemClicks + harness.backpackItemClicks;
+            std::printf("  exec:   worn gate %s arrived=%d (expect %d) clicks=%d (expect %d)\n",
+                        isWorn ? "worn" : "carried", isArrived ? 1 : 0, isWorn ? 1 : 0, clicks,
+                        isWorn ? 1 : 0);
+            std::size_t failures = isArrived == isWorn ? 0u : 1u;
+            failures += clicks == (isWorn ? 1 : 0) ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7c': an ItemWorn gate reaches the planner through the executor's
+        // isItemWorn reads, so a set carried but not worn is never planned.
+        std::size_t testWornGate(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   worn-gate test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kWornGateFixture) != 1)
+            {
+                std::printf("  exec:   worn-gate fixture did not append the amulet\n");
+                return 1;
+            }
+            const format::TransitionRecord &amulet = reader.transitions().back();
+            const exec::WwTile landing{ amulet.destX, amulet.destY,
+                                        static_cast<std::int32_t>(amulet.destPlane) };
+            runtime::WorldView view(reader);
+            if (view.areaAt(landing.x, landing.y, landing.plane) < 0)
+            {
+                std::printf("  exec:   worn-gate test skipped (no Lumbridge landing)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            return runWornGate(reader, pool, true, landing) + runWornGate(reader, pool, false, landing);
+        }
+
+        // A worn ring that opens the fairy ring dial and dials "dis" (faces
+        // 1,0,1 by the letters adcb / ilkj / psrq), as a portable ring row does.
+        const char *const kFairyRingFixture = R"({
+          "teleports": [
+            { "name": "fixture fairy ring: DIS", "global": true,
+              "dest_x": 3233, "dest_y": 3222, "dest_plane": 0, "cost": 3.0,
+              "requirements": { "items": [ { "id": 65000, "count": 1 } ] },
+              "chain": [
+                { "click_item": { "worn": [1464, 15, 2, 2] } },
+                { "wait_interface": 784 },
+                { "fairy_ring_code": "dis" },
+                { "wait": 2 } ] }
+          ]
+        })";
+
+        struct FairyCase
+        {
+            const char  *label;
+            std::int32_t start[3];
+            std::int32_t target[3];
+            bool         isStuck;
+            int          turns;      // expected turn clicks
+            bool         isArrived;
+        };
+
+        std::size_t runFairyRing(const format::ArtifactReader &reader, runtime::ContextPool &pool,
+                                 const FairyCase &fc, const exec::WwTile &landing)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kOffMapStart.x,
+                                              kOffMapStart.y, kOffMapStart.plane);
+            harness.transitionDest   = landing;
+            harness.heldItem         = kFixtureItem;
+            harness.isHeldItemWorn   = true;
+            harness.hasFairyRing     = true;
+            harness.isFairyDialStuck = fc.isStuck;
+            for (int k = 0; k < 3; ++k)
+            {
+                harness.fairyDials[k]  = fc.start[k];
+                harness.fairyTarget[k] = fc.target[k];
+            }
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ landing.x, landing.y, landing.plane, 0 });
+            const bool isArrived = status == exec::WwStatus::Arrived;
+            std::printf("  exec:   fairy ring %s arrived=%d (expect %d) turns=%d (expect %d)"
+                        " teleports=%d\n",
+                        fc.label, isArrived ? 1 : 0, fc.isArrived ? 1 : 0, harness.fairyTurns,
+                        fc.turns, harness.fairyTeleports);
+            std::size_t failures = isArrived == fc.isArrived ? 0u : 1u;
+            failures += harness.fairyTurns == fc.turns ? 0u : 1u;
+            failures += (harness.fairyTeleports > 0) == fc.isArrived ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7c-fairy: the DialFairyRing step turns each dial the short way
+        // to its face, reading the dial varbits back, and presses Teleport only
+        // once all three are set; a dial that never turns fails the step.
+        std::size_t testFairyRingDial(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   fairy-ring test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kFairyRingFixture) != 1)
+            {
+                std::printf("  exec:   fairy-ring fixture did not append the ring\n");
+                return 1;
+            }
+            const format::TransitionRecord &ring = reader.transitions().back();
+            const exec::WwTile landing{ ring.destX, ring.destY,
+                                        static_cast<std::int32_t>(ring.destPlane) };
+            runtime::WorldView view(reader);
+            if (view.areaAt(landing.x, landing.y, landing.plane) < 0)
+            {
+                std::printf("  exec:   fairy-ring test skipped (no Lumbridge landing)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            // From 0,0,0: d is one CW turn, s one CW turn (2). From 3,2,2:
+            // d two turns, i two turns, s one ACW (5). A stuck dial 0 burns its
+            // turn budget (kFairyDialMaxTurns = 6) and never teleports.
+            const FairyCase cases[] = {
+                { "from aip", { 0, 0, 0 }, { 1, 0, 1 }, false, 2, true },
+                { "from bkr", { 3, 2, 2 }, { 1, 0, 1 }, false, 5, true },
+                { "stuck",    { 0, 0, 0 }, { 1, 0, 1 }, true,  6, false },
+            };
+            std::size_t failures = 0;
+            for (const FairyCase &fc : cases)
+            {
+                failures += runFairyRing(reader, pool, fc, landing);
+            }
+            return failures;
+        }
+
         // A book whose carried click opens the 720 chooser, whose pick carries an
         // option text beside the fallback index, as each Dave's-spellbook row
         // does. 65001 is past the last obj id, so no baked row is gated on it.
@@ -6329,6 +6551,8 @@ namespace ww::cli
         failures += testRefusedTeleport(artifactPath);
         failures += testDeadChainTeleport(artifactPath);
         failures += testWornDirectItem(artifactPath);
+        failures += testWornGate(artifactPath);
+        failures += testFairyRingDial(artifactPath);
         failures += testDialogueSelectText(artifactPath);
         failures += testDoorOpensShort(ctx, true);
         failures += testDoorOpensShort(ctx, false);
