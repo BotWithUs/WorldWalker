@@ -106,7 +106,10 @@ namespace ww::exec
     // component, option); for each Wait, sleepTicks(ticks). After a short
     // post-chain settle the live position is read out (the engine commits the
     // destination during the settle). Transition Failed is terminal — re-plan
-    // does not retry it -- with two exceptions: a local transition whose loc
+    // does not retry it -- unless the walk-in after a click from range was
+    // displaced or stalled (StepReport::isDisplaced, isWalkInStalled), which
+    // re-plans on the stuck budget as a hop does, and with two exceptions
+    // that re-plan around the transition: a local transition whose loc
     // the host cannot find is excluded (with every row on that loc) for the
     // rest of the run, and the run re-plans around it on the reroute budget,
     // so a stale row costs a detour instead of the whole walk and the plan is
@@ -263,6 +266,10 @@ namespace ww::exec
             // A Walk's re-click (stall, dialog resume) would have gone past the
             // leg ceiling from where the player now stands, so none was made.
             bool isDisplaced{false};
+            // The walk-in after a click from range that did not take stalled
+            // (clickFromRange): a walk click that went nowhere, as a refused
+            // minimap click does, not a failure of the crossing itself.
+            bool isWalkInStalled{false};
         };
 
         // Outcome of one in-loop re-plan: the plan was rebuilt and the step
@@ -486,7 +493,8 @@ namespace ww::exec
 
         // The furthest standable tile on the line `start` -> `end`, short of
         // `end` and at most `pathLeft` tiles along it, that lies within `leg`
-        // of `from` and keeps clear of the Wilderness fence by `fence`.
+        // of `from`, keeps clear of the Wilderness fence by `fence` and is
+        // beside the line on foot, not across a wall from it (isBesideLine).
         std::optional<WwTile> partWayAlong(const WwTile &start, const WwTile &end,
                                            const WwTile &from, int32_t leg, int32_t pathLeft,
                                            FenceRule fence,
