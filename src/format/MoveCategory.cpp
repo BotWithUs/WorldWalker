@@ -35,6 +35,7 @@ namespace ww::format
             { 138,  MoveCategory::Gliders },       // gnome glider map
             { 95,   MoveCategory::Charters },      // charter ship map
             { 1928, MoveCategory::MagicCarpets },  // magic carpet destinations
+            { 784,  MoveCategory::FairyRings },    // fairy ring dials (FAIRYRINGS)
         };
 
         // A walk down (or up) a ladder, trapdoor or cave into the dungeon under
@@ -62,6 +63,8 @@ namespace ww::format
                     return step.a;
                 case data::ChainStepKind::Click:
                     return step.a == kComponentActionId ? (step.d >> 16) : -1;
+                case data::ChainStepKind::DialFairyRing:
+                    return data::kFairyRingInterface;
                 default:
                     return -1;
             }
