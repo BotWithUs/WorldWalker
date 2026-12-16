@@ -5602,10 +5602,17 @@ namespace ww::cli
         // it on its line (a corner clipped), costs at most kStopDetourMax
         // more; one across a wall costs the walk round the wall and back.
         // Range stops are held to that; part-way tiles are only counted.
+        // So that the test cannot pass by measuring nothing, it also needs
+        // kMinStops distinct range stops in all, and some in kMinStopTowns
+        // towns: on the 2026-10-22 artifact it finds 1250 in 13 towns, so
+        // the floors leave room for a planner or data change to move a
+        // fifth of them, or three towns, without a false failure.
         std::size_t testRangeStopWalls(ExecContext &ctx)
         {
             constexpr std::uint32_t kStopSeeds = 8;
             constexpr std::int32_t  kRings[] = { 10, 14, 18 };
+            constexpr int           kMinStops = 1000;
+            constexpr int           kMinStopTowns = 10;
             struct Town
             {
                 const char        *name;
@@ -5623,6 +5630,7 @@ namespace ww::cli
             };
             runtime::TileSearch search(ctx.view);
             int towned = 0;
+            int stopTowns = 0;
             int runs = 0;
             int rangeRuns = 0;
             int stops = 0;
@@ -5686,7 +5694,8 @@ namespace ww::cli
                         }
                     }
                 }
-                ++towned;
+                towned += starts > 0 ? 1 : 0;
+                stopTowns += seenStops.empty() ? 0 : 1;
                 const int townStops = countAcrossWall(seenStops, "range-stop-walls stop", town.name,
                                                       index, stopWalkBack);
                 const int townParts = countAcrossWall(seenParts, "range-stop-walls part-way",
@@ -5700,12 +5709,13 @@ namespace ww::cli
                             town.name, index, tx.originX, tx.originY, starts, seenStops.size(),
                             townStops, seenParts.size(), townParts);
             }
-            std::printf("  exec:   range-stop-walls: towns=%d runs=%d clicked-from-range=%d stops=%d"
-                        " across-wall=%d (expect 0) walk-back=%.1f; part-way=%d across-wall=%d"
-                        " walk-back=%.1f\n",
-                        towned, runs, rangeRuns, stops, stopsAcross, static_cast<double>(stopWalkBack),
-                        parts, partsAcross, static_cast<double>(partWalkBack));
-            return (towned > 0 && stops > 0 && stopsAcross == 0) ? 0u : 1u;
+            std::printf("  exec:   range-stop-walls: towns=%d with-stops=%d (expect >= %d) runs=%d"
+                        " clicked-from-range=%d stops=%d (expect >= %d) across-wall=%d (expect 0)"
+                        " walk-back=%.1f; part-way=%d across-wall=%d walk-back=%.1f\n",
+                        towned, stopTowns, kMinStopTowns, runs, rangeRuns, stops, kMinStops,
+                        stopsAcross, static_cast<double>(stopWalkBack), parts, partsAcross,
+                        static_cast<double>(partWalkBack));
+            return (stopTowns >= kMinStopTowns && stops >= kMinStops && stopsAcross == 0) ? 0u : 1u;
         }
 
         // Test 4ai: the walk-in after a click from range the game drops
