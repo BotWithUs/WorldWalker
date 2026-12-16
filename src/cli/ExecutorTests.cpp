@@ -29,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <random>
 #include <span>
 #include <utility>
@@ -5406,6 +5407,308 @@ namespace ww::cli
             return (ranged > 0 && walkedIn == ranged) ? 0u : 1u;
         }
 
+        // The local loc nearest `centre` (within kTownTxRadius) that climbs
+        // from the ground floor to the first, its index in `outIndex`.
+        bool pickTownStairs(const ExecContext &ctx, runtime::TilePoint centre, std::size_t &outIndex)
+        {
+            constexpr std::int32_t kTownTxRadius = 24;
+            const auto txs = ctx.reader.transitions();
+            std::int32_t best = kTownTxRadius + 1;
+            for (std::size_t i = 0; i < txs.size(); ++i)
+            {
+                const format::TransitionRecord &tx = txs[i];
+                const bool isLocalClimb = (tx.flags & format::kTransitionFlagGlobalOrigin) == 0
+                    && tx.kind == 0 && tx.originPlane == 0 && tx.destPlane == 1;
+                const std::int32_t d =
+                    std::max(std::abs(tx.originX - centre.x), std::abs(tx.originY - centre.y));
+                if (isLocalClimb && d < best)
+                {
+                    best = d;
+                    outIndex = i;
+                }
+            }
+            return best <= kTownTxRadius;
+        }
+
+        // Path cost of the least-cost walk between two tiles on one plane,
+        // or nullopt when there is none.
+        std::optional<float> walkCost(runtime::TileSearch &search, const exec::WwTile &a,
+                                      const exec::WwTile &b)
+        {
+            runtime::TilePath path;
+            if (a.plane != b.plane
+                || !search.findPath(a.x, a.y, b.x, b.y, a.plane, runtime::TileSearch::kAnyArea, path))
+            {
+                return std::nullopt;
+            }
+            return path.cost;
+        }
+
+        // A tile the executor walked the player to on the first hop of a
+        // run, the planned stretch it lies on, and what walking through it
+        // costs over walking that stretch: a stop it then clicks a loc from
+        // range at (findRangeStop), or a tile part-way along a step where the
+        // hop's leg ran out.
+        struct HopStop
+        {
+            exec::WwTile at;
+            exec::WwTile lineFrom;
+            exec::WwTile lineTo;
+            float        detour;
+        };
+
+        enum class HopStopKind
+        {
+            RangeStop,
+            PartWay,
+        };
+
+        // What walking through `stop` costs over the planned stretch it lies
+        // on: from the start to the first target, or between consecutive
+        // targets up to step t - 1. A tile on more than one is measured on
+        // the one it costs least on, as the run does not say which it was
+        // taken from. Infinite when there is no walk through it at all.
+        HopStop measureHopStop(runtime::TileSearch &search, const runtime::Plan &plan,
+                               const exec::WwTile &start, std::size_t t, const exec::WwTile &stop)
+        {
+            HopStop best{ stop, start, start, std::numeric_limits<float>::infinity() };
+            for (std::size_t j = 0; j < t; ++j)
+            {
+                const exec::WwTile a = j == 0 ? start : stepTile(plan.steps[j - 1]);
+                const exec::WwTile b = stepTile(plan.steps[j]);
+                if (!isSameTile(stop, b) && !isOnLineTo(a, b, stop))
+                {
+                    continue;
+                }
+                const std::optional<float> toStop = walkCost(search, a, stop);
+                const std::optional<float> onFromStop = walkCost(search, stop, b);
+                const std::optional<float> direct = walkCost(search, a, b);
+                const float detour = (toStop && onFromStop && direct)
+                    ? *toStop + *onFromStop - *direct
+                    : std::numeric_limits<float>::infinity();
+                if (detour < best.detour || isSameTile(best.lineFrom, best.lineTo))
+                {
+                    best = HopStop{ stop, a, b, detour };
+                }
+            }
+            return best;
+        }
+
+        // The tile the first hop of the run from `start` (over `plan`, whose
+        // first local loc is step t) walked to, when it is one the executor
+        // chose between planned targets: a range stop, when the loc was
+        // clicked straight after that hop and the hop's interaction hint is
+        // the plain path to the loc (a part-way hop adds the rest of its
+        // step to it); else a part-way tile. Only the first hop is looked at:
+        // it is clicked from `start`, where a real player could stand, while
+        // the harness walks through walls, so a later hop may start from a
+        // tile the game would never put the player on.
+        std::optional<std::pair<HopStopKind, HopStop>>
+        firstHopStop(runtime::TileSearch &search, const ExecHarness &h, const runtime::Plan &plan,
+                     const exec::WwTile &start, std::size_t t)
+        {
+            if (h.hops.empty() || h.steps.empty() || !h.hops[0].isClicked || h.hops[0].plan != 0
+                || !isSameTile(h.hops[0].from, start))
+            {
+                return std::nullopt;
+            }
+            const HopRecord &hop = h.hops[0];
+            const std::size_t i = static_cast<std::size_t>(hop.stepIndex);
+            if (i >= t || isSameTile(hop.target, stepTile(plan.steps[i])))
+            {
+                return std::nullopt;  // past the loc, or the whole step
+            }
+            const std::int32_t plainHint = 1 + planTilesBetween(plan, i, t - 1);
+            const bool isClickedNext = h.steps.size() >= 2 && h.steps[1].isTransition
+                && h.steps[1].plan == 0 && static_cast<std::size_t>(h.steps[1].stepIndex) == t
+                && !h.interactWalkTargets.empty() && isSameTile(h.interactWalkTargets[0], hop.target);
+            const bool isRangeStop = isClickedNext && hop.hint == plainHint;
+            const bool isPartWay = hop.hint > plainHint;
+            if (!isRangeStop && !isPartWay)
+            {
+                return std::nullopt;
+            }
+            return std::pair{ isRangeStop ? HopStopKind::RangeStop : HopStopKind::PartWay,
+                              measureHopStop(search, plan, start, t, hop.target) };
+        }
+
+        // Whether the run's first local loc (step t of the first plan) was
+        // clicked from off its approach tile, from any hop.
+        bool isClickedFromRangeAtAll(const ExecHarness &h, const runtime::Plan &plan, std::size_t t)
+        {
+            return h.replanStartedEvents == 0 && !h.interactFroms.empty()
+                && tileChebyshev(h.interactFroms[0], stepTile(plan.steps[t - 1])) > kApproachChebyshev;
+        }
+
+        // Keeps the worst measure of each distinct tile in `ioSeen`.
+        void keepWorst(std::vector<HopStop> &ioSeen, const HopStop &stop)
+        {
+            const auto known = std::find_if(ioSeen.begin(), ioSeen.end(),
+                [&](const HopStop &s) { return isSameTile(s.at, stop.at); });
+            if (known == ioSeen.end())
+            {
+                ioSeen.push_back(stop);
+            }
+            else if (stop.detour > known->detour)
+            {
+                *known = stop;
+            }
+        }
+
+        // Tiles of `seen` whose detour passes kStopDetourMax, printed, and
+        // their detours summed into ioWalkBack. A tile beside the planned
+        // line is walked to, and on from, within a step or so of the
+        // straight walk each way: a diagonal each, 2 * sqrt(2) in all. A
+        // tile across a wall costs the walk round it, several tiles more.
+        int countAcrossWall(const std::vector<HopStop> &seen, const char *label, const char *town,
+                            std::size_t txIndex, float &ioWalkBack)
+        {
+            constexpr float kStopDetourMax = 3.0f;
+            int across = 0;
+            for (const HopStop &s : seen)
+            {
+                if (s.detour > kStopDetourMax)
+                {
+                    ++across;
+                    ioWalkBack += s.detour;
+                    std::printf("  exec:   %s %s tx%zu (%d,%d) on (%d,%d)->(%d,%d) detour=%.1f"
+                                " (across a wall)\n",
+                                label, town, txIndex, s.at.x, s.at.y, s.lineFrom.x, s.lineFrom.y,
+                                s.lineTo.x, s.lineTo.y, static_cast<double>(s.detour));
+                }
+            }
+            return across;
+        }
+
+        // Test 4aj: a click from range never stops on a tile across a wall
+        // from the planned path. For the ground-floor stairs of a set of
+        // towns, the executor is run up them from every other standable tile
+        // on rings around them whose plan walks to a local loc (the stairs,
+        // or a door on the way), over a few seeds (the range and leg are
+        // drawn per seed). Every distinct tile its first hop walks to between
+        // planned targets (firstHopStop) is measured by the least-cost walk
+        // through it: from the planned target before it (or the start, on
+        // the first stretch) to the tile and on to the target after it,
+        // against the walk between those two. A tile on the path, or beside
+        // it on its line (a corner clipped), costs at most kStopDetourMax
+        // more; one across a wall costs the walk round the wall and back.
+        // Range stops are held to that; part-way tiles are only counted.
+        // So that the test cannot pass by measuring nothing, it also needs
+        // kMinStops distinct range stops in all, and some in kMinStopTowns
+        // towns: on the 2026-10-22 artifact it finds 1250 in 13 towns, so
+        // the floors leave room for a planner or data change to move a
+        // fifth of them, or three towns, without a false failure.
+        std::size_t testRangeStopWalls(ExecContext &ctx)
+        {
+            constexpr std::uint32_t kStopSeeds = 8;
+            constexpr std::int32_t  kRings[] = { 10, 14, 18 };
+            constexpr int           kMinStops = 1000;
+            constexpr int           kMinStopTowns = 10;
+            struct Town
+            {
+                const char        *name;
+                runtime::TilePoint centre;
+            };
+            const Town towns[] = {
+                { "lumbridge-castle", { 3215, 3218 } }, { "varrock", { 3212, 3428 } },
+                { "falador", { 2965, 3380 } },          { "draynor", { 3093, 3244 } },
+                { "al-kharid", { 3293, 3174 } },        { "edgeville", { 3094, 3493 } },
+                { "port-sarim", { 3023, 3208 } },       { "rimmington", { 2957, 3214 } },
+                { "catherby", { 2813, 3447 } },         { "seers-village", { 2725, 3485 } },
+                { "east-ardougne", { 2662, 3305 } },    { "burthorpe", { 2899, 3544 } },
+                { "taverley", { 2895, 3443 } },         { "yanille", { 2606, 3093 } },
+                { "canifis", { 3494, 3483 } },
+            };
+            runtime::TileSearch search(ctx.view);
+            int towned = 0;
+            int stopTowns = 0;
+            int runs = 0;
+            int rangeRuns = 0;
+            int stops = 0;
+            int stopsAcross = 0;
+            float stopWalkBack = 0.0f;
+            int parts = 0;
+            int partsAcross = 0;
+            float partWalkBack = 0.0f;
+            for (const Town &town : towns)
+            {
+                std::size_t index = 0;
+                if (!pickTownStairs(ctx, town.centre, index))
+                {
+                    std::printf("  exec:   range-stop-walls %s: no stairs (skipped)\n", town.name);
+                    continue;
+                }
+                const format::TransitionRecord &tx = ctx.reader.transitions()[index];
+                const exec::WwGoal goal{ tx.destX, tx.destY, static_cast<std::int32_t>(tx.destPlane), 0 };
+                int starts = 0;
+                std::vector<HopStop> seenStops;
+                std::vector<HopStop> seenParts;
+                for (const std::int32_t r : kRings)
+                {
+                    for (std::int32_t i = 0; i < 8 * r; i += 2)
+                    {
+                        const std::int32_t side = i / (2 * r);
+                        const std::int32_t along = i % (2 * r) - r;
+                        const std::int32_t dx[] = { along, r, -along, -r };
+                        const std::int32_t dy[] = { -r, along, r, -along };
+                        const exec::WwTile start{ tx.originX + dx[side], tx.originY + dy[side], 0 };
+                        runtime::Plan plan;
+                        if (!ctx.view.isStandable(start.x, start.y, 0)
+                            || ctx.view.areaAt(start.x, start.y, 0) < 0
+                            || !planLikeExecutor(ctx, start, goal, plan))
+                        {
+                            continue;
+                        }
+                        const std::size_t t = firstApproachStep(plan) + 1;
+                        if (t >= plan.steps.size()
+                            || (ctx.reader.transitions()[plan.steps[t].transitionIndex].flags
+                                & format::kTransitionFlagGlobalOrigin) != 0)
+                        {
+                            continue;
+                        }
+                        ++starts;
+                        for (std::uint32_t seed = 1; seed <= kStopSeeds; ++seed)
+                        {
+                            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition,
+                                                              start.x, start.y, start.plane);
+                            harness.landingRecords = ctx.reader.transitions();
+                            harness.tilesPerTick = kRunTilesPerTick;
+                            runSeeded(ctx, harness, goal, seed);
+                            ++runs;
+                            rangeRuns += isClickedFromRangeAtAll(harness, plan, t) ? 1 : 0;
+                            const auto stop = firstHopStop(search, harness, plan, start, t);
+                            if (stop.has_value())
+                            {
+                                keepWorst(stop->first == HopStopKind::RangeStop ? seenStops : seenParts,
+                                          stop->second);
+                            }
+                        }
+                    }
+                }
+                towned += starts > 0 ? 1 : 0;
+                stopTowns += seenStops.empty() ? 0 : 1;
+                const int townStops = countAcrossWall(seenStops, "range-stop-walls stop", town.name,
+                                                      index, stopWalkBack);
+                const int townParts = countAcrossWall(seenParts, "range-stop-walls part-way",
+                                                      town.name, index, partWalkBack);
+                stops += static_cast<int>(seenStops.size());
+                stopsAcross += townStops;
+                parts += static_cast<int>(seenParts.size());
+                partsAcross += townParts;
+                std::printf("  exec:   range-stop-walls %s tx%zu origin (%d,%d): starts=%d stops=%zu"
+                            " across-wall=%d part-way=%zu across-wall=%d\n",
+                            town.name, index, tx.originX, tx.originY, starts, seenStops.size(),
+                            townStops, seenParts.size(), townParts);
+            }
+            std::printf("  exec:   range-stop-walls: towns=%d with-stops=%d (expect >= %d) runs=%d"
+                        " clicked-from-range=%d stops=%d (expect >= %d) across-wall=%d (expect 0)"
+                        " walk-back=%.1f; part-way=%d across-wall=%d walk-back=%.1f\n",
+                        towned, stopTowns, kMinStopTowns, runs, rangeRuns, stops, kMinStops,
+                        stopsAcross, static_cast<double>(stopWalkBack), parts, partsAcross,
+                        static_cast<double>(partWalkBack));
+            return (stopTowns >= kMinStopTowns && stops >= kMinStops && stopsAcross == 0) ? 0u : 1u;
+        }
+
         // Test 4ai: the walk-in after a click from range the game drops
         // (#38 L1), with the leg ceiling read from the executor at each walk
         // click. Under a minimap refusing past 8 tiles the ceiling comes down
@@ -6547,6 +6850,7 @@ namespace ww::cli
         failures += testRangeClick(ctx);
         failures += testRangeClickFallback(ctx);
         failures += testRangeClickWalkIn(ctx);
+        failures += testRangeStopWalls(ctx);
         failures += testFfi(ctx, artifactPath);
         failures += testRefusedTeleport(artifactPath);
         failures += testDeadChainTeleport(artifactPath);
