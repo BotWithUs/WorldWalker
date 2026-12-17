@@ -957,6 +957,9 @@ namespace ww::exec
                                                   bool isNpcOrigin, const RangeClick &click,
                                                   WwTile &ioPosition)
     {
+        // A dialog already up (a level-up box, a list nobody answered) says
+        // nothing about this click; only one it raised does.
+        const uint32_t dialogsBefore = openDialogs();
         if (isNpcOrigin)
         {
             const WwStatus chained = runChain(tx);
@@ -973,11 +976,12 @@ namespace ww::exec
         {
             return RangeStart::NotStarted;
         }
-        return awaitApproach(tx, click, ioPosition);
+        return awaitApproach(tx, click, dialogsBefore, ioPosition);
     }
 
     Executor::RangeStart Executor::awaitApproach(const format::TransitionRecord &tx,
-                                                 const RangeClick &click, WwTile &ioPosition)
+                                                 const RangeClick &click, uint32_t dialogsBefore,
+                                                 WwTile &ioPosition)
     {
         const int32_t maxTicks =
             (click.pathTiles + kLeadMaxTiles) / kWalkTilesPerTick + kRangeSlackTicks;
@@ -988,7 +992,12 @@ namespace ww::exec
             {
                 return RangeStart::Cancelled;
             }
-            if (isAtRangeTarget(tx, click, ioPosition) || isDialogUp())
+            // One that was up at the click and has since closed counts again
+            // when it reopens.
+            const uint32_t open = openDialogs();
+            const bool hasNewDialog = (open & ~dialogsBefore) != 0;
+            dialogsBefore &= open;
+            if (isAtRangeTarget(tx, click, ioPosition) || hasNewDialog)
             {
                 return RangeStart::Started;
             }
@@ -1015,17 +1024,27 @@ namespace ww::exec
             || hasLanded(tx, click.approach, at);
     }
 
-    bool Executor::isDialogUp() const
+    uint32_t Executor::openDialogs() const
     {
-        for (const ChatPage &page : kChatPages)
+        // Bit i for kChatPages[i], then the option list, then the warning.
+        constexpr uint32_t kChatPageCount = static_cast<uint32_t>(std::size(kChatPages));
+        uint32_t open = 0;
+        for (uint32_t i = 0; i < kChatPageCount; ++i)
         {
-            if (callbacks->isInterfaceOpen(callbacks->user, page.interfaceId) != 0)
+            if (callbacks->isInterfaceOpen(callbacks->user, kChatPages[i].interfaceId) != 0)
             {
-                return true;
+                open |= 1U << i;
             }
         }
-        return callbacks->isInterfaceOpen(callbacks->user, kOptionListInterface) != 0
-            || callbacks->isInterfaceOpen(callbacks->user, kContentWarningInterface) != 0;
+        if (callbacks->isInterfaceOpen(callbacks->user, kOptionListInterface) != 0)
+        {
+            open |= 1U << kChatPageCount;
+        }
+        if (callbacks->isInterfaceOpen(callbacks->user, kContentWarningInterface) != 0)
+        {
+            open |= 1U << (kChatPageCount + 1);
+        }
+        return open;
     }
 
     void Executor::retryUnmovedCrossing(const format::TransitionRecord &tx, const WwTile &start,

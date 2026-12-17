@@ -787,14 +787,15 @@ namespace ww::exec
                                   const RangeClick &click, WwTile &ioPosition);
 
         // After a click from range, poll a tick at a time until the player is
-        // at the transition (isAtRangeTarget) or a dialog is up (Started), or
+        // at the transition (isAtRangeTarget) or a dialog is up that was not
+        // in `dialogsBefore` (openDialogs at the click) (Started), or
         // stands still short of it for kRangeStillTicks (NotStarted: the click
         // was dropped and the walk before it ran out, or it led nowhere). The
         // budget is a tick a tile of the planned path plus the walk's lead, at
         // a walk, and a slack; still walking at its end is Started, and the
         // landing judgement takes it from there.
         RangeStart awaitApproach(const format::TransitionRecord &tx, const RangeClick &click,
-                                 WwTile &ioPosition);
+                                 uint32_t dialogsBefore, WwTile &ioPosition);
 
         // Whether `at` is where a click from range takes the player: within
         // kRangeNearTiles of the origin or the approach tile, off the origin's
@@ -802,9 +803,9 @@ namespace ww::exec
         static bool isAtRangeTarget(const format::TransitionRecord &tx, const RangeClick &click,
                                     const WwTile &at);
 
-        // Whether a chat page, the option list or the Content Warning modal
-        // is open.
-        bool isDialogUp() const;
+        // Which chat pages, the option list and the Content Warning modal are
+        // open, one bit each (zero when none is).
+        uint32_t openDialogs() const;
 
         // After an issued local transition, poll a tick at a time until the
         // player lands near tx's destination or stands still elsewhere, within
