@@ -4167,9 +4167,10 @@ namespace ww::cli
             {
                 commonLengths += byLength[static_cast<std::size_t>(len)] * 50 >= hopCount ? 1 : 0;
             }
-            std::printf("  exec:   leg-random %zu routes: arrived=%d hops=%d crossings=%d farthest=%.1f"
+            const int arrivedMin = (static_cast<int>(routes.size()) * 9 + 9) / 10;
+            std::printf("  exec:   leg-random %zu routes: arrived=%d (expect >= %d) hops=%d crossings=%d farthest=%.1f"
                         " tiles over-cap=%d (expect 0) common lengths in 14..%d=%d (expect >= 5)\n",
-                        routes.size(), arrived, hopCount, crossings,
+                        routes.size(), arrived, arrivedMin, hopCount, crossings,
                         std::sqrt(static_cast<double>(farthestSq)), overCap, kMaxLegTiles,
                         commonLengths);
             std::size_t failures = overCap == 0 ? 0u : 1u;
@@ -6963,7 +6964,8 @@ namespace ww::cli
         }
     }
 
-    std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath)
+    std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
+                                 HarnessFailures &report)
     {
         const auto nodes = reader.areaNodes();
         if (nodes.empty())
@@ -6977,7 +6979,7 @@ namespace ww::cli
         const std::int32_t plane = static_cast<std::int32_t>(n0.plane);
         ExecContext ctx{ reader, pool, view, n0, plane, { n0.centroidX, n0.centroidY } };
 
-        std::size_t failures = testStartEqualsGoal(ctx);
+        std::size_t failures = report.record("exec/start-goal", testStartEqualsGoal(ctx));
 
         const std::int32_t area0 = view.areaAt(n0.centroidX, n0.centroidY, plane);
         ctx.farthest = farthestInArea(view, n0.centroidX, n0.centroidY, plane, area0, 24);
@@ -6986,86 +6988,86 @@ namespace ww::cli
             std::printf("  exec:   walk-loop skipped (no in-area target distinct from start)\n");
             return failures;
         }
-        failures += testWalkLoop(ctx);
-        failures += testTransition(ctx);
-        failures += testReplanRecovery(ctx);
-        failures += testMissingLoc(ctx, acceptUngatedDoor, "door");
-        failures += testMissingLoc(ctx, acceptUngatedNonDoor, "non-door");
-        failures += testCombatEndReplan(ctx);
-        failures += testDroppedWalkClick(ctx);
-        failures += testOffCourseLanding(ctx, 1, true);
-        failures += testOffCourseLanding(ctx, 99, false);
-        failures += testOffCourseWithSpare(ctx);
-        failures += testOffCourseSoleEntry(ctx);
-        failures += testRefusedCrossingWithSpare(ctx);
-        failures += testRefusedSoleCrossing(ctx);
-        failures += testDeadClickOnOpenCrossing(ctx);
-        failures += testAbsentCrossingWithSpare(ctx);
-        failures += testAbsentSoleCrossing(ctx);
-        failures += testBlockedGoal(ctx);
-        failures += testPocketGoal(ctx);
-        failures += testBlockedStart(ctx);
-        failures += testCrossingLands(ctx, isShortCrossing, "short-crossing");
-        failures += testCrossingLands(ctx, isFarLandingNonDoor, "far-crossing");
-        failures += testNpcOrigin(ctx, false);
-        failures += testNpcOrigin(ctx, true);
-        failures += testWalkThroughDoor(ctx, 0, false);
-        failures += testWalkThroughDoor(ctx, 1, false);
-        failures += testWalkThroughDoor(ctx, 0, true);
-        failures += testShantayWarning(ctx, 0);
-        failures += testShantayWarning(ctx, 1);
-        failures += testChatDuringWalk(ctx);
-        failures += testChatNeverCloses(ctx);
-        failures += testDialogBudgetPerTransition(ctx);
-        failures += testChatNeverClosesAtCrossing(ctx);
-        failures += testContentWarning(ctx, true);
-        failures += testContentWarning(ctx, false);
-        failures += testZoneAnswer(ctx);
-        failures += testNoZoneNeverAnswers(ctx);
-        failures += testStrideCap(ctx);
-        failures += testStrideDeterministic(ctx);
-        failures += testStrideStopsAtCrossing(ctx);
-        failures += testStrideWildernessFence(ctx);
-        failures += testWindingHopNoStall(ctx);
-        failures += testStuckDeadline(ctx);
-        failures += testInteractionHint(ctx);
-        failures += testDisabledMoves(ctx);
-        failures += testExcludedTransitions(ctx, artifactPath);
-        failures += testAvoidedArea(ctx);
-        failures += testAvoidedAreaPaced(ctx);
-        failures += testFortWalkReplay(ctx);
-        failures += testLegRandomRoutes(ctx);
-        failures += testLegDoorRoute(ctx);
-        failures += testLegRefusalReplan(ctx, 15);
-        failures += testLegRefusalReplan(ctx, 10);
-        failures += testLegDisplaced(ctx, 2, "re-click");
-        failures += testLegDisplaced(ctx, 3, "next-hop");
-        failures += testLegFencedRoutes(ctx);
-        failures += testLegObstructedLine(ctx);
-        failures += testLegPartWayGuards(ctx);
-        failures += testLegRangeFallback(ctx, false);
-        failures += testLegRangeFallback(ctx, true);
-        failures += testWalkInRefused(ctx);
-        failures += testLeadClicks(ctx, kRunTilesPerTick, "run");
-        failures += testLeadClicks(ctx, kWalkTilesPerTick, "walk");
-        failures += testLeadStopsAtCrossing(ctx, kRunTilesPerTick, "run");
-        failures += testLeadStopsAtCrossing(ctx, kWalkTilesPerTick, "walk");
-        failures += testRangeClick(ctx);
-        failures += testRangeClickFallback(ctx, false);
-        failures += testRangeClickFallback(ctx, true);
-        failures += testRangeClickWalkIn(ctx);
-        failures += testRangeStopWalls(ctx);
-        failures += testFfi(ctx, artifactPath);
-        failures += testRefusedTeleport(artifactPath);
-        failures += testDeadChainTeleport(artifactPath);
-        failures += testWornDirectItem(artifactPath);
-        failures += testWornGate(artifactPath);
-        failures += testFairyRingDial(artifactPath);
-        failures += testDialogueSelectText(artifactPath);
-        failures += testDoorOpensShort(ctx, true);
-        failures += testDoorOpensShort(ctx, false);
-        failures += testLongHopWindup(ctx);
-        failures += testAbsurdDetour(artifactPath);
+        failures += report.record("exec/walk-loop", testWalkLoop(ctx));
+        failures += report.record("exec/transition", testTransition(ctx));
+        failures += report.record("exec/replan", testReplanRecovery(ctx));
+        failures += report.record("exec/missing-loc-door", testMissingLoc(ctx, acceptUngatedDoor, "door"));
+        failures += report.record("exec/missing-loc-non-door", testMissingLoc(ctx, acceptUngatedNonDoor, "non-door"));
+        failures += report.record("exec/combat-end", testCombatEndReplan(ctx));
+        failures += report.record("exec/dropped-click", testDroppedWalkClick(ctx));
+        failures += report.record("exec/off-course-1", testOffCourseLanding(ctx, 1, true));
+        failures += report.record("exec/off-course-99", testOffCourseLanding(ctx, 99, false));
+        failures += report.record("exec/off-course-spare", testOffCourseWithSpare(ctx));
+        failures += report.record("exec/off-course-sole-entry", testOffCourseSoleEntry(ctx));
+        failures += report.record("exec/refused-crossing-spare", testRefusedCrossingWithSpare(ctx));
+        failures += report.record("exec/refused-crossing-sole", testRefusedSoleCrossing(ctx));
+        failures += report.record("exec/dead-click", testDeadClickOnOpenCrossing(ctx));
+        failures += report.record("exec/absent-crossing-spare", testAbsentCrossingWithSpare(ctx));
+        failures += report.record("exec/absent-crossing-sole", testAbsentSoleCrossing(ctx));
+        failures += report.record("exec/blocked-goal", testBlockedGoal(ctx));
+        failures += report.record("exec/pocket-goal", testPocketGoal(ctx));
+        failures += report.record("exec/blocked-start", testBlockedStart(ctx));
+        failures += report.record("exec/short-crossing", testCrossingLands(ctx, isShortCrossing, "short-crossing"));
+        failures += report.record("exec/far-crossing", testCrossingLands(ctx, isFarLandingNonDoor, "far-crossing"));
+        failures += report.record("exec/npc-origin-present", testNpcOrigin(ctx, false));
+        failures += report.record("exec/npc-origin-absent", testNpcOrigin(ctx, true));
+        failures += report.record("exec/walk-through-door", testWalkThroughDoor(ctx, 0, false));
+        failures += report.record("exec/walk-through-door-dropped", testWalkThroughDoor(ctx, 1, false));
+        failures += report.record("exec/walk-through-door-chat", testWalkThroughDoor(ctx, 0, true));
+        failures += report.record("exec/shantay-warning-0", testShantayWarning(ctx, 0));
+        failures += report.record("exec/shantay-warning-1", testShantayWarning(ctx, 1));
+        failures += report.record("exec/chat-during-walk", testChatDuringWalk(ctx));
+        failures += report.record("exec/stuck-chat", testChatNeverCloses(ctx));
+        failures += report.record("exec/dialog-budget", testDialogBudgetPerTransition(ctx));
+        failures += report.record("exec/stuck-chat-crossing", testChatNeverClosesAtCrossing(ctx));
+        failures += report.record("exec/content-warning-up", testContentWarning(ctx, true));
+        failures += report.record("exec/content-warning-down", testContentWarning(ctx, false));
+        failures += report.record("exec/zone-answer", testZoneAnswer(ctx));
+        failures += report.record("exec/no-zone", testNoZoneNeverAnswers(ctx));
+        failures += report.record("exec/leg-cap", testStrideCap(ctx));
+        failures += report.record("exec/stride-seed", testStrideDeterministic(ctx));
+        failures += report.record("exec/stride-crossing", testStrideStopsAtCrossing(ctx));
+        failures += report.record("exec/stride-wilderness", testStrideWildernessFence(ctx));
+        failures += report.record("exec/winding-hop", testWindingHopNoStall(ctx));
+        failures += report.record("exec/stuck-deadline", testStuckDeadline(ctx));
+        failures += report.record("exec/hint", testInteractionHint(ctx));
+        failures += report.record("exec/disabled-moves", testDisabledMoves(ctx));
+        failures += report.record("exec/excluded-transitions", testExcludedTransitions(ctx, artifactPath));
+        failures += report.record("exec/avoided-area", testAvoidedArea(ctx));
+        failures += report.record("exec/avoided-area-paced", testAvoidedAreaPaced(ctx));
+        failures += report.record("exec/fort-walk", testFortWalkReplay(ctx));
+        failures += report.record("exec/leg-random", testLegRandomRoutes(ctx));
+        failures += report.record("exec/leg-door", testLegDoorRoute(ctx));
+        failures += report.record("exec/leg-refusal-15", testLegRefusalReplan(ctx, 15));
+        failures += report.record("exec/leg-refusal-10", testLegRefusalReplan(ctx, 10));
+        failures += report.record("exec/leg-displaced-re-click", testLegDisplaced(ctx, 2, "re-click"));
+        failures += report.record("exec/leg-displaced-next-hop", testLegDisplaced(ctx, 3, "next-hop"));
+        failures += report.record("exec/leg-fenced", testLegFencedRoutes(ctx));
+        failures += report.record("exec/leg-obstructed", testLegObstructedLine(ctx));
+        failures += report.record("exec/leg-partway", testLegPartWayGuards(ctx));
+        failures += report.record("exec/leg-range", testLegRangeFallback(ctx, false));
+        failures += report.record("exec/leg-range-displaced", testLegRangeFallback(ctx, true));
+        failures += report.record("exec/walk-in-refused", testWalkInRefused(ctx));
+        failures += report.record("exec/lead-click-run", testLeadClicks(ctx, kRunTilesPerTick, "run"));
+        failures += report.record("exec/lead-click-walk", testLeadClicks(ctx, kWalkTilesPerTick, "walk"));
+        failures += report.record("exec/lead-crossing-run", testLeadStopsAtCrossing(ctx, kRunTilesPerTick, "run"));
+        failures += report.record("exec/lead-crossing-walk", testLeadStopsAtCrossing(ctx, kWalkTilesPerTick, "walk"));
+        failures += report.record("exec/range-click", testRangeClick(ctx));
+        failures += report.record("exec/range-fallback", testRangeClickFallback(ctx, false));
+        failures += report.record("exec/range-fallback-stale-dialog", testRangeClickFallback(ctx, true));
+        failures += report.record("exec/range-walk-in", testRangeClickWalkIn(ctx));
+        failures += report.record("exec/range-stop-walls", testRangeStopWalls(ctx));
+        failures += report.record("exec/ffi", testFfi(ctx, artifactPath));
+        failures += report.record("exec/refused-teleport", testRefusedTeleport(artifactPath));
+        failures += report.record("exec/dead-chain", testDeadChainTeleport(artifactPath));
+        failures += report.record("exec/worn-direct", testWornDirectItem(artifactPath));
+        failures += report.record("exec/worn-gate", testWornGate(artifactPath));
+        failures += report.record("exec/fairy-ring", testFairyRingDial(artifactPath));
+        failures += report.record("exec/dialogue-select-text", testDialogueSelectText(artifactPath));
+        failures += report.record("exec/door-opens-short-shut", testDoorOpensShort(ctx, true));
+        failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
+        failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
+        failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
         return failures;
     }
 }
