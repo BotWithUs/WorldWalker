@@ -228,6 +228,10 @@ namespace ww::cli
             bool              chatNeverCloses;
             bool              optionListOnNextWalk;
             bool              isOptionListOpen;
+            // An option list up from the start of the run that no answer
+            // closes and that holds no one, as a list left open outside any
+            // dialog zone: up already when a click from range is made.
+            bool              isStaleOptionListOpen;
             // DialogueAnswer steps the executor sent, and the last answer's text.
             int               answerCalls;
             char              lastAnswer[40];
@@ -644,7 +648,7 @@ namespace ww::cli
             }
             if (interfaceId == kOptionList)
             {
-                return h->isOptionListOpen ? 1 : 0;
+                return (h->isOptionListOpen || h->isStaleOptionListOpen) ? 1 : 0;
             }
             if (interfaceId == kContentWarning)
             {
@@ -5307,9 +5311,13 @@ namespace ww::cli
         // nothing and ends the walk, so the player stands short of the loc)
         // makes the executor walk the rest onto the approach tile and click
         // once more from there; the run still ends exactly on the goal. Seeds
-        // that walk right up to the loc are passed over.
-        std::size_t testRangeClickFallback(ExecContext &ctx)
+        // that walk right up to the loc are passed over. With
+        // `hasStaleDialog` an option list is up from the start and stays up:
+        // a dialog already open at the click is not the click taking, so the
+        // dropped click must fall back the same way.
+        std::size_t testRangeClickFallback(ExecContext &ctx, bool hasStaleDialog)
         {
+            const char *label = hasStaleDialog ? "range-fallback stale-dialog" : "range-fallback";
             exec::WwTile start{};
             exec::WwGoal goal{};
             runtime::Plan plan;
@@ -5321,7 +5329,7 @@ namespace ww::cli
             };
             if (!isPicked || std::count_if(plan.steps.begin(), plan.steps.end(), isTransition) != 1)
             {
-                std::printf("  exec:   range-fallback test skipped (no walk to one crossing)\n");
+                std::printf("  exec:   %s test skipped (no walk to one crossing)\n", label);
                 return 0;
             }
             const format::TransitionRecord &tx =
@@ -5338,6 +5346,7 @@ namespace ww::cli
                 harness.transitionDest = exec::WwTile{ tx.destX, tx.destY,
                                                        static_cast<std::int32_t>(tx.destPlane) };
                 harness.droppedInteracts = 1;
+                harness.isStaleOptionListOpen = hasStaleDialog;
                 const exec::WwStatus status = runSeeded(ctx, harness, goal, seed);
                 const auto &froms = harness.interactFroms;
                 if (froms.empty() || tileChebyshev(froms[0], approach) <= kApproachChebyshev)
@@ -5352,9 +5361,9 @@ namespace ww::cli
                     && harness.replanStartedEvents == 0 && harness.unexpectedActions == 0;
                 fellBack += isFellBack ? 1 : 0;
             }
-            std::printf("  exec:   range-fallback (%d,%d)->(%d,%d): from-range=%d (expect > 0)"
+            std::printf("  exec:   %s (%d,%d)->(%d,%d): from-range=%d (expect > 0)"
                         " fell-back=%d (expect %d)\n",
-                        start.x, start.y, goal.x, goal.y, ranged, fellBack, ranged);
+                        label, start.x, start.y, goal.x, goal.y, ranged, fellBack, ranged);
             return (ranged > 0 && fellBack == ranged) ? 0u : 1u;
         }
 
@@ -6545,7 +6554,8 @@ namespace ww::cli
         failures += testLeadStopsAtCrossing(ctx, kRunTilesPerTick, "run");
         failures += testLeadStopsAtCrossing(ctx, kWalkTilesPerTick, "walk");
         failures += testRangeClick(ctx);
-        failures += testRangeClickFallback(ctx);
+        failures += testRangeClickFallback(ctx, false);
+        failures += testRangeClickFallback(ctx, true);
         failures += testRangeClickWalkIn(ctx);
         failures += testFfi(ctx, artifactPath);
         failures += testRefusedTeleport(artifactPath);
