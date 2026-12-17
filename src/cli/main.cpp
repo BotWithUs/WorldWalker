@@ -6,6 +6,7 @@
 #include "cli/DoorPaths.h"
 #include "cli/ExcludeTests.h"
 #include "cli/ExecutorTests.h"
+#include "cli/HarnessFailures.h"
 #include "cli/HarnessPicks.h"
 #include "cli/InstanceTests.h"
 #include "cli/LodestoneTests.h"
@@ -1019,7 +1020,8 @@ namespace
         return failures;
     }
 
-    std::size_t dumpArtifact(const ww::format::ArtifactReader &reader, const char *artifactPath)
+    std::size_t dumpArtifact(const ww::format::ArtifactReader &reader, const char *artifactPath,
+                             ww::cli::HarnessFailures &report)
     {
         const ww::format::ArtifactInfo &info = reader.info();
         std::printf("  formatVersion=%u cacheRevision=%u datasetHash=0x%08x\n", info.formatVersion,
@@ -1035,12 +1037,12 @@ namespace
         std::printf("  teleport: %zu wilderness regions, %zu no-tele zones (cutoff=%u)\n",
                     reader.wildernessRegions().size(), reader.noTeleZones().size(),
                     reader.wildernessCutoff());
-        std::size_t failures = dumpRuntimeLookup(reader);
-        failures += dumpAreaSearch(reader);
-        failures += dumpTileSearch(reader);
-        failures += dumpPathAssembly(reader);
-        failures += dumpContextPool(reader);
-        failures += ww::cli::runExecutorTests(reader, artifactPath);
+        std::size_t failures = report.record("runtime", dumpRuntimeLookup(reader));
+        failures += report.record("search", dumpAreaSearch(reader));
+        failures += report.record("tile", dumpTileSearch(reader));
+        failures += report.record("plan", dumpPathAssembly(reader));
+        failures += report.record("pool", dumpContextPool(reader));
+        failures += ww::cli::runExecutorTests(reader, artifactPath, report);
         return failures;
     }
 }
@@ -1363,7 +1365,9 @@ namespace
         {
             const ww::format::ArtifactReader reader(artifactPath);
             std::printf("artifact: %s\n", artifactPath);
-            const std::size_t failures = dumpArtifact(reader, artifactPath);
+            ww::cli::HarnessFailures report;
+            const std::size_t failures = dumpArtifact(reader, artifactPath, report);
+            report.printSummary();
             std::printf("harness: %zu check(s) failed\n", failures);
             return failures > 0 ? 1 : 0;
         }

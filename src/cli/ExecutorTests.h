@@ -1,6 +1,7 @@
 #ifndef WORLDWALKER_CLI_EXECUTORTESTS_H
 #define WORLDWALKER_CLI_EXECUTORTESTS_H
 
+#include "cli/HarnessFailures.h"
 #include "format/ArtifactReader.h"
 
 #include <cstddef>
@@ -17,10 +18,11 @@
 // `artifactPath` may be null; the two FFI tests are skipped when it is, because
 // the C ABI opens the artifact by path rather than borrowing the reader.
 // Returns the number of failed checks so the caller can turn them into a
-// non-zero exit code.
+// non-zero exit code; each failing test is also named through `report`.
 namespace ww::cli
 {
-    std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath);
+    std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
+                                 HarnessFailures &report);
 }
 
 #endif  // WORLDWALKER_CLI_EXECUTORTESTS_H
