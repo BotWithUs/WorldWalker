@@ -602,7 +602,9 @@ namespace
     // by the tie-break, so a planner that ranks by distance alone ends there.
 
     // Plan from (startX, startY) to the blocked tile through the rotated chunk
-    // and report the tile the route ends on. False when there is no route.
+    // and report the tile the route ends on. False when there is no route. The
+    // planner has just answered another query, from the chunk's south edge to
+    // its north one, whose search must not count for this one.
     bool planToBlockedGoal(const ww::format::ArtifactReader &reader, int32_t startX,
                            int32_t startY, int32_t &outEndX, int32_t &outEndY)
     {
@@ -619,6 +621,7 @@ namespace
         ww::runtime::PathAssembler assembler(reader, view, areaSearch, tileSearch);
         view.setInstance(&map);
         ww::runtime::Plan plan;
+        assembler.assemble(kWallInstanceX, 0, 0, kWallInstanceX, 7, 0, plan);
         if (!assembler.assemble(startX, startY, 0, kBlockedInstanceX, kBlockedInstanceY, 0, plan))
         {
             return false;
@@ -677,6 +680,9 @@ namespace
         }
         failures += expectGoalTile("blocked goal, its own side cut off", words,
                                    kWallInstanceX, 0, kWallInstanceX, kWallInstanceY);
+        failures += expectGoalTile("blocked goal, planner reused after a failed query", words,
+                                   kBlockedInstanceX, 7, kBlockedInstanceX - 1,
+                                   kBlockedInstanceY);
         return failures;
     }
 }

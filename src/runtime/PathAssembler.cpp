@@ -462,14 +462,23 @@ namespace ww::runtime
             // still lands the player against the intended spot.
             goals = resolveGoalTiles(goalX, goalY, goalPlane, false, -1);
         }
+        bool hasFailed = false;
         for (const GoalTile &goal : goals.span())
         {
+            // Every search here starts from the player, so one that failed
+            // answers for the other tiles too. Before the first one the answer
+            // would be an earlier query's.
+            if (hasFailed && tileSearch->isRuledOut(goal.x, goal.y, goalPlane))
+            {
+                continue;
+            }
             // Appends nothing unless it finds a path.
             if (appendWalkSegment(startX, startY, goal.x, goal.y, startPlane,
                                   TileSearch::kAnyArea, outPlan))
             {
                 return true;
             }
+            hasFailed = true;
         }
         return false;
     }
