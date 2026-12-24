@@ -683,6 +683,18 @@ namespace
         failures += expectGoalTile("blocked goal, planner reused after a failed query", words,
                                    kBlockedInstanceX, 7, kBlockedInstanceX - 1,
                                    kBlockedInstanceY);
+
+        // The wall once more, held only by the tiles north of it, as at the seam
+        // between two copied chunks: the tile beside the goal has the wall bit
+        // and the one it must not be joined to has none.
+        words.assign(ww::format::kClipWordsPerSquare, 0u);
+        for (int32_t y = 0; y < 8; ++y)
+        {
+            words[clipWordIndex(kBlockedSourceX, y, 0)] = ww::format::CLIP_WALL_W;
+        }
+        words[clipWordIndex(kBlockedSourceX, kBlockedSourceY, 0)] |= ww::format::CLIP_BLOCKED;
+        failures += expectGoalTile("blocked goal, wall held by its own side only", words,
+                                   kWallInstanceX, 0, kWallInstanceX, kWallInstanceY);
         return failures;
     }
 }
