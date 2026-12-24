@@ -758,6 +758,44 @@ namespace
         return failures;
     }
 
+    // A free-to-play account's trip that is no route without areas, because
+    // the shore tile nearest the goal is off free-to-play land. An area may
+    // take a route away or bend it, never add one. Failure: a member without a
+    // route (the trip would prove nothing), or anything but a clear no route
+    // for the free-to-play account, with the areas or without.
+    int expectStillRefusedToFree(CHandles &h, const std::string &label, const WwTile &start,
+                                 const WwTile &goal, const WwArea &area)
+    {
+        constexpr std::uint32_t kFree = kNoTeleports | WW_RESTRICT_FREE_TO_PLAY;
+        const WwArea areas[] = { area };
+        const WwPlanOptions member = avoiding(areas, kNoTeleports);
+        const WwPlanOptions none = avoiding({}, kFree);
+        const WwPlanOptions opts = avoiding(areas, kFree);
+        const Planned rowed = plan(h, start, goal, &member);
+        const Planned base = plan(h, start, goal, &none);
+        const Planned p = plan(h, start, goal, &opts);
+        const bool isPass = rowed.status == WW_OK && base.status == WW_ERR_NOT_FOUND
+            && p.status == WW_ERR_NOT_FOUND && p.isPathZeroed && !p.error.empty();
+        return report(isPass, "rowing: free-to-play, " + label + ": member status="
+                                  + std::to_string(rowed.status) + " (expect 0), unboxed status="
+                                  + std::to_string(base.status) + " (expect 2), boxed status="
+                                  + std::to_string(p.status) + " (expect 2) ends "
+                                  + tileText(endOf(h, p, start)));
+    }
+
+    int testRowingFreeToPlay(CHandles &h)
+    {
+        const WwTile afloat{ 1081, 1827, 1 };
+        const WwTile ashore{ 1068, 1775, 1 };
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwTile shore = endOf(h, plan(h, afloat, ashore, &none), afloat);
+        int failures = expectStillRefusedToFree(h, "area far away", afloat, ashore,
+                                                boxAround(kLumbridge, 2));
+        failures += expectStillRefusedToFree(h, "nearest shore tile avoided", afloat, ashore,
+                                             onlyTile(shore));
+        return failures;
+    }
+
     // I: routes rowed over the lake keep out of the avoid areas as walks do.
     // One they stop is no route: the walking planner, which knows no lake,
     // would end it on the shore.
@@ -782,7 +820,7 @@ namespace
         const WwTile offShore{ 1068, 1773, 1 };
         failures += expectNotRowed(h, "goal afloat boxed in beside land", ashore, offShore,
                                    ringAround(offShore, 1));
-        return failures;
+        return failures + testRowingFreeToPlay(h);
     }
 }
 
