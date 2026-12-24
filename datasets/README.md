@@ -1536,10 +1536,8 @@ the NPC location dump), so the row is now an `npc` origin with a 10-tick
 wait for the crossing. The free-to-play routing needs it: north Karamja is
 free land, and the charter is members-only.
 
-Left as they were, and still dropped: the near-duplicate row one tile east
-(3028,3219), and both rows back from Musa Point, whose Customs officer (NPC
-380, "Travel (Port Sarim)") may ask questions on the way that no dialog zone
-answers yet. Not run against a live client: the wait and whether the fare
+Left as it was, and still dropped: the near-duplicate row one tile east
+(3028,3219). Not run against a live client: the wait and whether the fare
 raises a conversation are unverified.
 
 The fare does raise one (2026-12-04). Clicking Captain Tobias opens a chat
@@ -1547,7 +1545,44 @@ page about the 30-coin fare, which the executor continues, and then an
 option list (1188) with "Take me to Karamja, please." and "No, thank you."
 No zone covered the dock, so the bot stood there forever. A dialog zone
 around the dock and the captain (3020,3208 to 3036,3224, plane 0) now
-answers "Take me to Karamja". The return trip is unchanged.
+answers "Take me to Karamja".
+
+### The boat back (2026-12-24)
+
+Both rows back from Musa Point named `object_id` 0 and no NPC, so the bake
+dropped them too, and a free account that sailed to Karamja had no route off
+it. The boat back is the Customs officer's: NPC 380, op 0 "Travel (Port
+Sarim)" (npcs.json; the option was "Pay fare" until June 2026). The RS3 wiki's
+map puts the officer at 2953,3147, one tile from the row at (2954,3146), so
+that row is now an `npc` origin with the same 10-tick wait as the way out. The
+near-duplicate at (2956,3146) goes to the same dock and stays dropped, like
+its twin on the way out: a second row for one NPC adds no route.
+
+**Her questions.** The wiki transcript (`Transcript:Customs officer`) has the
+travel option take the fare and sail without a question, and "Talk to" ask
+three. Captain Tobias's travel option turned out to ask, so a dialog zone
+covers the dock (2946,3143 to 2962,3149, plane 0; the charter's zone starts
+at y 3150) with the transcript's three boarding replies, word for word: "Can I
+journey on this ship?", "Search away, I have nothing to hide." and "Ok.".
+None of them is part of any other option in the transcript, so a refusal, or
+the ring of charos (a) replies, is never picked.
+
+**The fare is not gated**, as on every other boat here. It is 30 coins (15
+with the easy Karamja achievements) and coins sit in the money pouch, which an
+`items` requirement may not see, so a gate could refuse a player who can pay.
+A player who cannot pay is told so and stays on the dock; the landing wait
+runs out, the walk plans around the boat, and it fails if there is no other
+way (a free account has none).
+
+**Karamjan rum is lost.** The officer confiscates it from a backpack before
+sailing, whatever is answered. No requirement can say "holds none of an
+item", so the row cannot avoid it. The wiki says that teleporting off the
+island breaks the bottles as well.
+
+`wwcli scripted` checks both directions, members and free, and the replies as
+`musa_boat_back`. **Not verified live:** the officer's position, the wait,
+whether the travel option asks anything, and that her words are still the
+transcript's (Captain Tobias's had changed from his).
 
 ## Stronghold of Security (2026-10-24)
 

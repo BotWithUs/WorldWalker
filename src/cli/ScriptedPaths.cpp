@@ -1,21 +1,28 @@
 #include "cli/ScriptedPaths.h"
 
 #include "data/Transitions.h"
+#include "exec/Callbacks.h"
+#include "exec/Executor.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
+#include "runtime/ContextPool.h"
 #include "runtime/PathAssembler.h"
 #include "runtime/TileScan.h"
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 // Phase 6c — Scripted path correctness.
@@ -44,6 +51,9 @@
 //                      beside its origin to its landing.
 //   port_sarim_boat  — Port Sarim to Musa Point takes Captain Tobias's boat
 //                      (a named route; skips on an artifact without the row).
+//   musa_boat_back   — Musa Point to Port Sarim takes the Customs officer's
+//                      boat, on a free account too, and the walk gives the
+//                      answers that board it. Fails without the row or zone.
 //   paterdomus_passage - with Priest in Peril, the Mausoleum landing reaches
 //                      Drezel through gates 3444 and 3445, and Drezel's room
 //                      reaches Canifis through the Holy barrier; without it,
@@ -1020,6 +1030,226 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    constexpr std::int32_t kCustomsOfficer = 380;
+    constexpr WwTile kMusaPoint{2918, 3176, 0};
+    constexpr WwTile kPortSarim{3010, 3220, 0};
+    constexpr WwTile kPortSarimDock{3028, 3219, 0};
+    constexpr std::int32_t kOptionList = 1188;  // CHOICE_V2
+
+    // One option list of the Customs officer's conversation, as the wiki
+    // transcript has it, and the option that leads to the boat (-1: none, the
+    // others end the talk or cost the player something).
+    struct OfficerQuestion
+    {
+        std::vector<std::string_view> options;
+        int                           boards;
+    };
+
+    const std::vector<OfficerQuestion> kBoardingTalk = {
+        {{"Can I journey on this ship?", "Does Karamja have unusual customs then?"}, 0},
+        {{"Why?", "Search away, I have nothing to hide.",
+          "You're not putting your hands on my things!"}, 1},
+        {{"Ok.", "Oh, I'll not bother then.",
+          "[Charm] Or perhaps you could let me travel for free?"}, 0},
+    };
+
+    // The list an account carrying Karamjan rum and wearing a ring of charos
+    // (a) gets. No reply boards, so the walker must not pick one.
+    const std::vector<OfficerQuestion> kRumTalk = {
+        {{"Umm... it's for personal use?",
+          "[Charm] This is not the Karamjan rum you're looking for."}, -1},
+    };
+
+    // The dock as the executor sees it: walks arrive at once, a click on the
+    // Customs officer starts `talk`, and the last right answer (or the click
+    // itself, with no talk) lands the player at Port Sarim.
+    struct DockGame
+    {
+        std::span<const OfficerQuestion> talk;
+        WwTile      position{kMusaPoint};
+        std::size_t question{0};
+        bool        isTalking{false};
+        int         officerClicks{0};
+        int         wrongPicks{0};
+    };
+
+    // The host's rule: the first option that contains the answer, ignoring
+    // case. -1 when none does.
+    int optionContaining(std::span<const std::string_view> options, std::string_view answer)
+    {
+        const auto isSameLetter = [](char a, char b)
+        {
+            return std::tolower(static_cast<unsigned char>(a))
+                == std::tolower(static_cast<unsigned char>(b));
+        };
+        for (std::size_t i = 0; i < options.size(); ++i)
+        {
+            const std::string_view text = options[i];
+            if (std::search(text.begin(), text.end(), answer.begin(), answer.end(), isSameLetter)
+                != text.end())
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    void answerOfficer(DockGame &game, std::string_view answer)
+    {
+        if (!game.isTalking || answer.empty())
+        {
+            return;
+        }
+        const OfficerQuestion &asked = game.talk[game.question];
+        const int picked = optionContaining(asked.options, answer);
+        if (picked < 0)
+        {
+            return;  // no such option: nothing is clicked, the list stays
+        }
+        if (picked != asked.boards)
+        {
+            ++game.wrongPicks;
+            game.isTalking = false;
+            return;
+        }
+        ++game.question;
+        if (game.question == game.talk.size())
+        {
+            game.isTalking = false;
+            game.position = kPortSarimDock;
+        }
+    }
+
+    void dockChainStep(void *user, std::int32_t kind, std::int32_t a, std::int32_t b,
+                       std::int32_t c, std::int32_t d, std::int32_t e, std::int32_t f,
+                       std::int32_t g, std::int32_t h, std::int32_t i)
+    {
+        DockGame &game = *static_cast<DockGame *>(user);
+        if (kind == static_cast<std::int32_t>(ww::data::ChainStepKind::DialogueAnswer))
+        {
+            const std::int32_t slots[9] = {a, b, c, d, e, f, g, h, i};
+            char text[sizeof(slots) + 1]{};
+            std::memcpy(text, slots, sizeof(slots));
+            answerOfficer(game, text);
+            return;
+        }
+        // ClickNpc: a = option, f..g = the NPC ids.
+        const bool isTravel = kind == static_cast<std::int32_t>(ww::data::ChainStepKind::ClickNpc)
+                           && a == 0 && f <= kCustomsOfficer && g >= kCustomsOfficer;
+        if (!isTravel)
+        {
+            return;
+        }
+        ++game.officerClicks;
+        game.question = 0;
+        game.isTalking = !game.talk.empty();
+        if (!game.isTalking)
+        {
+            game.position = kPortSarimDock;
+        }
+    }
+
+    // A host for one DockGame: a free account that holds nothing.
+    ww::exec::Callbacks dockCallbacks(DockGame &game)
+    {
+        ww::exec::Callbacks cb{};
+        cb.user = &game;
+        cb.readPosition = [](void *user, WwTile *out)
+        { *out = static_cast<DockGame *>(user)->position; };
+        cb.readCapability = [](void *, WwCapabilitySnapshot *out) { *out = {}; };
+        cb.readInstance = [](void *, WwInstanceChunks *out) { *out = {}; };
+        cb.readItemCount = [](void *, std::int32_t) -> std::int32_t { return 0; };
+        cb.readVarbits = [](void *, const std::int32_t *, size_t count, std::int32_t *out)
+        { std::fill_n(out, count, 0); };
+        cb.readItemCounts = cb.readVarbits;
+        cb.isItemWorn = [](void *, std::int32_t) -> std::int32_t { return 0; };
+        cb.isInterfaceOpen = [](void *user, std::int32_t id) -> std::int32_t
+        { return id == kOptionList && static_cast<DockGame *>(user)->isTalking ? 1 : 0; };
+        cb.walkTo = [](void *user, WwTile target)
+        {
+            DockGame &g = *static_cast<DockGame *>(user);
+            g.position = g.isTalking ? g.position : target;
+        };
+        cb.interact = [](void *, std::int32_t, WwTile, std::int32_t) -> std::int32_t { return 0; };
+        cb.runChainStep = dockChainStep;
+        cb.sleepTicks = [](void *, std::int32_t) {};
+        cb.shouldCancel = [](void *) -> std::int32_t { return 0; };
+        cb.onEvent = [](void *, const WwEvent *) {};
+        return cb;
+    }
+
+    // Walks Musa Point to Port Sarim on a free account against `talk`.
+    ww::exec::WwStatus sailBack(const ww::format::ArtifactReader &reader,
+                                ww::runtime::ContextPool &pool, DockGame &game)
+    {
+        const ww::exec::Callbacks cb = dockCallbacks(game);
+        ww::exec::Executor executor(reader, pool, cb, 1u, ww::format::kRestrictFreeToPlay);
+        return executor.run(WwGoal{kPortSarim.x, kPortSarim.y, kPortSarim.plane, 0});
+    }
+
+    // True when the plan from `from` to `to` under `caps` clicks NPC `npc`.
+    bool sailsWith(const ww::format::ArtifactReader &reader,
+                   ww::runtime::PathAssembler &assembler, ww::runtime::CapabilitySnapshot &caps,
+                   const WwTile &from, const WwTile &to, std::int32_t npc)
+    {
+        const std::vector<ww::format::TransitionRecord> route =
+            routeTransitions(reader, assembler, caps, from.x, from.y, to.x, to.y);
+        return std::any_of(route.begin(), route.end(),
+            [&](const ww::format::TransitionRecord &tx)
+            {
+                if (tx.chainCount == 0u)
+                {
+                    return false;
+                }
+                const ww::format::ChainStepRecord &first = reader.chainSteps()[tx.chainStart];
+                return static_cast<ww::data::ChainStepKind>(first.kind)
+                        == ww::data::ChainStepKind::ClickNpc
+                    && first.f <= npc && first.g >= npc;
+            });
+    }
+
+    // Category 10 - a named route: Musa Point to Port Sarim sails with the
+    // Customs officer (NPC 380), as the way out does with Captain Tobias, on a
+    // members and on a free account. The walk boards whether or not she asks
+    // her questions, and picks nothing from a list that has no boarding reply.
+    // An artifact without the row, or without the dock's dialog zone, fails.
+    CaseResult musaBoatBack(const ww::format::ArtifactReader &reader,
+                            ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::int32_t kCaptainTobias = 376;
+        for (const std::uint32_t moves : {0u, ww::format::kRestrictFreeToPlay})
+        {
+            ww::runtime::CapabilitySnapshot caps;
+            caps.disableMoves(moves, reader.moveCategories(), reader.membersOnly());
+            if (!sailsWith(reader, assembler, caps, kMusaPoint, kPortSarim, kCustomsOfficer))
+            {
+                return {"musa_boat_back", Outcome::Fail, "no boat from Musa Point to Port Sarim"};
+            }
+            if (!sailsWith(reader, assembler, caps, kPortSarim, kMusaPoint, kCaptainTobias))
+            {
+                return {"musa_boat_back", Outcome::Fail, "no boat from Port Sarim to Musa Point"};
+            }
+        }
+        ww::runtime::ContextPool pool(reader, 1);
+        DockGame direct{};
+        if (sailBack(reader, pool, direct) != ww::exec::WwStatus::Arrived || direct.officerClicks != 1)
+        {
+            return {"musa_boat_back", Outcome::Fail, "no question asked: did not arrive"};
+        }
+        DockGame asked{kBoardingTalk};
+        if (sailBack(reader, pool, asked) != ww::exec::WwStatus::Arrived || asked.wrongPicks != 0
+            || asked.officerClicks != 1)
+        {
+            return {"musa_boat_back", Outcome::Fail, "the officer's questions were not answered"};
+        }
+        DockGame rum{kRumTalk};
+        if (sailBack(reader, pool, rum) != ww::exec::WwStatus::Failed || rum.wrongPicks != 0)
+        {
+            return {"musa_boat_back", Outcome::Fail, "a reply that does not board was picked"};
+        }
+        return {"musa_boat_back", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1274,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            musaBoatBack(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
