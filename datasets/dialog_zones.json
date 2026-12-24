@@ -132,6 +132,19 @@
     ]
   },
   {
+    "name": "Musa Point dock, the Customs officer's Port Sarim boat (npc 380 at 2953,3147): the search and the boarding charge",
+    "min_x": 2946,
+    "min_y": 3143,
+    "max_x": 2962,
+    "max_y": 3149,
+    "plane": 0,
+    "answers": [
+      "Can I journey on this ship?",
+      "Search away, I have nothing to hide.",
+      "Ok."
+    ]
+  },
+  {
     "name": "Stronghold of Security, Vault of War: the doors' security questions (safe answers, see README)",
     "min_x": 1856,
     "min_y": 5184,
