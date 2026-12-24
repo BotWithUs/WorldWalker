@@ -1,7 +1,6 @@
 #include "runtime/BoatWater.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <iterator>
 #include <limits>
 
@@ -99,27 +98,5 @@ namespace ww::runtime::boat_water
         }
         const WaterRun &run = *std::prev(after);
         return run.plane == plane && run.y == y && x >= run.firstX && x <= run.lastX;
-    }
-
-    bool nearestWater(int32_t x, int32_t y, int32_t plane, int32_t reach, int32_t &outX,
-                      int32_t &outY)
-    {
-        for (int32_t ring = 0; ring <= reach; ++ring)
-        {
-            for (int32_t dy = -ring; dy <= ring; ++dy)
-            {
-                for (int32_t dx = -ring; dx <= ring; ++dx)
-                {
-                    const bool isOnRing = std::abs(dx) == ring || std::abs(dy) == ring;
-                    if (isOnRing && isWater(x + dx, y + dy, plane))
-                    {
-                        outX = x + dx;
-                        outY = y + dy;
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 }

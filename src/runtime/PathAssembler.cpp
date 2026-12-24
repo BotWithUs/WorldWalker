@@ -48,6 +48,24 @@ namespace ww::runtime
         // collision allows. 3 reaches across a 2-wide object plus its wall ring.
         constexpr int32_t kGoalSnapRadius = 3;
 
+        // Whether the straight line between two tiles of one plane misses every
+        // box, both ends included.
+        bool isLineClear(std::span<const format::WildernessRegion> boxes, int32_t fromX,
+                         int32_t fromY, int32_t toX, int32_t toY, int32_t plane)
+        {
+            const int32_t length = std::max(std::abs(toX - fromX), std::abs(toY - fromY));
+            for (int32_t i = 0; !boxes.empty() && i <= length; ++i)
+            {
+                const int32_t x = length == 0 ? fromX : fromX + (toX - fromX) * i / length;
+                const int32_t y = length == 0 ? fromY : fromY + (toY - fromY) * i / length;
+                if (isInAnyBox(boxes, x, y, plane))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         // One cardinal step of the reach out of a sealed pocket, with the wall
         // bit checked on the source tile and the opposite bit on the target (a
         // step is walled off when either endpoint carries its bit; ClipFlags.h).
@@ -606,36 +624,73 @@ namespace ww::runtime
         return isWhollyFree ? nullptr : freeToPlayLand;
     }
 
-    bool PathAssembler::assembleBoatRoute(int32_t startX, int32_t startY, int32_t startPlane,
-                                          int32_t goalX, int32_t goalY, int32_t goalPlane,
-                                          Plan &outPlan)
+    PathAssembler::BoatRoute PathAssembler::assembleBoatRoute(int32_t startX, int32_t startY,
+                                                              int32_t startPlane, int32_t goalX,
+                                                              int32_t goalY, int32_t goalPlane,
+                                                              Plan &outPlan)
     {
         const bool isStartAfloat = boat_water::isWater(startX, startY, startPlane);
         const bool isGoalAfloat = boat_water::isWater(goalX, goalY, goalPlane);
         if (startPlane != goalPlane || (!isStartAfloat && !isGoalAfloat))
         {
-            return false;
+            return BoatRoute::NotABoats;
         }
         int32_t fromX = startX;
         int32_t fromY = startY;
-        if (!isStartAfloat
-            && !boat_water::nearestWater(startX, startY, startPlane, kBoardReachTiles, fromX, fromY))
-        {
-            return false;
-        }
         int32_t toX = goalX;
         int32_t toY = goalY;
-        if (!isGoalAfloat
-            && !boat_water::nearestWater(goalX, goalY, goalPlane, kShoreReachTiles, toX, toY))
+        // The water tile for the end ashore, when there is one: the nearest
+        // that isOpen takes.
+        const auto takeWater = [&](const auto &isOpen)
         {
-            return false;
+            return (isStartAfloat
+                    || boat_water::nearestWater(startX, startY, startPlane, kBoardReachTiles, isOpen,
+                                                fromX, fromY))
+                && (isGoalAfloat
+                    || boat_water::nearestWater(goalX, goalY, goalPlane, kShoreReachTiles, isOpen,
+                                                toX, toY));
+        };
+        if (!takeWater([](int32_t, int32_t) { return true; }))
+        {
+            return BoatRoute::NotABoats;
         }
+        // A player ashore clicks the boarding tile from where they stand, so
+        // the line to it is held clear as well.
+        const auto isClear = [&](int32_t x, int32_t y)
+        {
+            return isStartAfloat ? !isInAnyBox(avoidBoxes, x, y, goalPlane)
+                                 : isLineClear(avoidBoxes, startX, startY, x, y, startPlane);
+        };
         view->setBoatMode(true);
         Plan rowed;
-        if (!appendWalkSegment(fromX, fromY, toX, toY, startPlane, TileSearch::kAnyArea, rowed))
+        const auto row = [&]()
+        {
+            return appendWalkSegment(fromX, fromY, toX, toY, startPlane, TileSearch::kAnyArea, rowed);
+        };
+        const bool isWaterClear = takeWater(isClear);
+        bool isRowed = isWaterClear && row();
+        if (!isRowed && isWaterClear && !(isStartAfloat && isGoalAfloat) && !avoidBoxes.empty())
+        {
+            // The boxes can cut the nearest tile off from the rest of the lake.
+            // A failed search from the end afloat knows all the water that end
+            // can reach; from the start it has just been made.
+            if (isGoalAfloat)
+            {
+                const WalkFence fence{fenceBoxesFor(TileSearch::kAnyArea),
+                                      freeToPlayFenceFor(TileSearch::kAnyArea)};
+                tileSearch->findPath(goalX, goalY, fromX, fromY, goalPlane, TileSearch::kAnyArea,
+                                     fence, tilePath);
+            }
+            const auto isReachable = [&](int32_t x, int32_t y)
+            {
+                return isClear(x, y) && !tileSearch->isRuledOut(x, y, goalPlane);
+            };
+            isRowed = takeWater(isReachable) && row();
+        }
+        if (!isRowed)
         {
             view->setBoatMode(false);
-            return false;
+            return avoidBoxes.empty() ? BoatRoute::NotABoats : BoatRoute::Blocked;
         }
         outPlan.steps.clear();
         outPlan.cost = rowed.cost;
@@ -645,7 +700,7 @@ namespace ww::runtime
             outPlan.cost += octileDistance(fromX - startX, fromY - startY);
         }
         outPlan.steps.insert(outPlan.steps.end(), rowed.steps.begin(), rowed.steps.end());
-        return true;
+        return BoatRoute::Rowed;
     }
 
     bool PathAssembler::appendWalkSegment(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
@@ -978,11 +1033,15 @@ namespace ww::runtime
         }
         // Afloat, or bound for the water from beside it: the lake is solid to
         // every walking plan, so only a rowed route crosses it.
-        if (assembleBoatRoute(startX, startY, startPlane, goalX, goalY, goalPlane, outPlan))
-        {
-            return true;
-        }
+        // Where the avoid areas block the water there is no route: a walking plan
+        // would end on the shore.
         decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
+        const BoatRoute boat =
+            assembleBoatRoute(startX, startY, startPlane, goalX, goalY, goalPlane, outPlan);
+        if (boat != BoatRoute::NotABoats)
+        {
+            return boat == BoatRoute::Rowed;
+        }
         const int32_t startArea = view->areaAt(startX, startY, startPlane);
         if (startArea >= 0
             && assembleStatic(startX, startY, startPlane, startArea, goalX, goalY, goalPlane,
