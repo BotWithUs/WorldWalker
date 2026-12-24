@@ -23,6 +23,9 @@
 // small artifact written to a temp file, because that composition — resolve,
 // read, rotate — and its hole -> CLIP_BLOCKED policy are what production calls,
 // and testing the two halves apart leaves the join untested.
+//
+// Last, and only because this suite owns a synthetic artifact and needs no
+// arguments: UTF-8 paths and missing teleport files through the C ABI.
 int runInstanceTests();
 
 #endif  // WORLDWALKER_CLI_INSTANCETESTS_H
