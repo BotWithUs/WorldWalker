@@ -344,10 +344,9 @@ namespace ww::runtime
         // cost. Replaces ioBest only when it saves at least kMinSaving, so a
         // plan never gets dearer and a tie keeps the plan it had.
         //
-        // Without a plan it runs only when some leg could not be walked
-        // (isLegBlocked): the area graph knew a way, so there may be another.
-        //
-        // True when ioBest is now known to be the cheapest, within kMinSaving.
+        // True when that settles the query: ioBest is the cheapest route,
+        // within kMinSaving, or there is none. False when the search gave up,
+        // which says nothing.
         bool improveWithRouteSearch(bool isStartOnMap, int32_t startX, int32_t startY,
                                     int32_t startPlane, int32_t goalX, int32_t goalY,
                                     int32_t goalPlane, const CapabilitySnapshot *capabilities,

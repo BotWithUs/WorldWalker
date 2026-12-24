@@ -975,22 +975,17 @@ namespace ww::runtime
         Plan best;
         bool haveBest = assembleBaseline(startX, startY, startPlane, startArea,
                                          goalX, goalY, goalArea, capabilities, best);
-        // The exact search starts from every teleport landing too, so pricing
-        // the teleports one at a time is only for a search that did not finish,
-        // or for a goal the area graph knew no way to.
-        const bool isSearchDue = haveBest || isLegBlocked;
+        // With no teleport to cast, a goal the area graph knows no way to has none.
+        const bool isSearchDue = haveBest || isLegBlocked || !seedScratch.empty();
         const bool isSettled = isSearchDue
             && improveWithRouteSearch(true, startX, startY, startPlane, goalX, goalY, goalPlane,
                                       capabilities, best, haveBest);
+        // The exact search starts from every teleport landing too, so pricing
+        // the teleports one at a time is only for a search that did not finish.
         if (teleportAllowed && !isSettled)
         {
             improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
                                  capabilities, best, haveBest);
-        }
-        if (!isSearchDue)
-        {
-            improveWithRouteSearch(true, startX, startY, startPlane, goalX, goalY, goalPlane,
-                                   capabilities, best, haveBest);
         }
         if (!haveBest)
         {
@@ -1034,13 +1029,14 @@ namespace ww::runtime
             return false;
         }
         scanNearGoalExits(goalX, goalY, goalPlane);
-        isLegBlocked = false;
         Plan best;
         bool haveBest = false;
-        improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
-                             capabilities, best, haveBest);
-        improveWithRouteSearch(false, startX, startY, startPlane, goalX, goalY, goalPlane,
-                               capabilities, best, haveBest);
+        if (!improveWithRouteSearch(false, startX, startY, startPlane, goalX, goalY, goalPlane,
+                                    capabilities, best, haveBest))
+        {
+            improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
+                                 capabilities, best, haveBest);
+        }
         if (!haveBest)
         {
             return false;
@@ -1263,10 +1259,6 @@ namespace ww::runtime
                                                const CapabilitySnapshot *capabilities,
                                                Plan &ioBest, bool &ioHaveBest)
     {
-        if (!ioHaveBest && !isLegBlocked)
-        {
-            return false;
-        }
         const std::span<const format::TransitionRecord> transitions = artifact->transitions();
         originScratch.clear();
         if (isStartOnMap)

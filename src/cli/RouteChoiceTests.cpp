@@ -9,6 +9,8 @@
 #include "runtime/SearchContext.h"
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -454,6 +456,50 @@ namespace
             + report(open >= kHallTripLow && open <= kHallTripHigh, "search works after a cap", detail);
     }
 
+    // ---- A goal nobody can reach ----------------------------------------------
+
+    // Avoid areas one tile thick that close a square ring round a goal.
+    std::array<WwArea, 4> moatRound(const WwTile &goal)
+    {
+        constexpr std::int32_t kReach = 4;
+        const std::int32_t minX = goal.x - kReach;
+        const std::int32_t minY = goal.y - kReach;
+        const std::int32_t maxX = goal.x + kReach;
+        const std::int32_t maxY = goal.y + kReach;
+        return { { { goal.plane, minX, maxY, maxX, maxY },
+                   { goal.plane, minX, minY, maxX, minY },
+                   { goal.plane, minX, minY, minX, maxY },
+                   { goal.plane, maxX, minY, maxX, maxY } } };
+    }
+
+    // The moat is refused, and only while nothing lands inside it.
+    int checkShutInGoal()
+    {
+        constexpr float kTeleportCost = 10.0f;
+        constexpr float kDoorCost = 3.0f;
+        SyntheticMap field;
+        field.open(box(2, 2, 60, 60));
+        field.addTeleport(at(50, 50), kTeleportCost);
+        const std::array<WwArea, 4> moat = moatRound(tile(40, 40));
+        Query q{ tile(10, 10), tile(40, 40) };
+        q.avoid = moat;
+
+        OpenedMap shut(field, "wwcli_routes_moat.wwa");
+        const Planned refused = plan(shut.abi(), q);
+        int failures = report(refused.status == WW_ERR_NOT_FOUND, "goal inside a moat", describe(refused));
+
+        SyntheticMap withDoor = field;
+        withDoor.addDoor(at(12, 12), at(41, 41), kDoorCost);
+        OpenedMap doored(withDoor, "wwcli_routes_moat_door.wwa");
+        failures += doored.expectCost("a crossing lands in the moat", q, 7.0f, 11.0f);
+
+        SyntheticMap withLanding = field;
+        withLanding.addTeleport(at(41, 41), kTeleportCost);
+        OpenedMap landed(withLanding, "wwcli_routes_moat_landing.wwa");
+        failures += landed.expectCost("a teleport lands in the moat", q, 11.0f, 15.0f);
+        return failures;
+    }
+
     // ---- The other maps -----------------------------------------------------
 
     // Of two doors to the goal's room, the one five tiles off as the crow
@@ -568,6 +614,27 @@ namespace
         }
         return failures;
     }
+
+    // With every teleport to try, a goal shut in by avoid areas once took
+    // half a minute to refuse.
+    int checkShutInGoalOnMap(const char *wwaPath, const char *teleportDir)
+    {
+        constexpr double kMostSeconds = 5.0;
+        CHandles h(wwaPath, teleportDir);
+        if (h.pool == nullptr)
+        {
+            return report(false, "open artifact", ww_last_error());
+        }
+        Query q{ WwTile{ 3222, 3218, 0 }, WwTile{ 3246, 3404, 0 } };
+        const std::array<WwArea, 4> moat = moatRound(q.goal);
+        q.avoid = moat;
+        const auto begun = std::chrono::steady_clock::now();
+        const Planned p = plan(h, q);
+        const double seconds =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - begun).count();
+        return report(p.status == WW_ERR_NOT_FOUND && seconds < kMostSeconds, "shut-in goal, refused soon",
+                      describe(p) + " in " + std::to_string(seconds) + " s");
+    }
 }
 
 int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
@@ -586,9 +653,11 @@ int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
         failures += checkSameAreaCrossing();
         failures += checkInstance();
         failures += checkTileCap();
+        failures += checkShutInGoal();
         if (wwaPath != nullptr)
         {
             failures += checkReportedWalks(wwaPath, teleportDir);
+            failures += checkShutInGoalOnMap(wwaPath, teleportDir);
         }
         else
         {

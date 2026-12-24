@@ -3,16 +3,15 @@
 
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
-#include "format/F2pLand.h"
+#include "runtime/GoalPocket.h"
 #include "runtime/RouteBound.h"
+#include "runtime/RouteRules.h"
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <limits>
 #include <memory>
 #include <span>
 #include <utility>
@@ -20,31 +19,6 @@
 
 namespace ww::runtime
 {
-    // A place a route may begin: the start tile, or the landing of a global
-    // teleport cast on the start tile.
-    struct RouteOrigin
-    {
-        static constexpr uint32_t kOnFoot = std::numeric_limits<uint32_t>::max();
-
-        int32_t x;
-        int32_t y;
-        int32_t plane;
-        float cost;                         // paid to be there
-        uint32_t transitionIndex{kOnFoot};  // the teleport, or kOnFoot for the start
-    };
-
-    // The rules one query holds its route to. The search owns none of them:
-    // single steps are TileSearch's, and the rest is asked of the caller, so a
-    // route found here obeys exactly what a route assembled any other way does.
-    struct RouteRules
-    {
-        std::span<const format::WildernessRegion> fenceBoxes;       // ground no step may enter
-        const format::F2pLand *freeToPlay{nullptr};                 // land no step may leave
-        std::function<bool(uint32_t transitionIndex)> admits;       // may this crossing be taken
-        // May a crossing whose edge starts in `area` be used from this tile.
-        std::function<bool(int32_t x, int32_t y, int32_t plane, int32_t area)> canInteractFrom;
-    };
-
     // One tile of a found route. `viaEdge` is the AreaEdge taken to land on it,
     // or kWalked for a step from the tile before.
     struct RouteTile
@@ -97,7 +71,9 @@ namespace ww::runtime
 
         // The cheapest route from any of `origins` to the goal tile that costs
         // less than `costLimit` (infinity: any route). outRoute is written only
-        // for RouteResult::Found.
+        // for RouteResult::Found. Without a limit a goal that cannot be reached
+        // would have the whole map searched for it, so there a goal shut in on
+        // its own side is looked for first (GoalPocket).
         RouteResult findRoute(std::span<const RouteOrigin> origins, const RouteTile &goal,
                               const RouteRules &rules, float costLimit, Route &outRoute);
 
@@ -238,6 +214,7 @@ namespace ww::runtime
         std::size_t pageCount{0};
         std::vector<std::unique_ptr<Ground>> grounds;
         RouteBound bound;
+        GoalPocket pocket;
         std::vector<Arrival> arrivals;              // crossings taken by this search
         std::vector<std::vector<Open>> buckets;     // open tiles by expected cost
         std::size_t firstBucket{0};                 // nothing open lies before it

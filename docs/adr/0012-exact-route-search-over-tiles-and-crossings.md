@@ -14,6 +14,8 @@ After the two-level plan is built, `RouteSearch` runs one A\* whose nodes are ti
 
 **Teleports.** Pricing every teleport on its own, each with an area search and tile walks, was most of the cost of a plan. The exact search starts from all of their landings at once, so that pass now runs only when the search gave up. Where two routes cost the same, the plan may now take the other one.
 
+**A goal nobody can reach.** Closed off by avoid areas, say, such a goal would make the search look through every place a teleport lands. When there is no plan to beat, `GoalPocket` first searches a little way backwards from the goal. If it runs out of tiles without meeting the start, a teleport's landing or a crossing in, there is no route. A closed-off region of more than 32,768 tiles is not recognised and takes the long way.
+
 **Why not the alternatives.** Baking real distances between crossings needs a table that is quadratic in the crossings of one landmass, and avoid areas and the free-to-play limit change those distances per query. Searching the area graph again with learned leg costs repairs the first fault only.
 
 **Limits.** `RouteSearch::kTileCap` ends a search that settles 2,000,000 tiles; the two-level plan is then kept. The largest seen in about 40,000 queries between places all over the map settled 1.4 million, 99 in 100 under 270,000. What is kept between plans is bounded (`scratchBytes`, about 15 MB at most); a very large search borrows more and gives it back. Without a teleport to cast, a goal the area graph knows no way to still fails at once. Instances and rowed routes are walks over one grid and do not use the search.

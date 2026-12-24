@@ -46,7 +46,8 @@ namespace ww::runtime
         : artifact(&reader),
           view(&view),
           tileSearch(&tileSearch),
-          bound(reader)
+          bound(reader),
+          pocket(reader, view, tileSearch)
     {
     }
 
@@ -56,7 +57,8 @@ namespace ww::runtime
             + grounds.capacity() * sizeof(grounds[0])
             + slots.capacity() * sizeof(Slot) + arrivals.capacity() * sizeof(Arrival)
             + edgesByOrigin.capacity() * sizeof(edgesByOrigin[0])
-            + buckets.capacity() * sizeof(buckets[0]) + bound.scratchBytes();
+            + buckets.capacity() * sizeof(buckets[0]) + bound.scratchBytes()
+            + pocket.scratchBytes();
         for (const std::unique_ptr<Page> &page : pages)
         {
             bytes += page->ownCrossings.spots.capacity() * sizeof(CrossingSpot)
@@ -526,7 +528,11 @@ namespace ww::runtime
                   costLimit);
         goalCell = cellAt(goal.x, goal.y, goal.plane);
         seed(origins);
-        const bool isComplete = drain();
+        // Nothing queued: no crossings lead from any origin's area to the goal's.
+        const bool isShutIn = !buckets.empty() && !isGoalReached
+            && costLimit == std::numeric_limits<float>::infinity()
+            && pocket.isShutIn(origins, goal.x, goal.y, goal.plane, queryRules);
+        const bool isComplete = isShutIn || drain();
         const bool isFound = isComplete && isGoalReached;
         if (isFound)
         {

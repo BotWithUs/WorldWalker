@@ -16,11 +16,13 @@
 //   - a start off the map, which teleports in first;
 //   - a crossing between two tiles of one area;
 //   - an instance, whose plan stays a plain walk;
-//   - the exact search's tile cap being hit, which keeps the plan it had.
+//   - the exact search's tile cap being hit, which keeps the plan it had;
+//   - a goal closed off by avoid areas, refused unless something lands inside.
 // Every plan's steps are also checked to join up.
 //
 // Layer 2, with an artifact: long walks people reported, each held to a cost
-// a shorter route is known to reach. Prints "artifact SKIP" without one.
+// a shorter route is known to reach, and a closed-off goal that must be
+// refused in seconds. Prints "artifact SKIP" without one.
 //
 // Returns 0 when every check passes.
 int runRouteChoiceTests(const char *wwaPath, const char *teleportDir);
