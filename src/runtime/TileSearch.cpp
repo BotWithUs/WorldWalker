@@ -527,6 +527,7 @@ namespace ww::runtime
                               TilePath &outPath)
     {
         currentFence = fence;
+        isReachExhausted = false;
         outPath.tiles.clear();
         outPath.cost = 0.0f;
         if (!acceptsEndpoints(startX, startY, goalX, goalY, plane, areaConstraint))
@@ -571,6 +572,12 @@ namespace ww::runtime
             --budget;
             expand(curIndex, goalX, goalY, plane, areaConstraint);
         }
+        isReachExhausted = openHeap.empty();
         return false;
+    }
+
+    bool TileSearch::isRuledOut(int32_t x, int32_t y, int32_t plane) const
+    {
+        return isReachExhausted && !view->isTileClosed(x, y, plane, visitedEpoch);
     }
 }

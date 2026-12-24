@@ -70,6 +70,89 @@ namespace ww::runtime
         constexpr int32_t kReachSide = 2 * kGoalSnapRadius + 1;
         constexpr std::size_t kReachTiles = static_cast<std::size_t>(kReachSide * kReachSide);
 
+        // The tiles within kGoalSnapRadius of an origin that cardinal steps
+        // reach without crossing a wall edge, nearest first.
+        struct ReachField
+        {
+            int32_t originX{0};
+            int32_t originY{0};
+            std::array<uint8_t, kReachTiles> stepsPlusOne{};  // by slot; 0 = not reached
+            std::array<std::pair<int32_t, int32_t>, kReachTiles> tiles{};
+            std::size_t count{0};
+
+            bool isInBox(int32_t x, int32_t y) const
+            {
+                return std::abs(x - originX) <= kGoalSnapRadius
+                    && std::abs(y - originY) <= kGoalSnapRadius;
+            }
+
+            std::size_t slot(int32_t x, int32_t y) const
+            {
+                return static_cast<std::size_t>((x - originX + kGoalSnapRadius) * kReachSide
+                                                + (y - originY + kGoalSnapRadius));
+            }
+
+            bool isReached(int32_t x, int32_t y) const
+            {
+                return isInBox(x, y) && stepsPlusOne[slot(x, y)] != 0u;
+            }
+
+            // Reached with no step out of the way: no wall between it and the
+            // origin, not even one the reach had to go round.
+            bool isReachedDirectly(int32_t x, int32_t y) const
+            {
+                return isReached(x, y)
+                    && stepsPlusOne[slot(x, y)] - 1
+                           == std::abs(x - originX) + std::abs(y - originY);
+            }
+
+            void add(int32_t x, int32_t y, uint8_t steps)
+            {
+                stepsPlusOne[slot(x, y)] = static_cast<uint8_t>(steps + 1u);
+                tiles[count++] = {x, y};
+            }
+        };
+
+        enum class ReachRule : uint8_t
+        {
+            OverObjects,  // from a goal: also enters tiles an object fills (a bank booth, a
+                          // counter), so what is reached is the side it is served from
+            Walk,         // from a tile to stand on: only standable tiles are entered
+            Player,       // Walk, but the origin's own wall bits are not trusted, since the
+                          // player really stands there
+        };
+
+        // Breadth-first over the box around the origin.
+        ReachField reachAround(WorldView &view, ReachRule rule, int32_t originX, int32_t originY,
+                               int32_t plane)
+        {
+            const bool isWalk = rule != ReachRule::OverObjects;
+            ReachField field{originX, originY};
+            field.add(originX, originY, 0u);
+            for (std::size_t head = 0; head < field.count; ++head)
+            {
+                const auto [x, y] = field.tiles[head];
+                const uint32_t fromClip = rule == ReachRule::Player && head == 0
+                    ? 0u
+                    : view.clipAt(x, y, plane);
+                const uint8_t steps = field.stepsPlusOne[field.slot(x, y)];
+                for (const ReachStep &step : kReachSteps)
+                {
+                    const int32_t nx = x + step.dx;
+                    const int32_t ny = y + step.dy;
+                    if (!field.isInBox(nx, ny) || field.isReached(nx, ny)
+                        || (fromClip & step.fromWall) != 0u
+                        || (view.clipAt(nx, ny, plane) & step.toWall) != 0u
+                        || (isWalk && !view.isStandable(nx, ny, plane)))
+                    {
+                        continue;
+                    }
+                    field.add(nx, ny, steps);
+                }
+            }
+            return field;
+        }
+
         // Chebyshev radius from a baked transition's destination tile to the
         // goal tile (same plane only) below which the transition counts as a
         // "near-goal exit" — an alternative way to leave a teleport's landing
@@ -210,35 +293,77 @@ namespace ww::runtime
 
     // Unlike resolveInteractTile this is not pinned to a known area — a blocked
     // tile has no area of its own — so it accepts the closest standable
-    // neighbour that belongs to any area, which is by construction the room the
-    // wall/object sits against. The centre is skipped: the caller already knows
-    // the goal tile itself is blocked. Returns false when nothing standable lies
-    // within kGoalSnapRadius (goal is deep in blocked terrain).
-    bool PathAssembler::resolveGoalTile(int32_t goalX, int32_t goalY, int32_t plane,
-                                        bool requireArea, int32_t startArea,
-                                        int32_t &outX, int32_t &outY, int32_t &outArea) const
+    // neighbour that belongs to any area. The centre is skipped: the caller
+    // already knows the goal tile itself is blocked. The last pass ignores the
+    // walls; it is the only one that can answer with a tile behind one.
+    PathAssembler::GoalTiles PathAssembler::resolveGoalTiles(int32_t goalX, int32_t goalY,
+                                                             int32_t plane, bool requireArea,
+                                                             int32_t startArea) const
     {
         const auto standIn = [&](int32_t x, int32_t y)
         {
             return view->isStandable(x, y, plane)
                 && (!requireArea || view->areaAt(x, y, plane) >= 0);
         };
-        const auto linkedStandIn = [&](int32_t x, int32_t y)
+        const auto preferred = [&](int32_t x, int32_t y)
         {
-            return isLinkedStandIn(x, y, plane, startArea);
+            return requireArea ? isLinkedStandIn(x, y, plane, startArea) : standIn(x, y);
         };
-        const bool isLinkedFound = requireArea
-            && findNearestTile(goalX, goalY, kGoalSnapRadius, false, linkedStandIn, outX, outY);
-        if (!isLinkedFound
-            && !findNearestTile(goalX, goalY, kGoalSnapRadius, false, standIn, outX, outY))
+        const ReachField reach = reachAround(*view, ReachRule::OverObjects, goalX, goalY, plane);
+        const auto direct = [&](int32_t x, int32_t y)
         {
-            return false;
-        }
-        if (requireArea)
+            return reach.isReachedDirectly(x, y) && preferred(x, y);
+        };
+        const auto sameSide = [&](int32_t x, int32_t y)
         {
-            outArea = view->areaAt(outX, outY, plane);
+            return reach.isReached(x, y) && preferred(x, y);
+        };
+        GoalTiles out;
+        // Where a route to one tile fails, so does one to any tile that can be
+        // walked to from it: its area, or in an instance, where there are no
+        // areas, what a walk reaches from it nearby. Another area beside the
+        // goal may still be open (a counter with a locked room behind it).
+        std::array<ReachField, GoalTiles::kMaxOwnSide> walkable{};
+        const auto isTried = [&](int32_t x, int32_t y)
+        {
+            if (requireArea)
+            {
+                return out.holdsArea(view->areaAt(x, y, plane));
+            }
+            const std::span<const ReachField> tried(walkable.data(), out.count);
+            return std::any_of(tried.begin(), tried.end(),
+                               [&](const ReachField &field) { return field.isReached(x, y); });
+        };
+        const auto addOwnSide = [&](const auto &accept)
+        {
+            const auto untried = [&](int32_t x, int32_t y)
+            {
+                return accept(x, y) && !isTried(x, y);
+            };
+            GoalTile tile{0, 0, -1};
+            while (out.count < GoalTiles::kMaxOwnSide
+                   && findNearestTile(goalX, goalY, kGoalSnapRadius, false, untried, tile.x, tile.y))
+            {
+                tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
+                walkable[out.count] = reachAround(*view, ReachRule::Walk, tile.x, tile.y, plane);
+                out.add(tile);
+            }
+        };
+        addOwnSide(direct);
+        addOwnSide(sameSide);
+        GoalTile nearest{0, 0, -1};
+        const bool isFound =
+            findNearestTile(goalX, goalY, kGoalSnapRadius, false, preferred, nearest.x, nearest.y)
+            || findNearestTile(goalX, goalY, kGoalSnapRadius, false, standIn, nearest.x, nearest.y);
+        // Always held, also where isTried says a route would fail, so that no goal
+        // loses the route it had: the Wilderness rule goes by the tile, and in an
+        // instance a failed search rules this one out at no cost.
+        if (isFound)
+        {
+            nearest.area = requireArea ? view->areaAt(nearest.x, nearest.y, plane) : -1;
+            out.add(nearest);
         }
-        return true;
+        return out;
     }
 
     bool PathAssembler::isLinkedStandIn(int32_t x, int32_t y, int32_t plane,
@@ -260,57 +385,25 @@ namespace ww::runtime
             && isAreaLinked[static_cast<std::size_t>(area)] == 0u;
     }
 
-    // Breadth-first over the box of kGoalSnapRadius around the origin, one
-    // cardinal step at a time, never crossing a wall edge. From a goal a step
-    // may enter a tile an object fills (a bank booth, a counter), so the first
-    // linked stand-in reached is on the side the goal is served from, not
-    // behind a wall that happens to be just as near. From the player's tile
-    // the walk is the game's: only standable tiles are entered, and the
-    // origin's own wall bits are not trusted, since the player stands there.
+    // The first linked stand-in in the order reached, so from a goal it is on
+    // the side the goal is served from, not behind a wall that happens to be
+    // just as near.
     bool PathAssembler::reachOutOfPocket(ReachOrigin origin, int32_t originX, int32_t originY,
                                          int32_t plane, int32_t otherEndArea, int32_t &outX,
                                          int32_t &outY) const
     {
-        std::array<uint8_t, kReachTiles> isSeen{};
-        std::array<std::pair<int32_t, int32_t>, kReachTiles> queue{};
-        const auto slot = [&](int32_t x, int32_t y)
+        const ReachField reach =
+            reachAround(*view, origin == ReachOrigin::Player ? ReachRule::Player
+                                                             : ReachRule::OverObjects,
+                        originX, originY, plane);
+        for (std::size_t i = 0; i < reach.count; ++i)
         {
-            return static_cast<std::size_t>((x - originX + kGoalSnapRadius) * kReachSide
-                                            + (y - originY + kGoalSnapRadius));
-        };
-        const bool isFromPlayer = origin == ReachOrigin::Player;
-        std::size_t head = 0;
-        std::size_t tail = 0;
-        queue[tail++] = {originX, originY};
-        isSeen[slot(originX, originY)] = 1u;
-        while (head < tail)
-        {
-            const auto [x, y] = queue[head++];
+            const auto [x, y] = reach.tiles[i];
             if (isLinkedStandIn(x, y, plane, otherEndArea))
             {
                 outX = x;
                 outY = y;
                 return true;
-            }
-            const bool isOrigin = x == originX && y == originY;
-            const uint32_t fromClip = isFromPlayer && isOrigin ? 0u : view->clipAt(x, y, plane);
-            for (const ReachStep &step : kReachSteps)
-            {
-                const int32_t nx = x + step.dx;
-                const int32_t ny = y + step.dy;
-                if (std::abs(nx - originX) > kGoalSnapRadius
-                    || std::abs(ny - originY) > kGoalSnapRadius || isSeen[slot(nx, ny)] != 0u)
-                {
-                    continue;
-                }
-                if ((fromClip & step.fromWall) != 0u
-                    || (view->clipAt(nx, ny, plane) & step.toWall) != 0u
-                    || (isFromPlayer && !view->isStandable(nx, ny, plane)))
-                {
-                    continue;
-                }
-                isSeen[slot(nx, ny)] = 1u;
-                queue[tail++] = {nx, ny};
             }
         }
         return false;
@@ -368,21 +461,37 @@ namespace ww::runtime
         {
             return false;
         }
-        int32_t targetX = goalX;
-        int32_t targetY = goalY;
-        if (!view->isStandable(goalX, goalY, goalPlane))
+        GoalTiles goals;
+        if (view->isStandable(goalX, goalY, goalPlane))
+        {
+            goals.add({goalX, goalY, -1});
+        }
+        else
         {
             // Same courtesy the static path extends: a goal on a wall or an
-            // object footprint snaps to the nearest standable neighbour so the
-            // route still lands the player against the intended spot.
-            int32_t unusedArea = -1;
-            if (!resolveGoalTile(goalX, goalY, goalPlane, false, -1, targetX, targetY, unusedArea))
-            {
-                return false;
-            }
+            // object footprint snaps to a standable neighbour so the route
+            // still lands the player against the intended spot.
+            goals = resolveGoalTiles(goalX, goalY, goalPlane, false, -1);
         }
-        return appendWalkSegment(startX, startY, targetX, targetY, startPlane,
-                                 TileSearch::kAnyArea, outPlan);
+        bool hasFailed = false;
+        for (const GoalTile &goal : goals.span())
+        {
+            // Every search here starts from the player, so one that failed
+            // answers for the other tiles too. Before the first one the answer
+            // would be an earlier query's.
+            if (hasFailed && tileSearch->isRuledOut(goal.x, goal.y, goalPlane))
+            {
+                continue;
+            }
+            // Appends nothing unless it finds a path.
+            if (appendWalkSegment(startX, startY, goal.x, goal.y, startPlane,
+                                  TileSearch::kAnyArea, outPlan))
+            {
+                return true;
+            }
+            hasFailed = true;
+        }
+        return false;
     }
 
     void PathAssembler::decideWilderness(bool isStartInside, int32_t goalX, int32_t goalY,
@@ -928,22 +1037,38 @@ namespace ww::runtime
         {
             return false;
         }
-        int32_t goalArea = view->areaAt(goalX, goalY, goalPlane);
-        if (goalArea < 0)
+        const GoalTiles goals = standableGoals(goalX, goalY, goalPlane, startArea);
+        for (const GoalTile &goal : goals.span())
         {
-            // The requested goal tile is blocked (wall / closed door / object
-            // footprint). Snap to the nearest standable tile so the route still
-            // lands the player against the intended spot instead of failing.
-            if (!resolveGoalTile(goalX, goalY, goalPlane, true, startArea, goalX, goalY,
-                                 goalArea))
+            if (assembleToGoalTile(startX, startY, startPlane, startArea, goal, goalPlane,
+                                   capabilities, outPlan))
             {
-                return false;
+                return true;
             }
         }
-        else
+        return false;
+    }
+
+    PathAssembler::GoalTiles PathAssembler::standableGoals(int32_t goalX, int32_t goalY,
+                                                           int32_t plane, int32_t startArea) const
+    {
+        GoalTile goal{goalX, goalY, view->areaAt(goalX, goalY, plane)};
+        if (goal.area < 0)
         {
-            snapOutOfPocket(goalPlane, startArea, goalX, goalY, goalArea);
+            return resolveGoalTiles(goalX, goalY, plane, true, startArea);
         }
+        snapOutOfPocket(plane, startArea, goal.x, goal.y, goal.area);
+        GoalTiles out;
+        out.add(goal);
+        return out;
+    }
+
+    bool PathAssembler::assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+                                           int32_t startArea, const GoalTile &goal,
+                                           int32_t goalPlane,
+                                           const CapabilitySnapshot *capabilities, Plan &outPlan)
+    {
+        const auto [goalX, goalY, goalArea] = goal;
         decideWilderness(isInWilderness(*artifact, startX, startY, startPlane),
                          goalX, goalY, goalPlane);
         decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
@@ -993,15 +1118,23 @@ namespace ww::runtime
             return false;
         }
         const InstanceSuspension suspension(*view);
-        int32_t goalArea = view->areaAt(goalX, goalY, goalPlane);
-        if (goalArea >= 0)
+        const GoalTiles goals = standableGoals(goalX, goalY, goalPlane, -1);
+        for (const GoalTile &goal : goals.span())
         {
-            snapOutOfPocket(goalPlane, -1, goalX, goalY, goalArea);
+            if (teleportToGoalTile(startX, startY, startPlane, goal, goalPlane, capabilities,
+                                   outPlan))
+            {
+                return true;
+            }
         }
-        else if (!resolveGoalTile(goalX, goalY, goalPlane, true, -1, goalX, goalY, goalArea))
-        {
-            return false;
-        }
+        return false;
+    }
+
+    bool PathAssembler::teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+                                           const GoalTile &goal, int32_t goalPlane,
+                                           const CapabilitySnapshot *capabilities, Plan &outPlan)
+    {
+        const auto [goalX, goalY, goalArea] = goal;
         // The start is an instance or unbaked ground, never a Wilderness box.
         decideWilderness(false, goalX, goalY, goalPlane);
         decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);

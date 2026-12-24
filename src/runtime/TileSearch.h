@@ -134,6 +134,12 @@ namespace ww::runtime
         std::optional<int32_t> walkStepsWithin(int32_t startX, int32_t startY, TilePoint goal,
                                                int32_t plane, int32_t limit);
 
+        // Whether the last findPath already proves there is no path from its
+        // start to (x, y) under its constraint and fence: it failed after
+        // visiting every tile it could reach, and that one is not among them.
+        // False when it succeeded, ran out of budget or was refused outright.
+        bool isRuledOut(int32_t x, int32_t y, int32_t plane) const;
+
     private:
         struct Node
         {
@@ -205,6 +211,7 @@ namespace ww::runtime
         WorldView *view;
         std::vector<Node> nodes;                 // node arena (scratch)
         std::vector<OpenTile> openHeap;          // binary min-heap of open node indices (scratch)
+        bool isReachExhausted{false};            // the last findPath failed with nothing left to visit
         // Phase 2: the closed set is now an epoch-stamped grid backed by
         // WorldView (per-(square, plane) uint32 stamps). The epoch is bumped
         // at the top of each findPath via view.beginTileSearch() so prior

@@ -53,6 +53,9 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
+//   goal_same_side   - a walk to an object against a wall ends on the object's
+//                      side of the wall (named goals; skips on an artifact
+//                      that does not hold those towns).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1020,6 +1023,61 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    // A blocked goal against a wall, a start in the same town, and the tiles a
+    // route may end on: beside the object, with no wall in between.
+    struct SameSideGoal
+    {
+        const char *label;
+        TilePoint start;
+        TilePoint goal;
+        std::vector<TilePoint> ends;
+    };
+
+    // Category 10 - named goals: furniture and tools against a wall. Ranking
+    // the stand tiles by distance alone put each of these walks outside the
+    // building or in the next room, where the object cannot be used, and the
+    // walk reported ARRIVED there.
+    CaseResult goalSameSide(ww::runtime::WorldView &view, ww::runtime::PathAssembler &assembler)
+    {
+        const std::vector<SameSideGoal> goals = {
+            { "sink 2699,3472", { 2725, 3485 }, { 2699, 3472 }, { { 2700, 3472 } } },
+            { "furniture 2669,3333", { 2662, 3305 }, { 2669, 3333 }, { { 2668, 3333 } } },
+            { "range 2648,3297", { 2662, 3305 }, { 2648, 3297 }, { { 2647, 3297 } } },
+            { "anvil 3246,3404", { 3213, 3424 }, { 3246, 3404 },
+              { { 3246, 3405 }, { 3247, 3404 }, { 3246, 3403 } } },
+        };
+        int planned = 0;
+        int wrong = 0;
+        for (const SameSideGoal &g : goals)
+        {
+            if (!view.isBakedTile(g.goal.x, g.goal.y, 0) || view.isStandable(g.goal.x, g.goal.y, 0))
+            {
+                continue;
+            }
+            ++planned;
+            ww::runtime::Plan plan;
+            const bool isRouted = assembler.assemble(g.start.x, g.start.y, 0, g.goal.x, g.goal.y,
+                                                     0, plan);
+            const TilePoint end = isRouted && !plan.steps.empty()
+                ? TilePoint{ plan.steps.back().targetX, plan.steps.back().targetY }
+                : TilePoint{ -1, -1 };
+            const bool isGood = std::any_of(g.ends.begin(), g.ends.end(), [&](const TilePoint &t)
+                                            { return t.x == end.x && t.y == end.y; });
+            std::printf("scripted:   %s %s ends on %d,%d\n", isGood ? "ok  " : "FAIL", g.label,
+                        end.x, end.y);
+            wrong += isGood ? 0 : 1;
+        }
+        if (planned == 0)
+        {
+            return {"goal_same_side", Outcome::Skip, "the artifact holds none of the named goals"};
+        }
+        if (wrong != 0)
+        {
+            return {"goal_same_side", Outcome::Fail, "a route ends behind a wall, or there is none"};
+        }
+        return {"goal_same_side", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1102,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            goalSameSide(view, assembler),
         };
         int passed  = 0;
         int failed  = 0;
