@@ -1,5 +1,6 @@
 #include "cli/WallShapeTests.h"
 
+#include "cli/HeldDoorTests.h"
 #include "data/DoorEdges.h"
 #include "data/DoorOptions.h"
 #include "format/ClipFlags.h"
@@ -332,7 +333,9 @@ int runWallShapeTests()
     const int optionFail = checkDoorOptions();
     std::printf("walltest: door options — %d failure(s)\n", optionFail);
 
-    const int totalFail = refFail + reflectFail + rotFail + optionFail;
+    const int heldFail = ww::cli::held::runHeldDoorTests();
+
+    const int totalFail = refFail + reflectFail + rotFail + optionFail + heldFail;
     if (totalFail == 0)
     {
         std::printf("walltest: PASS (all invariants hold)\n");

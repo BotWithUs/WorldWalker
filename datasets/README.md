@@ -21,6 +21,7 @@ vanished on a clean and weren't tracked. They now live here, in the source tree.
 | `teleport_chains.json` | build time   | *(optional, currently absent)* — the loader skips it if missing |
 | `dialog_zones.json`    | build time   | `wwbuild build` → baked as the DialogZones section; see below |
 | `f2p_zones.json`       | build time   | `wwbuild build` → baked as the F2pZones section; see "Free-to-play" below |
+| `held_doors.json`      | build time   | `wwbuild build` keeps these doors out of the map; never baked and never read at runtime; see "Held doors" below |
 
 ## Dialog zones
 
@@ -38,6 +39,36 @@ so a link across it would be an intra-area edge the bake drops.
 
 Picking by text is done by the host (the `DialogueAnswer` chain step, kind 5),
 which needs the framework bridge to support it.
+
+## Held doors
+
+The bake makes a crossing of every wall the cache calls a door. Some of those
+are locked, or ask for a level or a quest that the cache does not say, and a
+crossing would send every account through them. `held_doors.json` lists the ones
+nobody has cleared yet: `{object_id, name, x, y, plane, reason, release_when}`,
+all required, one entry per placed door. A double door is two entries.
+
+The bake takes out the crossings that click that loc over that wall, both ways,
+and leaves the wall. The other half, a door next to it and the same id elsewhere
+are untouched. `plane` is the one the door is walked on. The log counts how many
+were held and how many this cache gives no crossing for, which is fine: a cache
+decoder that knows more doors will hold them then.
+
+The bake fails, before it writes a map, when
+
+- an entry names no wall object in the cache (a typo, or the game changed), or
+- a listed door is still a derived crossing in the finished map, or
+- `held_doors.json` is missing (`--allow-missing-datasets` bakes without it).
+
+**To release a door**, find out what it asks for, in game or from the cache:
+
+- **It asks for nothing:** delete its entry. The next bake derives it.
+- **It has a condition:** add rows with that gate to `transport_links.json`, one
+  per direction, since a held door has no derived way back. A row always gets
+  in, listed or not. Keep the entry: if the row is ever dropped, the door goes
+  back to being held rather than open to everybody.
+
+The rules are in `src/data/HeldDoors.h`; `wwcli walltest` tests them.
 
 ## Free-to-play
 

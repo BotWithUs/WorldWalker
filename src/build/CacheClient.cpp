@@ -188,6 +188,31 @@ namespace ww::build
         return true;
     }
 
+    std::vector<ww::data::PlacedObject> CacheClient::placedObjects(int squareX, int squareY) const
+    {
+        nxt_loc_spawn *records = nullptr;
+        size_t count = 0;
+        const nxt_result rc = nxt_get_mapsquare_locs(handle, squareX, squareY, &records, &count);
+        if (rc == NXT_ERR_NOT_FOUND)
+        {
+            return {};
+        }
+        if (rc != NXT_OK)
+        {
+            throw std::runtime_error(std::string("nxt_get_mapsquare_locs failed: ")
+                                     + nxt_last_error());
+        }
+        const NxtBufferGuard guard{records};
+        std::vector<ww::data::PlacedObject> placed;
+        placed.reserve(count);
+        for (size_t i = 0; i < count; ++i)
+        {
+            const nxt_loc_spawn &r = records[i];
+            placed.push_back({r.object_id, r.world_x, r.world_y, r.plane, r.shape, r.rotation});
+        }
+        return placed;
+    }
+
     bool CacheClient::readFile(int indexId, int archiveId, int fileId,
                                std::vector<uint8_t> &outBytes) const
     {

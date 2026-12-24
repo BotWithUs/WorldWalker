@@ -1,0 +1,452 @@
+[
+  {
+    "object_id": 2259,
+    "name": "Metal gate",
+    "x": 2875,
+    "y": 2952,
+    "plane": 0,
+    "reason": "The Shilo Village gate asks for a quest, like its other half 2260",
+    "release_when": "rows with the gate of its other half are added to transport_links.json"
+  },
+  {
+    "object_id": 1600,
+    "name": "Magic guild door",
+    "x": 2584,
+    "y": 3088,
+    "plane": 0,
+    "reason": "The Wizards' Guild door asks for Magic 66, like its other half 1601",
+    "release_when": "rows with the gate of its other half are added to transport_links.json"
+  },
+  {
+    "object_id": 1600,
+    "name": "Magic guild door",
+    "x": 2597,
+    "y": 3087,
+    "plane": 0,
+    "reason": "The east door of the Wizards' Guild probably asks for Magic 66, which nobody has confirmed",
+    "release_when": "its level is confirmed in game and rows with that gate are added"
+  },
+  {
+    "object_id": 1601,
+    "name": "Magic guild door",
+    "x": 2597,
+    "y": 3088,
+    "plane": 0,
+    "reason": "The east door of the Wizards' Guild probably asks for Magic 66, which nobody has confirmed",
+    "release_when": "its level is confirmed in game and rows with that gate are added"
+  },
+  {
+    "object_id": 49014,
+    "name": "Gate",
+    "x": 2613,
+    "y": 3386,
+    "plane": 0,
+    "reason": "The Fishing Guild gate asks for Fishing 68, like its other half 49016",
+    "release_when": "rows with the gate of its other half are added to transport_links.json"
+  },
+  {
+    "object_id": 2786,
+    "name": "City gate",
+    "x": 2550,
+    "y": 3028,
+    "plane": 0,
+    "reason": "A city gate that may be locked or guarded",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2787,
+    "name": "City gate",
+    "x": 2549,
+    "y": 3028,
+    "plane": 0,
+    "reason": "A city gate that may be locked or guarded",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2788,
+    "name": "City gate",
+    "x": 2504,
+    "y": 3062,
+    "plane": 0,
+    "reason": "A city gate that may be locked or guarded",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2789,
+    "name": "City gate",
+    "x": 2504,
+    "y": 3063,
+    "plane": 0,
+    "reason": "A city gate that may be locked or guarded",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 79,
+    "name": "Prison door",
+    "x": 2590,
+    "y": 3141,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 79,
+    "name": "Prison door",
+    "x": 2595,
+    "y": 3141,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 79,
+    "name": "Prison door",
+    "x": 2600,
+    "y": 3141,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 80,
+    "name": "Prison door",
+    "x": 2617,
+    "y": 3167,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 43045,
+    "name": "Prison door",
+    "x": 2617,
+    "y": 3159,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 43045,
+    "name": "Prison door",
+    "x": 2617,
+    "y": 3163,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40184,
+    "name": "Cell door",
+    "x": 3012,
+    "y": 3189,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40184,
+    "name": "Cell door",
+    "x": 3012,
+    "y": 3192,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40184,
+    "name": "Cell door",
+    "x": 3012,
+    "y": 3195,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40186,
+    "name": "Cell door",
+    "x": 3015,
+    "y": 3182,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40186,
+    "name": "Cell door",
+    "x": 3018,
+    "y": 3187,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 40990,
+    "name": "Cell door",
+    "x": 2988,
+    "y": 3343,
+    "plane": 0,
+    "reason": "A prison or cell door, probably locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 30707,
+    "name": "Large door",
+    "x": 3404,
+    "y": 3486,
+    "plane": 0,
+    "reason": "The front door of Paterdomus, may need Priest in Peril",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 30708,
+    "name": "Large door",
+    "x": 3404,
+    "y": 3485,
+    "plane": 0,
+    "reason": "The front door of Paterdomus, may need Priest in Peril",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 20195,
+    "name": "Barbarian door",
+    "x": 2521,
+    "y": 3571,
+    "plane": 0,
+    "reason": "The Barbarian Outpost door, may need Alfred Grimhand's Barcrawl",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 20196,
+    "name": "Barbarian door",
+    "x": 2521,
+    "y": 3570,
+    "plane": 0,
+    "reason": "The Barbarian Outpost door, may need Alfred Grimhand's Barcrawl",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 52,
+    "name": "Gate",
+    "x": 2650,
+    "y": 3470,
+    "plane": 0,
+    "reason": "The gate of McGrubor's Wood, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 53,
+    "name": "Gate",
+    "x": 2649,
+    "y": 3470,
+    "plane": 0,
+    "reason": "The gate of McGrubor's Wood, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 71,
+    "name": "Large door",
+    "x": 2763,
+    "y": 3402,
+    "plane": 0,
+    "reason": "A door of Keep Le Faye that also offers \"Knock-at\", may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 72,
+    "name": "Large door",
+    "x": 2763,
+    "y": 3401,
+    "plane": 0,
+    "reason": "A door of Keep Le Faye that also offers \"Knock-at\", may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 25788,
+    "name": "Large door",
+    "x": 2776,
+    "y": 3400,
+    "plane": 0,
+    "reason": "A door of Keep Le Faye that also offers \"Knock-at\", may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 25790,
+    "name": "Large door",
+    "x": 2776,
+    "y": 3401,
+    "plane": 0,
+    "reason": "A door of Keep Le Faye that also offers \"Knock-at\", may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 15658,
+    "name": "Heavy door",
+    "x": 2852,
+    "y": 3548,
+    "plane": 1,
+    "reason": "The heavy door upstairs in the Warriors' Guild, may have a condition",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 15660,
+    "name": "Heavy door",
+    "x": 2852,
+    "y": 3547,
+    "plane": 1,
+    "reason": "The heavy door upstairs in the Warriors' Guild, may have a condition",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 14929,
+    "name": "Colony gate",
+    "x": 2343,
+    "y": 3662,
+    "plane": 0,
+    "reason": "The gate of the Piscatoris colony, may need Swan Song",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 14931,
+    "name": "Colony gate",
+    "x": 2344,
+    "y": 3662,
+    "plane": 0,
+    "reason": "The gate of the Piscatoris colony, may need Swan Song",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2058,
+    "name": "Gate",
+    "x": 2552,
+    "y": 3325,
+    "plane": 1,
+    "reason": "A gate of the ogre training camp, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2060,
+    "name": "Gate",
+    "x": 2552,
+    "y": 3326,
+    "plane": 1,
+    "reason": "A gate of the ogre training camp, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2039,
+    "name": "Gate",
+    "x": 2517,
+    "y": 3356,
+    "plane": 0,
+    "reason": "A gate of the ogre training camp, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 2041,
+    "name": "Gate",
+    "x": 2518,
+    "y": 3356,
+    "plane": 0,
+    "reason": "A gate of the ogre training camp, may be locked",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 83486,
+    "name": "Large door",
+    "x": 2427,
+    "y": 3088,
+    "plane": 0,
+    "reason": "A castle door of a minigame, which also offers \"Attack\"",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 83488,
+    "name": "Large door",
+    "x": 2426,
+    "y": 3088,
+    "plane": 0,
+    "reason": "A castle door of a minigame, which also offers \"Attack\"",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 83558,
+    "name": "Large door",
+    "x": 2372,
+    "y": 3119,
+    "plane": 0,
+    "reason": "A castle door of a minigame, which also offers \"Attack\"",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 83560,
+    "name": "Large door",
+    "x": 2373,
+    "y": 3119,
+    "plane": 0,
+    "reason": "A castle door of a minigame, which also offers \"Attack\"",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 87325,
+    "name": "Magical barrier",
+    "x": 3493,
+    "y": 3608,
+    "plane": 0,
+    "reason": "A magical barrier, its condition is not known",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 5174,
+    "name": "Door",
+    "x": 3548,
+    "y": 3565,
+    "plane": 0,
+    "reason": "A door of Fenkenstrain's castle, may need the quest",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 4807,
+    "name": "Bamboo Door",
+    "x": 2769,
+    "y": 2748,
+    "plane": 0,
+    "reason": "A guarded door on Ape Atoll",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 4807,
+    "name": "Bamboo Door",
+    "x": 2744,
+    "y": 2767,
+    "plane": 0,
+    "reason": "A guarded door on Ape Atoll",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 4710,
+    "name": "Doorway",
+    "x": 2764,
+    "y": 2764,
+    "plane": 0,
+    "reason": "A guarded door on Ape Atoll",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 22435,
+    "name": "Large door",
+    "x": 3786,
+    "y": 2822,
+    "plane": 0,
+    "reason": "A door on the island east of Mos Le'Harmless, its condition is not known",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 22437,
+    "name": "Large door",
+    "x": 3787,
+    "y": 2822,
+    "plane": 0,
+    "reason": "A door on the island east of Mos Le'Harmless, its condition is not known",
+    "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  }
+]

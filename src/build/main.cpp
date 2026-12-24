@@ -4,12 +4,14 @@
 #include "build/CacheClient.h"
 #include "build/CollisionBuilder.h"
 #include "build/CollisionLookup.h"
+#include "build/HeldDoorPlacements.h"
 #include "build/MembersReport.h"
 #include "build/Provenance.h"
 #include "build/TerrainFloor.h"
 #include "data/CrossingDeriver.h"
 #include "data/DatasetLoader.h"
 #include "data/FreshnessDeriver.h"
+#include "data/HeldDoors.h"
 #include "data/OpCheck.h"
 #include "data/TeleportZones.h"
 #include "data/TransitionBuilder.h"
@@ -17,6 +19,7 @@
 #include "format/ArtifactReader.h"
 #include "runtime/RuntimeTeleports.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstddef>
@@ -30,6 +33,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 // wwbuild — WorldWalker's offline artifact builder. Decodes the RS cache and
 // datasets into the baked artifact the runtime planner loads. `collision` bakes
@@ -337,6 +341,7 @@ namespace
         ww::data::TransitionReport finalize;
         ww::data::FreshnessReport freshness;
         ww::data::CrossingReport doors;
+        ww::data::HeldDoorReport heldDoors;
         // Filled only when the bake has the op definitions (--op-defs).
         std::optional<ww::data::ClimbOpReport> climbOps;
     };
@@ -350,6 +355,7 @@ namespace
                                               const ww::build::CollisionLookup &lookup,
                                               const std::vector<ww::build::Crossing> &crossings,
                                               const ww::data::LoadedDatasets &datasets,
+                                              const std::vector<ww::data::PlacedHeldDoor> &heldDoors,
                                               const ww::data::OpTable *opTable)
     {
         TransitionBuildResult out;
@@ -367,9 +373,10 @@ namespace
             ww::data::useDirectionalClimbOps(derived, *opTable, &climbOps);
             out.climbOps = climbOps;
         }
-        const ww::data::TransitionModel doors =
+        ww::data::TransitionModel doors =
             ww::data::deriveDoorTransitions(crossings, lookup, datasetOrigins, opTable,
                                             &out.doors);
+        out.heldDoors = ww::data::removeHeldDoors(heldDoors, datasets.model, doors);
 
         ww::data::TransitionModel combined = datasets.model;
         combined.transitions.insert(combined.transitions.end(),
@@ -405,6 +412,7 @@ namespace
         }
 
         out.transitions = ww::data::finalizeTransitions(combined, lookup, &out.finalize);
+        ww::data::requireHeldDoorsOut(heldDoors, datasets.model, out.transitions);
         return out;
     }
 
@@ -453,6 +461,10 @@ namespace
                     tr.doors.droppedDatasetConflict,
                     tr.doors.blockedOrigin, tr.doors.noOption, tr.doors.noEdge,
                     tr.doors.foreignEdgeSkipped);
+        std::printf("  held doors: %zu listed, %zu held (%zu directed hops taken out), %zu not derived "
+                    "from this cache; %zu have a curated row\n",
+                    tr.heldDoors.listed, tr.heldDoors.held, tr.heldDoors.hopsRemoved,
+                    tr.heldDoors.notDerived, tr.heldDoors.withRow);
         if (tr.climbOps.has_value())
         {
             ww::data::printDoorOptions(tr.doors);
@@ -636,6 +648,16 @@ namespace
                              datasetDir.c_str());
                 return 1;
             }
+            // Without the list every held door would be baked open.
+            const bool hasHeldDoors = std::ranges::any_of(datasets.files,
+                [](const ww::data::DatasetFileInfo &f) { return f.name == "held_doors.json"; });
+            if (!hasHeldDoors && !flags.allowMissingDatasets)
+            {
+                std::fprintf(stderr, "wwbuild build: no held_doors.json under %s (pass "
+                                     "--allow-missing-datasets to bake every door)\n",
+                             datasetDir.c_str());
+                return 1;
+            }
             // Loaded once: the op check reads it now, the vertical deriver
             // after the cache decode. readDefinitions would fail on a missing
             // locations.json with a plain "cannot open"; name the file and the
@@ -661,6 +683,9 @@ namespace
                 return 1;
             }
             ww::build::CacheClient cache(cacheDir, flags.isLive);
+            // Before the long decode: a held door the cache does not have fails here.
+            const std::vector<ww::data::PlacedHeldDoor> heldDoors = ww::data::placeHeldDoors(
+                datasets.heldDoors, ww::build::placedObjectsNear(cache, datasets.heldDoors));
             // One pass over the map index yields both the clip grid and the
             // interactable crossings (doors / ladders-stairs / climb-overs /
             // agility) the transition derivers need to name the loc to interact
@@ -678,7 +703,8 @@ namespace
             ww::build::CollisionLookup lookup(collision);
 
             const TransitionBuildResult tr =
-                assembleTransitions(collision, lookup, decoded.crossings, datasets, opTablePtr);
+                assembleTransitions(collision, lookup, decoded.crossings, datasets, heldDoors,
+                                    opTablePtr);
 
             ww::build::AreaGraphReport ag;
             const ww::build::AreaGraphModel abstraction =
