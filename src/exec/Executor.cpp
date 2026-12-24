@@ -216,6 +216,20 @@ namespace ww::exec
         // bounded, so a transition that never lands cannot loop forever.
         constexpr int32_t kMaxReroutes = 3;
 
+        // Global teleports the game may refuse, the player not moved, before
+        // the rest of the run is planned on foot. What refuses one can refuse
+        // them all (Teleport Block, for five minutes), and nothing the walker
+        // reads says so; each further try stands still for a whole chain and
+        // spends a reroute. One refusal is not enough: a single lodestone or
+        // item can fail on its own.
+        constexpr int32_t kMaxRefusedTeleports = 2;
+
+        // The movement categories of global teleports.
+        constexpr uint32_t kTeleportMoves =
+            (1U << static_cast<uint32_t>(format::MoveCategory::Teleports))
+            | (1U << static_cast<uint32_t>(format::MoveCategory::Lodestones))
+            | (1U << static_cast<uint32_t>(format::MoveCategory::OtherChains));
+
         // A route around a local transition that landed off course is refused
         // as a detour when it costs more than kDetourCostFactor times the route
         // through that transition and at least kDetourMinExcess more (plan cost
@@ -909,6 +923,7 @@ namespace ww::exec
             // around it; one who moved anyway (a late teleport) fails the run.
             callbacks->readPosition(callbacks->user, &outPosition);
             outReport.isChainRefused = isSameTile(outPosition, start);
+            outReport.isTeleportRefused = outReport.isChainRefused;
         }
         if (chainResult != WwStatus::Arrived)
         {
@@ -939,6 +954,8 @@ namespace ww::exec
             }
         }
         outReport.isOffCourse = didAct && hasMissedLanding(tx, start, outPosition, view);
+        outReport.isTeleportRefused =
+            isGlobal && outReport.isOffCourse && isSameTile(outPosition, start);
         return WwStatus::Arrived;
     }
 
@@ -1437,7 +1454,8 @@ namespace ww::exec
         {
             snapshot.excludeTransition(transitionIndex);
         }
-        snapshot.disableMoves(disabledMoves, artifact->moveCategories(), artifact->membersOnly());
+        const uint32_t moves = isOnFoot ? disabledMoves | kTeleportMoves : disabledMoves;
+        snapshot.disableMoves(moves, artifact->moveCategories(), artifact->membersOnly());
         snapshot.setAvoidBoxes(callerAvoidBoxes);
 
         // Re-derive the scene's dynamic-region grid on every (re-)plan, for the
@@ -1461,7 +1479,14 @@ namespace ww::exec
     {
         emit(WwEventKind::ReplanStarted, stepIndex);
         io.rangeClick.reset();
-        if (!planFrom(io.position, goal, io.excludedTransitions, context, plan))
+        bool isPlanned = planFrom(io.position, goal, io.excludedTransitions, context, plan);
+        if (!isPlanned && isOnFoot)
+        {
+            // No way on foot: the teleports not refused yet are all there is.
+            isOnFoot = false;
+            isPlanned = planFrom(io.position, goal, io.excludedTransitions, context, plan);
+        }
+        if (!isPlanned)
         {
             return ReplanOutcome::Failed;
         }
@@ -2361,6 +2386,8 @@ namespace ww::exec
         const uint32_t seed = fixedSeed.has_value() ? *fixedSeed : std::random_device{}();
         rng.seed(seed);
         clickRng.seed(seed ^ kClickSeedSalt);
+        refusedTeleports = 0;
+        isOnFoot = false;
         legCeilingTiles = kLegMaxTiles;
         legRecoverCapTiles = kLegMaxTiles;
         callbacks->readPosition(callbacks->user, &st.position);
@@ -2458,6 +2485,10 @@ namespace ww::exec
             const RangeClick *clicked = rangeClick.has_value() ? &*rangeClick : nullptr;
             const WwStatus stepResult = executeStep(i, hopTiles, goal, clicked, stopAt, isPartWay,
                                                     context.view, st.position, report);
+            if (report.isTeleportRefused && ++refusedTeleports >= kMaxRefusedTeleports)
+            {
+                isOnFoot = true;
+            }
             // Only the step right after a skip may blame it, so every step
             // takes it off the run state.
             const std::optional<SkippedCrossing> skipped =
