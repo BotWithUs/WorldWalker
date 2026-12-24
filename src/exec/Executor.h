@@ -100,7 +100,9 @@ namespace ww::exec
     // optionIndex); for global-origin emit TeleportInitiated and skip the
     // interact. A loc the host cannot find is skipped for a same-floor
     // crossing (an open door) and fails the transition otherwise. Then
-    // iterate the embedded chain — for each Click, poll
+    // iterate the embedded chain (whose first menu, when the loc's click opens
+    // one, is given a second click if it stays shut: awaitFirstMenu) — for
+    // each Click, poll
     // isInterfaceOpen(targetInterface) with sleepTicks between polls until it
     // opens (or the budget elapses → Failed) then runChainStep(interface,
     // component, option); for each Wait, sleepTicks(ticks). After a short
@@ -892,6 +894,16 @@ namespace ww::exec
         // the baked grid gives no area (the obstacle's own solid footprint).
         static bool isMidCrossing(const format::TransitionRecord &tx, const WwTile &start,
                                   const WwTile &at, runtime::WorldView &view);
+
+        // A loc whose chain starts by waiting for a menu (a spirit tree, a
+        // canoe, a fairy ring): wait for that menu, and when it never opens
+        // with the player still near `at`, where the click left them, take
+        // the click for lost and make it once more. Nothing of the chain has
+        // run by then, so nothing was picked and no fare was paid; the map
+        // does not mark the rows that charge one, and the ones known to are
+        // NPC rows, which never come here. Arrived when the menu is open, or
+        // when the chain opens some other way; Failed when it stayed shut.
+        WwStatus awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at) const;
 
         // A same-floor crossing that left the player short of it (on `start`
         // or its origin): click it once more, running its chain again after
