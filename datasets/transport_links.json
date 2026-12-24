@@ -17400,7 +17400,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17413,7 +17442,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17426,7 +17484,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17439,7 +17526,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17452,7 +17568,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17465,7 +17610,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17478,7 +17652,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17491,7 +17698,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17504,7 +17713,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17517,7 +17755,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17530,7 +17797,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17543,7 +17839,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17556,7 +17881,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17569,7 +17923,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17582,7 +17969,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17595,7 +17984,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17608,7 +18026,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17621,7 +18068,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17634,7 +18110,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17647,7 +18152,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17660,7 +18194,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17673,7 +18240,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17686,7 +18255,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17699,7 +18297,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17712,7 +18339,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17725,7 +18381,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17738,7 +18423,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17751,7 +18465,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17764,7 +18511,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17777,7 +18526,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17790,7 +18568,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17803,7 +18610,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17816,7 +18652,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17829,7 +18694,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17842,7 +18736,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17855,7 +18782,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17868,7 +18797,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17881,7 +18839,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17894,7 +18881,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17907,7 +18923,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17920,7 +18965,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17933,7 +19007,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17946,7 +19053,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -17959,7 +19068,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17972,7 +19110,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17985,7 +19152,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -17998,7 +19194,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18011,7 +19236,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18024,7 +19278,40 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11181,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          10,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      },
+      "varp_at_least": {
+        "id": 4036,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18037,7 +19324,9 @@
     "option_index": 0,
     "dest_x": 3053,
     "dest_y": 3246,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the Port Sarim button on Gully's map (1776) is not known: V1 clicked 1776:65, which gameval names NEUTRAL_BUTTON_ACTIVE_LAYER"
   },
   {
     "name": "Gully",
@@ -18050,7 +19339,36 @@
     "option_index": 0,
     "dest_x": 1810,
     "dest_y": 11652,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18063,7 +19381,36 @@
     "option_index": 0,
     "dest_x": 2011,
     "dest_y": 11782,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          16,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18076,7 +19423,36 @@
     "option_index": 0,
     "dest_x": 1761,
     "dest_y": 12010,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          0,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18089,7 +19465,36 @@
     "option_index": 0,
     "dest_x": 2448,
     "dest_y": 11592,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18102,7 +19507,36 @@
     "option_index": 0,
     "dest_x": 2062,
     "dest_y": 11271,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          3,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Gully",
@@ -18115,7 +19549,36 @@
     "option_index": 0,
     "dest_x": 2242,
     "dest_y": 11424,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 22942
+    },
+    "chain": [
+      {
+        "wait_interface": 1776
+      },
+      {
+        "click": [
+          1776,
+          4,
+          1,
+          -1
+        ]
+      },
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33059,
+        "value": 3
+      },
+      "varbit": {
+        "id": 34241,
+        "value": 0
+      }
+    }
   },
   {
     "name": "Squire ship - Void Knights' Outpost",
@@ -25898,17 +27361,31 @@
     "disabled_reason": "no loc near the origin has an option; the crossing starts at an NPC whose id and option are not in the row"
   },
   {
-    "name": "NPCs",
+    "name": "Mistag - Follow to the Lumbridge Castle cellar",
     "object_id": 0,
     "x": 3313,
     "y": 9613,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
-    "option_index": 0,
+    "option_index": 2,
     "dest_x": 3232,
     "dest_y": 9610,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 2084
+    },
+    "chain": [
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 13963,
+        "value": 11
+      }
+    }
   },
   {
     "name": "NPCs",
@@ -25921,7 +27398,9 @@
     "option_index": 0,
     "dest_x": 3245,
     "dest_y": 9648,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the guide asks where to go in an option list, and a dialog zone gives one answer per box, so only one destination per guide can be answered; this one is not it"
   },
   {
     "name": "NPCs",
@@ -25934,7 +27413,9 @@
     "option_index": 0,
     "dest_x": 3245,
     "dest_y": 9649,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the guide asks where to go in an option list, and a dialog zone gives one answer per box, so only one destination per guide can be answered; this one is not it"
   },
   {
     "name": "NPCs",
@@ -26086,17 +27567,31 @@
     "dest_plane": 0
   },
   {
-    "name": "NPCs",
+    "name": "Kazgar - Follow to the Dorgeshuun Mines",
     "object_id": 0,
     "x": 3232,
     "y": 9610,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
-    "option_index": 0,
+    "option_index": 2,
     "dest_x": 3313,
     "dest_y": 9613,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 2086
+    },
+    "chain": [
+      {
+        "wait": 6
+      }
+    ],
+    "requirements": {
+      "varbit_at_least": {
+        "id": 13963,
+        "value": 11
+      }
+    }
   },
   {
     "name": "NPCs",
@@ -26109,7 +27604,9 @@
     "option_index": 0,
     "dest_x": 3313,
     "dest_y": 9614,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the guide asks where to go in an option list, and a dialog zone gives one answer per box, so only one destination per guide can be answered; this one is not it"
   },
   {
     "name": "NPCs",
@@ -26122,7 +27619,9 @@
     "option_index": 0,
     "dest_x": 3232,
     "dest_y": 9610,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "the guide asks where to go in an option list, and a dialog zone gives one answer per box, so only one destination per guide can be answered; this one is not it"
   },
   {
     "name": "NPCs",
@@ -26283,8 +27782,8 @@
     "dest_plane": 3
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Activate",
+    "object_id": 105109,
     "x": 2251,
     "y": 11431,
     "plane": 0,
@@ -26293,11 +27792,17 @@
     "option_index": 0,
     "dest_x": 2216,
     "dest_y": 11482,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33874,
+        "value": 1
+      }
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Activate",
+    "object_id": 105111,
     "x": 2191,
     "y": 11475,
     "plane": 0,
@@ -26306,11 +27811,17 @@
     "option_index": 0,
     "dest_x": 2105,
     "dest_y": 11444,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33874,
+        "value": 2
+      }
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Activate",
+    "object_id": 105113,
     "x": 2092,
     "y": 11453,
     "plane": 0,
@@ -26319,7 +27830,13 @@
     "option_index": 0,
     "dest_x": 1822,
     "dest_y": 11615,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33874,
+        "value": 3
+      }
+    }
   },
   {
     "name": "Interactive scenery",
@@ -28112,8 +29629,8 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Open",
+    "object_id": 78505,
     "x": 3317,
     "y": 9602,
     "plane": 0,
@@ -28122,11 +29639,23 @@
     "option_index": 0,
     "dest_x": 2747,
     "dest_y": 5374,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": [
+        {
+          "id": 13963,
+          "value": 11
+        },
+        {
+          "id": 11533,
+          "value": 13
+        }
+      ]
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Squeeze-through",
+    "object_id": 6898,
     "x": 3219,
     "y": 9618,
     "plane": 0,
@@ -28135,11 +29664,17 @@
     "option_index": 0,
     "dest_x": 3222,
     "dest_y": 9618,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 13963,
+        "value": 11
+      }
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Squeeze-through",
+    "object_id": 78443,
     "x": 3224,
     "y": 9603,
     "plane": 0,
@@ -29188,8 +30723,8 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Activate",
+    "object_id": 105110,
     "x": 2216,
     "y": 11482,
     "plane": 0,
@@ -29198,11 +30733,17 @@
     "option_index": 0,
     "dest_x": 2251,
     "dest_y": 11431,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33874,
+        "value": 1
+      }
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Activate",
+    "object_id": 105112,
     "x": 2105,
     "y": 11444,
     "plane": 0,
@@ -29211,7 +30752,13 @@
     "option_index": 0,
     "dest_x": 2191,
     "dest_y": 11475,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 33874,
+        "value": 2
+      }
+    }
   },
   {
     "name": "Interactive scenery",
@@ -29224,7 +30771,9 @@
     "option_index": 0,
     "dest_x": 2092,
     "dest_y": 11453,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "disabled": true,
+    "disabled_reason": "one-way: 105113 (colony to Waiko) has no partner portal at Waiko"
   },
   {
     "name": "Interactive scenery",
@@ -30761,8 +32310,8 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Squeeze-through",
+    "object_id": 78450,
     "x": 3222,
     "y": 9618,
     "plane": 0,
@@ -30771,11 +32320,17 @@
     "option_index": 0,
     "dest_x": 3219,
     "dest_y": 9618,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": {
+        "id": 13963,
+        "value": 11
+      }
+    }
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Squeeze-through",
+    "object_id": 78631,
     "x": 3224,
     "y": 9599,
     "plane": 0,
@@ -43495,8 +45050,8 @@
     "dest_plane": 0
   },
   {
-    "name": "Dungeon entrances",
-    "object_id": 0,
+    "name": "Climb-up",
+    "object_id": 29355,
     "x": 3208,
     "y": 9616,
     "plane": 0,
@@ -47475,6 +49030,31 @@
         "id": 2793,
         "value": 15
       }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 22945,
+    "x": 2748,
+    "y": 5374,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3318,
+    "dest_y": 9602,
+    "dest_plane": 0,
+    "requirements": {
+      "varbit_at_least": [
+        {
+          "id": 13963,
+          "value": 11
+        },
+        {
+          "id": 11533,
+          "value": 13
+        }
+      ]
     }
   },
   {
