@@ -6778,6 +6778,19 @@ namespace ww::cli
           }
         })";
 
+        // A run from `start` in which a monster interrupts every cast; a loc
+        // click lands on its row's destination.
+        ExecHarness makeInterruptedHarness(const format::ArtifactReader &reader,
+                                           const exec::WwTile &start)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, start.x,
+                                              start.y, start.plane);
+            harness.inertInterfaces = { kAbilityBook, kMinimap, kLodestoneMap };
+            harness.castFightReads  = 1;
+            harness.landingRecords  = reader.transitions();
+            return harness;
+        }
+
         // Test 4e: in combat at the first plan, and every cast interrupted by
         // the next monster. Each fight's end may plan a teleport, and each
         // interrupted cast spends a reroute; with the reroutes gone a further
@@ -6808,12 +6821,8 @@ namespace ww::cli
                 return 0;
             }
             runtime::ContextPool pool(reader, 1);
-            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kCourt.x,
-                                              kCourt.y, kCourt.plane);
-            harness.inertInterfaces   = { kMinimap, kLodestoneMap };
+            ExecHarness harness = makeInterruptedHarness(reader, kCourt);
             harness.inCombatReadsLeft = 1;
-            harness.castFightReads    = 1;
-            harness.landingRecords    = reader.transitions();
             exec::Callbacks cb = kCallbackPrototype;
             cb.user = &harness;
             exec::Executor executor(reader, pool, cb, 1u);
@@ -6826,6 +6835,75 @@ namespace ww::cli
             printCallPattern("interrupted-casts ", harness);
             std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
             failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // Three lodestones in the cow field north-east of Lumbridge, the first
+        // by the ability-book cast too: its two rows and one more make three
+        // casts to two places.
+        const char *const kCowFieldFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Field", "x": 3255, "y": 3275, "plane": 0, "component": 17,
+                "routes": [
+                  { "name": "ability book",
+                    "requirements": { "varbit": { "id": 50990, "value": 0 } },
+                    "chain": [ { "click": [1461, 1, 1, 234] }, { "wait": 18 } ] }
+                ] },
+              { "name": "Field north", "x": 3255, "y": 3277, "plane": 0, "component": 18 },
+              { "name": "Field south", "x": 3255, "y": 3273, "plane": 0, "component": 19 }
+            ]
+          }
+        })";
+
+        // Test 4f: three casts interrupted on the way from Varrock to the cow
+        // field, then the leaf of its gate the walk clicks first never opens.
+        // The lost casts must not have spent the reroute the gate needs: the
+        // run goes through the other leaf and arrives.
+        std::size_t testInterruptedCastsDeadGate(const char *artifactPath)
+        {
+            constexpr std::size_t  kFieldTeleportCount = 4;
+            constexpr int          kWantTeleports = 3;
+            constexpr exec::WwTile kVarrockSquare{ 3213, 3428, 0 };
+            constexpr exec::WwGoal kFieldGoal{ 3255, 3275, 0, 3 };
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   interrupted-casts gate test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kCowFieldFixture) != kFieldTeleportCount)
+            {
+                std::printf("  exec:   interrupted-casts gate fixture did not append its rows\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFieldGoal.x, kFieldGoal.y, kFieldGoal.plane) < 0
+                || view.areaAt(kVarrockSquare.x, kVarrockSquare.y, kVarrockSquare.plane) < 0)
+            {
+                std::printf("  exec:   interrupted-casts gate test skipped (no Varrock or field)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            ExecHarness harness = makeInterruptedHarness(reader, kVarrockSquare);
+            harness.brokenLandingsLeft = std::numeric_limits<int>::max();
+            harness.areaWalls          = &view;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kFieldGoal);
+
+            std::printf("  exec:   interrupted-casts gate status=%d (expect 0=Arrived) teleports=%d"
+                        " (expect %d) dead-leaf=%d (expect >= 1) replans=%d\n",
+                        static_cast<int>(status), harness.teleportEvents, kWantTeleports,
+                        harness.brokenInteracts, harness.replanStartedEvents);
+            printCallPattern("interrupted-casts gate ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
+            failures += harness.brokenInteracts >= 1 ? 0u : 1u;
             failures += harness.unexpectedActions == 0 ? 0u : 1u;
             return failures;
         }
@@ -7171,6 +7249,8 @@ namespace ww::cli
         failures += report.record("exec/fights-endless", testFightReplans(ctx, kFightsEndless));
         failures += report.record("exec/fights-then-held", testFightReplans(ctx, kFightsThenHeld));
         failures += report.record("exec/interrupted-casts", testInterruptedCasts(artifactPath));
+        failures += report.record("exec/interrupted-casts-dead-gate",
+                                  testInterruptedCastsDeadGate(artifactPath));
         failures += report.record("exec/dropped-click", testDroppedWalkClick(ctx));
         failures += report.record("exec/off-course-1", testOffCourseLanding(ctx, 1, true));
         failures += report.record("exec/off-course-99", testOffCourseLanding(ctx, 99, false));
