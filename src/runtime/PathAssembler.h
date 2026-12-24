@@ -296,7 +296,7 @@ namespace ww::runtime
         // is fenced off its tiles. A start or goal inside lifts the rule, and
         // the route then enters only where its costs take it.
         //
-        // Decided once per assemble from the query's own endpoints, never from
+        // Decided from the query's own endpoints, never from
         // a sub-route's: a teleport landing is a sub-route start, and deciding
         // there would let a landing inside the Wilderness unlock it.
         //

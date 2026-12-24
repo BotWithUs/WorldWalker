@@ -73,6 +73,9 @@
 //   gate_rules       - a gate inside a walk obeys exclusions, disabled moves,
 //                      avoid areas, the Wilderness rule, the free-to-play
 //                      limit and requirements. Never skips.
+//   gates_per_end_tile - the gates a plan may use are picked again for every
+//                      tile it tries to end on: none in the Wilderness when that
+//                      is avoided. Never skips.
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1463,6 +1466,134 @@ namespace
         return requirementFailure != nullptr ? fail(requirementFailure)
                                              : CaseResult{"gate_rules", Outcome::Pass, nullptr};
     }
+
+    // The gates `search` was last told to admit that start or land in the
+    // Wilderness.
+    std::size_t admittedWildGates(const ww::format::ArtifactReader &reader,
+                                  const ww::runtime::TileSearch &search)
+    {
+        const std::vector<std::uint32_t> admitted = search.admittedGates();
+        return static_cast<std::size_t>(
+            std::count_if(admitted.begin(), admitted.end(), [&](std::uint32_t i)
+            {
+                return ww::runtime::touchesWilderness(reader, reader.transitions()[i]);
+            }));
+    }
+
+    // Refuses every way into `area`: the crossings from other areas and the
+    // teleports landing in it. The gates inside it stay open.
+    void closeArea(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                   std::int32_t area, ww::runtime::CapabilitySnapshot &ioCaps)
+    {
+        for (const ww::format::AreaEdgeRecord &edge : reader.areaEdges())
+        {
+            if (edge.toArea == area && edge.fromArea != area)
+            {
+                ioCaps.excludeTransition(edge.transitionIndex);
+            }
+        }
+        for (const std::uint32_t i : reader.globalOriginTransitions())
+        {
+            const ww::format::TransitionRecord &tx = reader.transitions()[i];
+            if (view.areaAt(tx.destX, tx.destY, tx.destPlane) == area)
+            {
+                ioCaps.excludeTransition(i);
+            }
+        }
+    }
+
+    // The same for a start only a teleport leaves: a plan inside the Wilderness
+    // admits its gates, and one from off the map to south of it admits none. A
+    // baked map holds no teleport, so its copy here gets one, to that goal.
+    const char *checkGatesOffMap(const char *wwaPath)
+    {
+        constexpr TilePoint kOffMap{8000, 8000};
+        constexpr TilePoint kLanding{2977, 3515};
+        ww::format::ArtifactReader reader(wwaPath);
+        ww::format::TransitionRecord teleport{};
+        teleport.kind = static_cast<std::uint8_t>(ww::data::TransitionKind::Spell);
+        teleport.flags = ww::format::kTransitionFlagGlobalOrigin;
+        teleport.destX = kLanding.x;
+        teleport.destY = kLanding.y;
+        teleport.cost = 1.0f;
+        teleport.requirementStart = static_cast<std::uint32_t>(reader.requirements().size());
+        teleport.chainStart = static_cast<std::uint32_t>(reader.chainSteps().size());
+        reader.appendTransitions({&teleport, 1u}, {}, {});
+        ww::runtime::WorldView view(reader);
+        ww::runtime::AreaSearch areaSearch(reader);
+        ww::runtime::TileSearch search(view);
+        ww::runtime::PathAssembler assembler(reader, view, areaSearch, search);
+        ww::runtime::Plan plan;
+        if (!assembler.assemble(2976, 3530, 0, 2976, 3535, 0, plan)
+            || admittedWildGates(reader, search) == 0)
+        {
+            return "no walk in the Wilderness, or no gate there admitted for it";
+        }
+        if (view.isBakedTile(kOffMap.x, kOffMap.y, 0)
+            || !assembler.assemble(kOffMap.x, kOffMap.y, 0, kLanding.x, kLanding.y + 1, 0, plan))
+        {
+            return "no teleport from off the map";
+        }
+        return admittedWildGates(reader, search) == 0
+            ? nullptr : "a start off the map: an earlier plan's Wilderness gates still admitted";
+    }
+
+    // Category 14 - the gates a plan may walk through are picked again for each
+    // tile it tries to end on, after the Wilderness rule for that tile. The set
+    // itself is checked: the walks are fenced off the Wilderness anyway, so a
+    // route would not show a gate wrongly let in.
+    CaseResult gatesPerEndTile(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                               ww::runtime::TileSearch &search,
+                               ww::runtime::PathAssembler &assembler, const char *wwaPath)
+    {
+        const auto fail = [](const char *why)
+        {
+            return CaseResult{"gates_per_end_tile", Outcome::Fail, why};
+        };
+        constexpr TilePoint kSouth{2977, 3515};   // south of the Wilderness ditch
+        constexpr TilePoint kDitch{2976, 3522};   // the ditch: blocked, a tile to end on either side
+        const auto planEndY = [&](const TilePoint &from, const TilePoint &to,
+                                  const ww::runtime::CapabilitySnapshot &caps)
+        {
+            ww::runtime::Plan plan;
+            const bool isRouted = assembler.assemble(from.x, from.y, 0, to.x, to.y, 0, &caps, plan);
+            return isRouted && !plan.steps.empty() ? plan.steps.back().targetY : -1;
+        };
+        const ww::runtime::CapabilitySnapshot plain;
+        if (planEndY(kSouth, {2965, 3400}, plain) < 0 || search.admittedGates().empty())
+        {
+            return fail("no route to Falador, or no gate admitted for it");
+        }
+        if (admittedWildGates(reader, search) != 0)
+        {
+            return fail("Wilderness avoided: a gate there admitted");
+        }
+        // With nothing refused the plan ends north of the ditch, so that is the
+        // tile tried first.
+        if (planEndY(kSouth, kDitch, plain) <= kDitch.y || admittedWildGates(reader, search) == 0)
+        {
+            return fail("the ditch: no plan into the Wilderness, or no gate there admitted");
+        }
+        ww::runtime::CapabilitySnapshot closed;
+        closeArea(reader, view, view.areaAt(kDitch.x, kDitch.y + 1, 0), closed);
+        search.admitGates(&closed, {});
+        if (admittedWildGates(reader, search) == 0)
+        {
+            return fail("the ditch: closing its north side leaves no Wilderness gate to admit");
+        }
+        const std::int32_t secondEndY = planEndY(kSouth, kDitch, closed);
+        if (secondEndY < 0 || secondEndY >= kDitch.y)
+        {
+            return fail("the ditch, its north side closed: the plan does not end south of it");
+        }
+        if (admittedWildGates(reader, search) != 0)
+        {
+            return fail("second end tile: the first one's Wilderness gates still admitted");
+        }
+        const char *offMapFailure = checkGatesOffMap(wwaPath);
+        return offMapFailure != nullptr ? fail(offMapFailure)
+                                        : CaseResult{"gates_per_end_tile", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1491,6 +1622,7 @@ int runScriptedPaths(const char *wwaPath)
             varrockWestBank(reader, assembler),
             gateShortCuts(reader, assembler),
             gateRules(reader, view, assembler, wwaPath),
+            gatesPerEndTile(reader, view, tileSearch, assembler, wwaPath),
         };
         int passed  = 0;
         int failed  = 0;
