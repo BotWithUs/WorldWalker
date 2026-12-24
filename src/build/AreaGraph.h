@@ -55,25 +55,6 @@ namespace ww::build
         std::vector<AreaGrid> grids;  // sorted by (squareY, squareX, plane)
     };
 
-    // A transition whose two ends share an area is still an edge when its
-    // destination lies more than this many tiles (Chebyshev) from its origin:
-    // a ride across the area can beat walking it. Every magic carpet station
-    // sits in the desert's one area, so dropping them all left the carpets
-    // unplannable.
-    inline constexpr int32_t kMinIntraAreaHopTiles = 32;
-
-    // A shorter same-area hop is an edge only when no walk of at most this
-    // cost joins its two sides. The fill puts both sides of a gate in one area
-    // whenever some way round exists, however long: Varrock's east gate is one
-    // tile across and over 200 round, and dropping it sent every walk that way.
-    //
-    // With no requirement it must also be a plain door or gate: one tile
-    // across, and its option no obstacle's (Jump, Squeeze, Climb, ...). The
-    // game asks for an Agility level at nearly every obstacle, so one the data
-    // leaves ungated is a missing gate, and an edge would send players to a
-    // shortcut they cannot use. Give the row its requirement and it counts.
-    inline constexpr float kMaxWalkRoundTiles = 10.0f;
-
     // Build-log accounting for buildAreaGraph.
     struct AreaGraphReport
     {

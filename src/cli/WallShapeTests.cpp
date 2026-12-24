@@ -1,5 +1,6 @@
 #include "cli/WallShapeTests.h"
 
+#include "build/HopWorth.h"
 #include "data/DoorEdges.h"
 #include "data/DoorOptions.h"
 #include "format/ClipFlags.h"
@@ -355,6 +356,133 @@ namespace
     }
 }
 
+// The rule that decides which crossings between two tiles of one area the bake
+// keeps (build/HopWorth.h). The map is one north-south wall between x = 0 and
+// x = 1 on open ground, so every case has both its sides in one area.
+namespace
+{
+    using ww::build::HopWorth;
+
+    struct HopCase
+    {
+        const char *name;
+        // A wall this far either side of y = 0 is walked round for 12.41 at
+        // length 5 and 8.41 at length 3.
+        int halfLength;
+        std::array<int, 4> hop;   // from x, y to x, y
+        const char *option;       // of the clicked slot
+        bool hasRequirement;
+        HopWorth expected;
+        bool isOnMorph{};         // the option is on a loc the clicked one becomes
+        bool isOriginBlocked{};
+        float cost{3.0f};
+        const char *otherOption{};  // of another slot
+    };
+
+    std::vector<HopCase> hopCases()
+    {
+        constexpr auto kEdge = HopWorth::Edge;
+        constexpr auto kWalk = HopWorth::WalkSuffices;
+        constexpr auto kUngated = HopWorth::UngatedObstacle;
+        constexpr std::array<int, 4> kEast{0, 0, 1, 0};
+        constexpr std::array<int, 4> kWest{1, 0, 0, 0};
+        return {
+            {"gate, going east",              5, kEast, "Open", false, kEdge},
+            {"gate, going west",              5, kWest, "Open", false, kEdge},
+            {"short way round, going east",   3, kEast, "Open", false, kWalk},
+            {"short way round, going west",   3, kWest, "Open", false, kWalk},
+            {"short way round, gated",        3, kEast, "Open", true, kWalk},
+            {"hop dearer than the way round", 5, kEast, "Open", false, kWalk, false, false, 13.0f},
+            {"blocked origin, going east",    5, kEast, "Open", false, kWalk, false, true},
+            {"blocked origin, going west",    5, kWest, "Open", true, kWalk, false, true},
+            {"two tiles across",              5, {0, 0, 2, 0}, "Open", false, kUngated},
+            {"two tiles along",               5, {0, 0, 1, 2}, "Open", false, kUngated},
+            {"two tiles across, gated",       5, {0, 0, 2, 0}, "Open", true, kEdge},
+            {"32 tiles is not long",          5, {0, 0, 32, 0}, "Open", false, kUngated},
+            {"33 tiles is long",              5, {0, 0, 33, 0}, "Open", false, kEdge},
+            {"obstacle",                      5, kEast, "Squeeze-through", false, kUngated},
+            {"obstacle, going west",          5, kWest, "Squeeze-through", false, kUngated},
+            {"obstacle, gated",               5, kEast, "Squeeze-through", true, kEdge},
+            {"obstacle on a morph",           5, kEast, "Squeeze-through", false, kUngated, true},
+            {"obstacle on a morph, gated",    5, kEast, "Squeeze-through", true, kEdge, true},
+            {"gate on a morph",               5, kEast, "Open", false, kEdge, true},
+            {"obstacle in another slot",      5, kEast, "Open", false, kEdge, false, false, 3.0f,
+             "Climb-over"},
+        };
+    }
+
+    HopWorth judgeCase(const HopCase &c, bool hasDefinitions)
+    {
+        constexpr std::int32_t kLoc = 1;
+        constexpr std::int32_t kMorph = 2;
+        constexpr std::uint8_t kClicked = 1;
+        ww::data::Transition t;
+        t.originX = c.hop[0];
+        t.originY = c.hop[1];
+        t.destX = c.hop[2];
+        t.destY = c.hop[3];
+        t.objectId = kLoc;
+        t.optionIndex = kClicked;
+        t.cost = c.cost;
+        t.requirements.resize(c.hasRequirement ? 1u : 0u);
+
+        ww::data::OpTable table;
+        ww::data::OpDefinition &loc = table.locs[kLoc];
+        if (c.isOnMorph)
+        {
+            loc.morphs = {kMorph};
+        }
+        if (c.otherOption != nullptr)
+        {
+            loc.options.push_back({0, c.otherOption});
+        }
+        table.locs[c.isOnMorph ? kMorph : kLoc].options.push_back({kClicked, c.option});
+
+        const auto clipAt = [&c](int x, int y, int plane) -> std::uint32_t
+        {
+            const bool isBlocked = c.isOriginBlocked && x == c.hop[0] && y == c.hop[1];
+            const bool isWalled = x == 0 && y >= -c.halfLength && y <= c.halfLength;
+            const std::uint32_t wall = isWalled ? static_cast<std::uint32_t>(CLIP_WALL_E) : 0u;
+            return plane != 0 || isBlocked ? wall | ww::format::CLIP_BLOCKED : wall;
+        };
+        return ww::build::judgeHop(clipAt, t, hasDefinitions ? &table : nullptr);
+    }
+
+    int checkHopRule()
+    {
+        std::vector<HopCase> cases = hopCases();
+        // Each word on its own, so that none can go missing from the list.
+        for (const char *option : {"Jump-over", "Squeeze-past", "Climb-into", "Crawl-through",
+                                   "Traverse", "Cross", "Step-over", "Swing-on", "Balance-across",
+                                   "Vault", "Scale", "Leap_across"})
+        {
+            cases.push_back({option, 5, {0, 0, 1, 0}, option, false, HopWorth::UngatedObstacle});
+        }
+        int failures = 0;
+        for (const HopCase &c : cases)
+        {
+            const HopWorth got = judgeCase(c, true);
+            if (got != c.expected)
+            {
+                std::printf("walltest: FAIL same-area hop '%s': verdict %d, expected %d\n",
+                            c.name, static_cast<int>(got), static_cast<int>(c.expected));
+                ++failures;
+            }
+        }
+        // With no definitions nothing marks an obstacle, so it counts as a door.
+        const HopCase unnamed{"no definitions", 5, {0, 0, 1, 0}, "Squeeze-through", false,
+                              HopWorth::Edge};
+        if (judgeCase(unnamed, false) != unnamed.expected)
+        {
+            std::printf("walltest: FAIL same-area hop '%s'\n", unnamed.name);
+            ++failures;
+        }
+        const int total = static_cast<int>(cases.size()) + 1;
+        std::printf("walltest: same-area hops — %d/%d cases ok\n", total - failures, total);
+        return failures;
+    }
+}
+
 int runWallShapeTests()
 {
     std::printf("walltest: %d (shape, rotation) cases under test against ww::data::doorEdgeMask\n",
@@ -383,7 +511,8 @@ int runWallShapeTests()
     const int optionFail = checkDoorOptions();
     std::printf("walltest: door options — %d failure(s)\n", optionFail);
 
-    const int totalFail = refFail + reflectFail + rotFail + optionFail + checkWalkRound();
+    const int totalFail = refFail + reflectFail + rotFail + optionFail + checkWalkRound()
+                        + checkHopRule();
     if (totalFail == 0)
     {
         std::printf("walltest: PASS (all invariants hold)\n");
