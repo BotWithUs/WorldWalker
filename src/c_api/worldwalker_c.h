@@ -518,7 +518,7 @@ typedef struct WwArea
    or reach the tile). The other areas still are. A goal that cannot be
    stood on is walked to on a tile beside it; that tile is not the goal, so
    an area over it still holds and the route ends on another side, or fails
-   with no route when every side is inside an area. Each re-plan of a run
+   with no route when none of the tiles the planner tries can be reached. Each re-plan of a run
    decides again from where the player then stands, so a player who has
    ended up inside an area walks out of it by the cheapest way.
    A route that needs to cross an area fails with no route

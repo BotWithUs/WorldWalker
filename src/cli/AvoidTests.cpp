@@ -593,7 +593,7 @@ namespace
     }
 
     // The Wilderness rule goes by the stand tile, not the goal asked for, and
-    // the avoid areas must not disturb it. (3136,9919) is solid rock just
+    // the avoid areas must not disturb it. (3136,9925) is solid rock just
     // outside the Wilderness whose stand tile is inside it: refused, were the
     // rule to go by the goal. (2976,3521) is the ditch, inside, with its stand
     // tile outside. Failure: no route, an end on the other side of the line,
@@ -603,7 +603,7 @@ namespace
         const WwArea faraway[] = { boxAround(kLumbridge, 2) };
         const WwPlanOptions none = avoiding({}, kNoTeleports);
         const WwPlanOptions opts = avoiding(faraway, kNoTeleports);
-        const WwTile rock{ 3136, 9919, 0 };
+        const WwTile rock{ 3136, 9925, 0 };
         const WwTile ditch{ 2976, 3521, 0 };
         int failures = 0;
         for (const WwTile &goal : { rock, ditch })
@@ -629,9 +629,12 @@ namespace
         const WwTile lodestone{ 3233, 3222, 0 };       // solid, open on every side
         const WwTile banker{ 2614, 3330, 0 };          // stands in a sealed pocket behind the booths
         const WwTile ardougne{ 2662, 3305, 0 };
+        const WwTile seers{ 2725, 3485, 0 };
+        const WwTile counter{ 2722, 3494, 0 };         // the tiles across it are in a closed room
         const WwTile unbaked{ 100, 100, 0 };           // no map there: only a teleport leaves it
         int failures = expectOtherSide(h, "blocked", kLumbridge, lodestone, kNoTeleports);
         failures += expectOtherSide(h, "sealed pocket", ardougne, banker, kNoTeleports);
+        failures += expectOtherSide(h, "counter", seers, counter, kNoTeleports);
         if (hasTeleports)
         {
             failures += expectOtherSide(h, "teleport out", unbaked, lodestone, 0u);
