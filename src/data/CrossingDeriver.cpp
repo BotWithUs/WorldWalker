@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace ww::data
 {
@@ -62,6 +63,36 @@ namespace ww::data
         {
             return "loc " + std::to_string(c.objectId) + " @ " + std::to_string(c.worldX) + ","
                  + std::to_string(c.worldY) + "," + std::to_string(static_cast<int>(c.plane));
+        }
+
+        // The door's own blocked edges with a standable tile on the other side:
+        // the ones a click can take the player across.
+        std::vector<WallEdge> crossableEdges(const ww::build::Crossing &c,
+                                             const ww::build::CollisionLookup &lookup,
+                                             CrossingReport &ioReport)
+        {
+            const uint32_t clip = lookup.clipAt(c.worldX, c.worldY, c.plane);
+            const uint32_t ownEdges = doorEdgeMask(c.shape, c.rotation);
+            std::vector<WallEdge> edges;
+            for (const WallEdge &e : kWallEdges)
+            {
+                if ((clip & e.bit) == 0u)
+                {
+                    continue;
+                }
+                // Only the door's own edge(s) are crossable by clicking it; a
+                // foreign blocked edge on the same tile stays a wall.
+                if ((ownEdges & e.bit) == 0u)
+                {
+                    ++ioReport.foreignEdgeSkipped;
+                    continue;
+                }
+                if (lookup.isWalkable(c.worldX + e.dx, c.worldY + e.dy, c.plane))
+                {
+                    edges.push_back(e);
+                }
+            }
+            return edges;
         }
 
         // Points `ioLoc` at the option that lets a player through the door.
@@ -129,10 +160,6 @@ namespace ww::data
                 ++report.noOption;
                 continue;
             }
-            if (opTable != nullptr && !usePassingOption(c, *opTable, loc, report))
-            {
-                continue;
-            }
 
             const int lx = c.worldX;
             const int ly = c.worldY;
@@ -147,31 +174,23 @@ namespace ww::data
                 continue;
             }
 
-            const uint32_t clip = lookup.clipAt(lx, ly, plane);
-            const uint32_t ownEdges = doorEdgeMask(c.shape, c.rotation);
-            bool any = false;
-            for (const WallEdge &e : kWallEdges)
+            const std::vector<WallEdge> edges = crossableEdges(c, lookup, report);
+            if (edges.empty())
             {
-                if ((clip & e.bit) == 0u)
-                {
-                    continue;
-                }
-                // Only the door's own edge(s) are crossable by clicking it; a
-                // foreign blocked edge on the same tile stays a wall.
-                if ((ownEdges & e.bit) == 0u)
-                {
-                    ++report.foreignEdgeSkipped;
-                    continue;
-                }
+                ++report.noEdge;
+                continue;
+            }
+            // Asked only here, so the log names just the doors a player could
+            // otherwise be sent through.
+            if (opTable != nullptr && !usePassingOption(c, *opTable, loc, report))
+            {
+                continue;
+            }
+
+            for (const WallEdge &e : edges)
+            {
                 const int nx = lx + e.dx;
                 const int ny = ly + e.dy;
-                if (!lookup.isWalkable(nx, ny, plane))
-                {
-                    continue;
-                }
-                // The edge is crossable: whether either direction survives the
-                // dataset check below, it is not a "no blocked edge" case.
-                any = true;
                 // Both directions: stand on either side, click the same door
                 // loc. Each direction is suppressed on its own origin, since a
                 // curated entry claims one side of a door, not both.
@@ -197,10 +216,6 @@ namespace ww::data
                 {
                     ++report.droppedDatasetConflict;
                 }
-            }
-            if (!any)
-            {
-                ++report.noEdge;
             }
         }
 

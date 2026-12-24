@@ -215,7 +215,8 @@ namespace
 
 // The rule that decides which wall locs are doors (data/DoorOptions.h): a door
 // whose every option is a known dead end is dropped, and one with an option that
-// lets a player through clicks that option. Runs on a hand-made table, so it needs no definitions.
+// lets a player through clicks that option. Runs on a hand-made table, so it
+// needs no definitions.
 namespace
 {
     using ww::data::DoorVerdict;
