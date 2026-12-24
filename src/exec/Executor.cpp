@@ -2611,8 +2611,10 @@ namespace ww::exec
             // check and the teleport-allowed flip need no redundant read. A
             // last door skipped as open is walked through before the goal is
             // judged: its near side can already be within the goal's radius.
-            const bool isDoorwayAhead =
-                report.isCrossingSkipped && appendDoorwayWalk(i, st.position);
+            // One whose chain ran and moved no one (Shantay Pass with no gate
+            // found) is off course, not open, and is judged where it stands.
+            const bool isDoorwayAhead = report.isCrossingSkipped && !report.isOffCourse
+                && appendDoorwayWalk(i, st.position);
             if (!isDoorwayAhead && isInsideGoal(st.position, goal))
             {
                 emit(WwEventKind::Arrived);
