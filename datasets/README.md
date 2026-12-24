@@ -376,6 +376,15 @@ which `bake.ps1` finds at `..\rs3-cs2-dumps` or takes from `-OpDefs`:
   second, with no cache, and exits 1 on any failing row. Run it on every
   change to `transport_links.json`.
 
+The same definitions decide which walls are doors. A wall loc with any option
+used to be baked as a door, dead ends included. Now a door is derived only when
+one of its options (or, for a loc with none of its own, of a morph) lets a
+player through, and the hop clicks that option. The two lists of texts are in
+`src/data/DoorOptions.h`, with the few locs where a dead-end text does open the
+way, and those kept as doors only because nobody has tried them yet. The bake prints every dropped door by option text; a
+text on neither list is dropped too and marked `UNLISTED`, so review those after
+each game update. With `--no-op-defs` no door is checked, and the log says so.
+
 An id the export does not know is kept and counted as unverified: an export
 older than the cache is no evidence that the option is missing. A row naming
 `object_id` 0 is not checked; the bake drops it as naming no loc.

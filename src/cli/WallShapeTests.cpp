@@ -1,11 +1,16 @@
 #include "cli/WallShapeTests.h"
 
 #include "data/DoorEdges.h"
+#include "data/DoorOptions.h"
 #include "format/ClipFlags.h"
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
+#include <string>
+#include <utility>
+#include <vector>
 
 // Phase 6b — Wall-shape unit tests over ww::data::doorEdgeMask.
 //
@@ -208,6 +213,94 @@ namespace
     }
 }
 
+// The rule that decides which wall locs are doors (data/DoorOptions.h): a door
+// counts only when an option of it lets a player through, and that option is
+// the one clicked. Runs on a hand-made table, so it needs no definitions.
+namespace
+{
+    using ww::data::DoorVerdict;
+
+    constexpr std::int32_t kDoor = 1;
+
+    struct DoorOptionCase
+    {
+        const char *name;
+        std::int32_t locId;
+        std::vector<ww::data::OptionText> own;
+        std::vector<std::vector<ww::data::OptionText>> morphs;
+        std::uint8_t clicked;
+        DoorVerdict verdict;
+        std::uint8_t slot;
+        bool isUnlisted;
+    };
+
+    std::vector<DoorOptionCase> doorOptionCases()
+    {
+        constexpr auto kPass = DoorVerdict::Passable;
+        constexpr auto kDrop = DoorVerdict::Impassable;
+        return {
+            {"open",                    kDoor, {{0, "Open"}}, {}, 0, kPass, 0, false},
+            {"separator and case",      kDoor, {{0, "go_THROUGH"}}, {}, 0, kPass, 0, false},
+            {"bank counter door",       24389, {{0, "Knock-at"}}, {}, 0, kDrop, 0, false},
+            {"secret wall, same text",  26940, {{0, "Knock-at"}}, {}, 0, kPass, 0, false},
+            {"kept until tried",        83498, {{0, "Unlock"}}, {}, 0, kPass, 0, false},
+            {"same text elsewhere",     kDoor, {{0, "Unlock"}}, {}, 0, kDrop, 0, false},
+            {"door placed open",        kDoor, {{0, "Close"}}, {}, 0, kDrop, 0, false},
+            {"broken fence",            kDoor, {{2, "Repair"}}, {}, 2, kDrop, 2, false},
+            {"passes in another slot",  kDoor, {{0, "Shout-through"}, {1, "Open"}}, {}, 0, kPass, 1, false},
+            {"clicked slot is kept",    kDoor, {{0, "Pick-lock"}, {1, "Open"}}, {}, 0, kPass, 0, false},
+            {"clicked beats lower",     kDoor, {{0, "Open"}, {1, "Enter"}}, {}, 1, kPass, 1, false},
+            {"lowest passing slot",     kDoor, {{0, "Look"}, {3, "Enter"}, {2, "Open"}}, {}, 0, kPass, 2, false},
+            {"text on neither list",    kDoor, {{0, "Frobnicate"}}, {}, 0, kDrop, 0, true},
+            {"door through a morph",    kDoor, {}, {{}, {{0, "Open"}}}, 0, kPass, 0, false},
+            {"no morph passes",         kDoor, {}, {{{0, "Unfurl"}}, {}}, 0, kDrop, 0, false},
+            {"no option anywhere",      kDoor, {}, {}, 0, kDrop, 0, false},
+        };
+    }
+
+    int checkDoorOptions()
+    {
+        int failures = 0;
+        for (const DoorOptionCase &c : doorOptionCases())
+        {
+            ww::data::OpTable table;
+            ww::data::OpDefinition &door = table.locs[c.locId];
+            door.options = c.own;
+            std::vector<std::int32_t> morphIds;
+            for (std::size_t i = 0; i < c.morphs.size(); ++i)
+            {
+                const std::int32_t morphId = 1000 + static_cast<std::int32_t>(i);
+                morphIds.push_back(morphId);
+                table.locs[morphId].options = c.morphs[i];
+            }
+            table.locs[c.locId].morphs = std::move(morphIds);
+            const ww::data::DoorChoice got = ww::data::chooseDoorOption(table, c.locId, c.clicked);
+            if (got.verdict != c.verdict || got.slot != c.slot || got.isUnlisted != c.isUnlisted)
+            {
+                std::printf("walltest: door option '%s' FAIL verdict=%d slot=%d unlisted=%d\n",
+                            c.name, static_cast<int>(got.verdict), static_cast<int>(got.slot),
+                            got.isUnlisted ? 1 : 0);
+                ++failures;
+            }
+        }
+        // An id newer than the definitions is no evidence against the door.
+        const ww::data::DoorChoice unknown = ww::data::chooseDoorOption({}, kDoor, 3);
+        failures += unknown.verdict == DoorVerdict::UnknownDefinition && unknown.slot == 3 ? 0 : 1;
+        // A text on both lists would silently count as passing.
+        for (const std::string_view text : ww::data::kBlockedDoorOptions)
+        {
+            if (std::ranges::find(ww::data::kPassingDoorOptions, text)
+                != std::end(ww::data::kPassingDoorOptions))
+            {
+                std::printf("walltest: door option '%s' is on both lists\n",
+                            std::string(text).c_str());
+                ++failures;
+            }
+        }
+        return failures;
+    }
+}
+
 int runWallShapeTests()
 {
     std::printf("walltest: %d (shape, rotation) cases under test against ww::data::doorEdgeMask\n",
@@ -233,7 +326,10 @@ int runWallShapeTests()
     std::printf("walltest: reflection invariant — %d/%d shapes ok\n", reflectOk, kShapeCount);
     std::printf("walltest: rotational symmetry — %d/%d shapes ok\n", rotOk, kShapeCount);
 
-    const int totalFail = refFail + reflectFail + rotFail;
+    const int optionFail = checkDoorOptions();
+    std::printf("walltest: door options — %d failure(s)\n", optionFail);
+
+    const int totalFail = refFail + reflectFail + rotFail + optionFail;
     if (totalFail == 0)
     {
         std::printf("walltest: PASS (all invariants hold)\n");

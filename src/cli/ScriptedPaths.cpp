@@ -1078,6 +1078,39 @@ namespace
         }
         return {"goal_same_side", Outcome::Pass, nullptr};
     }
+
+    // Category 11 - a door that never opens. The two counter doors of the
+    // Varrock west bank only offer `Knock-at`. Every booth and a banker's tile
+    // behind each counter must have a route from the street, and none may go
+    // through a counter door: the plan then ends on the customers' side.
+    CaseResult varrockWestBank(const ww::format::ArtifactReader &reader,
+                               ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::int32_t kCounterDoor = 24389;
+        constexpr TilePoint kGoals[] = {
+            {3181, 3436}, {3181, 3438}, {3181, 3440}, {3181, 3442}, {3181, 3444},
+            {3190, 3435}, {3190, 3437}, {3190, 3439}, {3190, 3441}, {3190, 3443},
+            {3180, 3440}, {3191, 3438},
+        };
+        int bad = 0;
+        for (const TilePoint &goal : kGoals)
+        {
+            ww::runtime::CapabilitySnapshot caps;
+            ww::runtime::Plan plan;
+            const bool isRouted =
+                assembler.assemble(3213, 3424, 0, goal.x, goal.y, 0, &caps, plan)
+                && !plan.steps.empty();
+            if (!isRouted || takes(planObjects(reader, plan), kCounterDoor))
+            {
+                std::printf("scripted:   varrock_west_bank goal (%d,%d): %s\n", goal.x, goal.y,
+                            isRouted ? "routed through a counter door" : "no route");
+                ++bad;
+            }
+        }
+        return bad == 0 ? CaseResult{"varrock_west_bank", Outcome::Pass, nullptr}
+                        : CaseResult{"varrock_west_bank", Outcome::Fail,
+                                     "a walk to a booth or banker goes behind the counter"};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1103,6 +1136,7 @@ int runScriptedPaths(const char *wwaPath)
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
             goalSameSide(view, assembler),
+            varrockWestBank(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
