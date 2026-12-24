@@ -6,6 +6,7 @@
 #include "data/Transitions.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -136,8 +137,125 @@ namespace ww::cli::held
                            "the same id beside the far side is kept");
         failures += expect(doors.transitions.size() == before - 2u, "nothing else is taken out");
         failures += expect(report.listed == 1u && report.held == 1u && report.hopsRemoved == 2u
-                               && report.notDerived == 0u && report.withRow == 0u,
+                               && report.notDerived == 0u && report.withRow.empty(),
                            "the report counts a held door");
+        return failures;
+    }
+
+    struct Step
+    {
+        std::int32_t dx{};
+        std::int32_t dy{};
+    };
+
+    struct WallCase
+    {
+        std::uint8_t shape{};
+        std::uint8_t rotation{};
+        std::vector<Step> steps;  // off the door's tile, over its wall
+    };
+
+    // The steps each wall blocks, north being +y. Written out here on purpose:
+    // taken from doorEdgeMask or wallEdgeOfStep, they would share its mistakes.
+    inline std::vector<WallCase> wallCases()
+    {
+        return {{0, 0, {{-1, 0}}},           // straight: west, north, east, south
+                {0, 1, {{0, 1}}},
+                {0, 2, {{1, 0}}},
+                {0, 3, {{0, -1}}},
+                {1, 0, {{-1, 1}}},           // thin diagonal: NW, NE, SE, SW
+                {1, 1, {{1, 1}}},
+                {1, 2, {{1, -1}}},
+                {1, 3, {{-1, -1}}},
+                {2, 0, {{-1, 0}, {0, 1}}},   // corner: W+N, N+E, E+S, S+W
+                {2, 1, {{0, 1}, {1, 0}}},
+                {2, 2, {{1, 0}, {0, -1}}},
+                {2, 3, {{0, -1}, {-1, 0}}},
+                {3, 0, {{-1, 1}}},           // thick diagonal: as the thin one
+                {3, 1, {{1, 1}}},
+                {3, 2, {{1, -1}}},
+                {3, 3, {{-1, -1}}}};
+    }
+
+    // The step off 100,200, or the one back onto it.
+    inline Transition stepHop(const Step &step, bool isBack)
+    {
+        Transition t = hop(kLeaf, 100, 100 + step.dx, 200);
+        t.destY = 200 + step.dy;
+        if (isBack)
+        {
+            std::swap(t.originX, t.destX);
+            std::swap(t.originY, t.destY);
+        }
+        return t;
+    }
+
+    // One hop over the edge `step` names, at a door standing as `wall` says:
+    // taken out and refused in a map when the wall blocks it, else left alone.
+    inline int checkStep(const WallCase &wall, const Step &step, bool isBack)
+    {
+        const std::vector<PlacedHeldDoor> held = ww::data::placeHeldDoors(
+            {heldLeaf()}, {{kLeaf, 100, 200, 0, wall.shape, wall.rotation}});
+        const bool isBlocked = std::ranges::any_of(wall.steps, [&step](const Step &s)
+        { return s.dx == step.dx && s.dy == step.dy; });
+        TransitionModel doors{{stepHop(step, isBack)}};
+        const bool isRefused =
+            throwsWith([&] { ww::data::requireHeldDoorsOut(held, {}, doors); }, "500");
+        (void)ww::data::removeHeldDoors(held, {}, doors);
+        if (doors.transitions.empty() == isBlocked && isRefused == isBlocked)
+        {
+            return 0;
+        }
+        std::printf("walltest: held doors FAIL: shape %d rotation %d, step %d,%d %s: must be %s, "
+                    "was %s and %s\n",
+                    wall.shape, wall.rotation, step.dx, step.dy, isBack ? "in" : "out",
+                    isBlocked ? "held" : "kept", doors.transitions.empty() ? "held" : "kept",
+                    isRefused ? "refused in a map" : "accepted in a map");
+        return 1;
+    }
+
+    // Every shape and rotation a held door can have, against all eight steps
+    // off its tile and back.
+    inline int checkEveryWall()
+    {
+        static constexpr std::array<Step, 8> kSteps = {
+            {{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}}};
+        int failures = 0;
+        for (const WallCase &wall : wallCases())
+        {
+            try
+            {
+                for (const Step &step : kSteps)
+                {
+                    failures += checkStep(wall, step, false) + checkStep(wall, step, true);
+                }
+            }
+            catch (const std::exception &e)
+            {
+                failures += expect(false, e.what());  // the wall was not taken for a door
+            }
+        }
+        return failures;
+    }
+
+    // Locs on a bridge are stored a plane up. The square's x and y differ, so
+    // a swapped index misses the marked tile.
+    inline int checkBridgePlane()
+    {
+        constexpr std::uint8_t kBridge = 0x2;
+        std::vector<std::uint8_t> rules(4u * 4096u, 0);
+        rules[4096u + 5u * 64u + 9u] = kBridge;
+        rules[7u * 64u + 9u] = kBridge;  // marked on plane 0: no bridge
+        const auto walked = [&rules](std::int32_t x, std::int32_t y, std::uint8_t plane)
+        {
+            PlacedObject p{kLeaf, x, y, plane, kStraightWall, kWest};
+            return ww::data::moveToWalkedPlane(rules, kBridge, p) ? static_cast<int>(p.plane) : -1;
+        };
+        int failures = expect(walked(64 + 5, 128 + 9, 1) == 0, "a door on a bridge moves down");
+        failures += expect(walked(64 + 5, 128 + 9, 2) == 1, "a door above a bridge moves down");
+        failures += expect(walked(64 + 5, 128 + 9, 0) == -1, "a door under a bridge is dropped");
+        failures += expect(walked(64 + 9, 128 + 5, 1) == 1, "a door off the bridge stays");
+        failures += expect(walked(64 + 7, 128 + 9, 1) == 1, "a plane-0 mark is no bridge");
         return failures;
     }
 
@@ -170,6 +288,10 @@ namespace ww::cli::held
         failures += expect(throwsWith(place(wrongId), "502"), "a wrong id fails");
         failures += expect(throwsWith(place(wrongPlane), "100,200,2"), "a wrong plane fails");
         failures += expect(throwsWith(place(notWall), "900"), "an object that is no wall fails");
+        for (const char *hint : {"held_doors.json", "delete the entry", "datasets/README.md"})
+        {
+            failures += expect(throwsWith(place(wrongId), hint), "a stale entry says what to do");
+        }
         return failures;
     }
 
@@ -204,9 +326,38 @@ namespace ww::cli::held
                                  doors.transitions.end());
         const bool isRefused =
             throwsWith([&] { ww::data::requireHeldDoorsOut(held, rows, baked); }, "");
-        return expect(hasHop(baked, rows.transitions[0]) && !isRefused && report.withRow == 1u,
+        return expect(hasHop(baked, rows.transitions[0]) && !isRefused
+                          && report.withRow == std::vector<std::string>{"500 (Gate) at 100,200,0"},
                       "a curated row gets in")
              + expect(baked.transitions.size() == 1u, "the derived way back stays out");
+    }
+
+    // A row that clicks a held door but steps past its wall is not the door's
+    // crossing, so only the report can show it.
+    inline int checkRowBeside()
+    {
+        const std::vector<PlacedHeldDoor> held =
+            ww::data::placeHeldDoors({heldLeaf()}, placedObjects());
+        const auto rowsOf = [&held](const Transition &row)
+        {
+            TransitionModel doors;
+            return ww::data::removeHeldDoors(held, {{row}}, doors).withRow;
+        };
+        Transition diagonal = stepHop({-1, 1}, false);
+        const std::string text = "500 (Gate) at 100,200,0; not straight over its wall: "
+                                 "100,200 -> 99,201, ";
+        int failures = expect(rowsOf(diagonal) == std::vector{text + "no requirement"},
+                              "a diagonal row is named");
+        diagonal.requirements.push_back({});
+        failures += expect(rowsOf(diagonal) == std::vector{text + "with a requirement"},
+                           "a diagonal row's gate is named");
+        failures += expect(rowsOf(hop(kLeaf, 102, 103, 200)).empty(),
+                           "a row two tiles away is not the door's");
+        failures += expect(rowsOf(hop(kOtherLeaf, 100, 101, 200)).empty(),
+                           "a row for another loc is not the door's");
+        failures += expect(rowsOf(hop(kLeaf, 100, 101, 200, 1)).empty(),
+                           "a row a floor up is not the door's");
+        return failures;
     }
 
     inline void writeText(const std::filesystem::path &path, const std::string &text)
@@ -300,13 +451,17 @@ namespace ww::cli::held
         {
             at = at.parent_path();
         }
+        if (!std::filesystem::exists(at / "datasets" / "held_doors.json", ec))
+        {
+            return expect(false, "no datasets/held_doors.json in the working directory or above "
+                                 "it: run walltest from inside a checkout");
+        }
         try
         {
             const ww::data::LoadedDatasets shipped =
                 ww::data::loadDatasets((at / "datasets").string());
             std::printf("walltest: %zu held doors shipped\n", shipped.heldDoors.size());
-            return expect(!shipped.heldDoors.empty(),
-                          "no doors in a datasets/held_doors.json above the working directory");
+            return expect(!shipped.heldDoors.empty(), "datasets/held_doors.json lists no door");
         }
         catch (const std::exception &e)
         {
@@ -316,8 +471,9 @@ namespace ww::cli::held
 
     inline int runHeldDoorTests()
     {
-        const int failures = checkRemoval() + checkNotDerived() + checkStale() + checkLeak()
-                           + checkRowWins() + checkLoaderInTempDir() + checkShippedFile();
+        const int failures = checkRemoval() + checkEveryWall() + checkBridgePlane()
+                           + checkNotDerived() + checkStale() + checkLeak() + checkRowWins()
+                           + checkRowBeside() + checkLoaderInTempDir() + checkShippedFile();
         std::printf("walltest: held doors — %d failure(s)\n", failures);
         return failures;
     }

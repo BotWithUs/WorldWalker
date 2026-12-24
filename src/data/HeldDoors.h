@@ -9,9 +9,11 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Doors kept out of the map until somebody has cleared them (held_doors.json).
@@ -63,7 +65,7 @@ namespace ww::data
         std::size_t held{};         // doors with a derived crossing taken out
         std::size_t hopsRemoved{};  // directed crossings taken out
         std::size_t notDerived{};   // doors the cache gave no crossing for
-        std::size_t withRow{};      // doors a curated row lets in
+        std::vector<std::string> withRow;  // one text per door a curated row clicks
     };
 
     inline std::string describeHeldDoor(const HeldDoor &door)
@@ -103,6 +105,57 @@ namespace ww::data
         return ((outEdge | inEdge) & held.edges) != 0u;
     }
 
+    // True when a curated row standing where `t` starts clicks this door, over
+    // its wall or not. A row clicks nothing from two tiles away
+    // (datasets/README.md, "Origin within a tile of the anchor").
+    inline bool isClickOn(const HeldDoor &door, const Transition &t)
+    {
+        return !t.isGlobalOrigin && t.objectId == door.objectId && t.originPlane == door.plane
+            && std::abs(t.originX - door.x) <= 1 && std::abs(t.originY - door.y) <= 1;
+    }
+
+    // The curated rows that click `held`, for the bake log; empty when none
+    // does. A row that does not step straight over the door's wall is spelled
+    // out: the hold does not see it as this door's, and it may still lead past.
+    inline std::string describeRows(const PlacedHeldDoor &held, const TransitionModel &curated)
+    {
+        std::string beside;
+        bool hasRow = false;
+        for (const Transition &t : curated.transitions)
+        {
+            const bool isCrossing = isCrossingOf(held, t);
+            const bool isClick = isClickOn(held.door, t);
+            hasRow = hasRow || isCrossing || isClick;
+            if (isClick && !isCrossing)
+            {
+                beside += "; not straight over its wall: " + std::to_string(t.originX) + ","
+                        + std::to_string(t.originY) + " -> " + std::to_string(t.destX) + ","
+                        + std::to_string(t.destY)
+                        + (t.requirements.empty() ? ", no requirement" : ", with a requirement");
+            }
+        }
+        return hasRow ? describeHeldDoor(held.door) + beside : std::string();
+    }
+
+    // Moves a loc from the plane the cache stores it on to the one it is walked
+    // on. The cache stores a loc on a bridge one plane higher, as the decoder
+    // undoes for its crossings. `renderRules` is the map square's, laid out
+    // [plane * 4096 + x * 64 + y]; `bridgeBit` on plane 1 marks a bridge. False
+    // when the loc lies under a bridge, where it is walked on no plane.
+    inline bool moveToWalkedPlane(const std::vector<uint8_t> &renderRules, uint8_t bridgeBit,
+                                  PlacedObject &ioPlaced)
+    {
+        const std::size_t planeOne = 4096u + static_cast<std::size_t>(ioPlaced.x & 63) * 64u
+                                   + static_cast<std::size_t>(ioPlaced.y & 63);
+        const bool isBridge = (renderRules.at(planeOne) & bridgeBit) != 0;
+        if (isBridge && ioPlaced.plane == 0)
+        {
+            return false;
+        }
+        ioPlaced.plane = static_cast<uint8_t>(ioPlaced.plane - (isBridge ? 1 : 0));
+        return true;
+    }
+
     // Finds each listed door among `placed`. Throws, naming every entry at
     // fault, when one names no placement or one that is not a wall: a typo, or
     // a cache that has moved on, would otherwise hold nothing in silence.
@@ -129,7 +182,11 @@ namespace ww::data
         }
         if (!stale.empty())
         {
-            throw std::runtime_error("held_doors: no such door in the cache:" + stale);
+            throw std::runtime_error(
+                "held_doors.json: no wall object in this cache for:" + stale
+                + "\nFind the door's new id or tile and update its entry in held_doors.json, or "
+                  "delete the entry if the door is gone. If the door has not moved, the cache may "
+                  "be incomplete. See \"Held doors\" in datasets/README.md.");
         }
         return out;
     }
@@ -147,7 +204,11 @@ namespace ww::data
             const std::size_t removed = std::erase_if(ioDoors.transitions, isIts);
             report.hopsRemoved += removed;
             ++(removed > 0u ? report.held : report.notDerived);
-            report.withRow += std::ranges::any_of(curated.transitions, isIts) ? 1u : 0u;
+            std::string rows = describeRows(h, curated);
+            if (!rows.empty())
+            {
+                report.withRow.push_back(std::move(rows));
+            }
         }
         return report;
     }

@@ -464,7 +464,11 @@ namespace
         std::printf("  held doors: %zu listed, %zu held (%zu directed hops taken out), %zu not derived "
                     "from this cache; %zu have a curated row\n",
                     tr.heldDoors.listed, tr.heldDoors.held, tr.heldDoors.hopsRemoved,
-                    tr.heldDoors.notDerived, tr.heldDoors.withRow);
+                    tr.heldDoors.notDerived, tr.heldDoors.withRow.size());
+        for (const std::string &door : tr.heldDoors.withRow)
+        {
+            std::printf("    has a curated row: %s\n", door.c_str());
+        }
         if (tr.climbOps.has_value())
         {
             ww::data::printDoorOptions(tr.doors);
