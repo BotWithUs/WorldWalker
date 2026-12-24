@@ -52,7 +52,10 @@ The bake takes out the crossings that click that loc over that wall, both ways,
 and leaves the wall. The other half, a door next to it and the same id elsewhere
 are untouched. `plane` is the one the door is walked on. The log counts how many
 were held and how many this cache gives no crossing for, which is fine: a cache
-decoder that knows more doors will hold them then.
+decoder that knows more doors will hold them then. It also names each listed door
+that a curated row clicks, and spells out a row that does not step straight over
+the door's wall: the hold leaves such a row alone, so the door may be open that
+way. The Colony gate 14929 is, northbound.
 
 The bake fails, before it writes a map, when
 
@@ -1484,8 +1487,8 @@ it, so no row does.
   the collision the same areas on either side. Their rows carry their
   neighbour's gate. So do those of 2259 at 2875,2952, beside the Shilo Village
   gate 2260 (`varp_at_least` 2793, 15, both ways). The cache decoder the bake
-  uses does not call these three doors yet, so nothing was derived for them;
-  they stay in `held_doors.json` too (see "Held doors").
+  uses does not call these three doors yet, so nothing was derived for them.
+  All six halves are in `held_doors.json` too (see "Held doors").
 - **Left alone:** the Legends' Guild gate 2391 / 2392 and doors 2896 / 2897
   (who may pass depends on the stage of Legends' Quest, and no dump says
   which stage opens which). The Ranging Guild, left alone here because its

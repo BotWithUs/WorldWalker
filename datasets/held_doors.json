@@ -9,12 +9,30 @@
     "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
+    "object_id": 2260,
+    "name": "Metal gate",
+    "x": 2875,
+    "y": 2953,
+    "plane": 0,
+    "reason": "The Shilo Village gate asks for a quest, like its other half 2259",
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
+  },
+  {
     "object_id": 1600,
     "name": "Magic guild door",
     "x": 2584,
     "y": 3088,
     "plane": 0,
     "reason": "The Wizards' Guild door asks for Magic 66, like its other half 1601",
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
+  },
+  {
+    "object_id": 1601,
+    "name": "Magic guild door",
+    "x": 2584,
+    "y": 3087,
+    "plane": 0,
+    "reason": "The Wizards' Guild door asks for Magic 66, like its other half 1600",
     "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
@@ -42,6 +60,15 @@
     "y": 3386,
     "plane": 0,
     "reason": "The Fishing Guild gate asks for Fishing 68, like its other half 49016",
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
+  },
+  {
+    "object_id": 49016,
+    "name": "Gate",
+    "x": 2614,
+    "y": 3386,
+    "plane": 0,
+    "reason": "The Fishing Guild gate asks for Fishing 68, like its other half 49014",
     "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
@@ -302,7 +329,7 @@
     "x": 2343,
     "y": 3662,
     "plane": 0,
-    "reason": "The gate of the Piscatoris colony, may need Swan Song",
+    "reason": "The gate of the Piscatoris colony, may need Swan Song. It stays open northbound all the same: an older transport_links.json row, 2343,3662 to 2342,3663, clicks it with no requirement",
     "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
   },
   {
