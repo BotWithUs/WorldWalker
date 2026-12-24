@@ -200,16 +200,17 @@ namespace ww::exec
         // still for several ticks before the move (Everlight's bridge, live
         // 2026-10-16: still at 3s, across at 4.5s), so for one stillness
         // mid-crossing is not a landing, and the budget gets a tick per tile
-        // of the hop on top, up to kLandingMaxHopTicks. The cap is what bounds
-        // a lost click: a cave entrance hops ~6,400 tiles on one plane, and a
-        // tick for each held the walk for over an hour. The map's obstacles
-        // that a player crosses on foot are at most 11 tiles, and its longest
-        // slide (54) fits the capped budget at a run; anything longer is a
-        // portal, a ride or a way underground, whose time has nothing to do
-        // with its tiles.
-        constexpr int32_t kLandingMaxTicks    = 8;   // ~4.8s past the fixed settle
-        constexpr int32_t kLandingMaxHopTicks = 24;  // ~14.4s more, for a long hop
-        constexpr int32_t kLandingStillPolls  = 3;
+        // of the hop on top, up to a cap. The cap is what bounds a lost click:
+        // a cave entrance hops ~6,400 tiles on one plane, and a tick for each
+        // held the walk for over an hour. Stairs, ladders and ways underground
+        // carry nobody along, so theirs is short. Any other long hop may be a
+        // ride (a cart, a boat, a slide), and the map does not say how long one
+        // takes; a second click under way could pay for it twice, so those get
+        // a minute.
+        constexpr int32_t kLandingMaxTicks     = 8;   // ~4.8s past the fixed settle
+        constexpr int32_t kLandingMaxHopTicks  = 24;  // ~14.4s more, for a way up or down
+        constexpr int32_t kLandingMaxRideTicks = 92;  // ~55s more, for any other long hop
+        constexpr int32_t kLandingStillPolls   = 3;
 
         // How far from a transition's destination the player may end up and
         // still count as having crossed it. A skipped open door leaves the
@@ -1230,8 +1231,10 @@ namespace ww::exec
                                 WwTile &ioPosition, runtime::WorldView &view)
     {
         const bool isLongHop = runtime::isLongLocalHop(tx);
-        const int32_t hopTicks =
-            isLongHop ? std::min(runtime::transitionHop(tx), kLandingMaxHopTicks) : 0;
+        const bool isWayUpOrDown =
+            format::classifyMove(tx, artifact->chainSteps()) == format::MoveCategory::Plane;
+        const int32_t hopCap = isWayUpOrDown ? kLandingMaxHopTicks : kLandingMaxRideTicks;
+        const int32_t hopTicks = isLongHop ? std::min(runtime::transitionHop(tx), hopCap) : 0;
         const int32_t maxTicks = kLandingMaxTicks + hopTicks;
         int32_t stillPolls = 0;
         int32_t tick = 0;
