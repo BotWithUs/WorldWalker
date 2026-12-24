@@ -354,8 +354,28 @@ namespace ww::exec
         // Missing, which fails the transition.
         LocInteract interactWithLoc(const format::TransitionRecord &tx) const;
 
+        // Whether `tile` can be where a player stands. A host with no player to
+        // read (a world hop, a logout) answers (0,0) or a negative tile. A tile
+        // the artifact did not bake is a player's all the same.
+        static bool isPlayerTile(const WwTile &tile);
+
+        // The live position into `ioTile`. With no player to read, waits a tick
+        // and reads again, up to kNoPlayerMaxTicks; every read of the position
+        // goes through here, so nothing is planned, cast or judged from a tile
+        // nobody stands on. False, with `ioTile` left as the last tile known,
+        // when none came back (isPlayerLost) or the run was cancelled meanwhile
+        // (isCancelledWaiting); no plan is made after either and the run ends.
+        bool readPlayer(WwTile &ioTile);
+
+        // Whether readPlayer() gave up in this run.
+        bool hasNoPlayer() const
+        {
+            return isPlayerLost || isCancelledWaiting;
+        }
+
         // Emit the terminal Failed event carrying the step (and transition, or
-        // -1) it failed on, and return Failed.
+        // -1) it failed on, and return Failed. A lost player emits PlayerLost
+        // first; a run cancelled while waiting for one returns Cancelled.
         WwStatus failRun(int32_t stepIndex, int32_t transitionIndex) const;
 
         // Map a re-plan outcome onto the step loop: true when the plan was
@@ -903,7 +923,7 @@ namespace ww::exec
         // does not mark the rows that charge one, and the ones known to are
         // NPC rows, which never come here. Arrived when the menu is open, or
         // when the chain opens some other way; Failed when it stayed shut.
-        WwStatus awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at) const;
+        WwStatus awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at);
 
         // A same-floor crossing that left the player short of it (on `start`
         // or its origin): click it once more, running its chain again after
@@ -1153,6 +1173,13 @@ namespace ww::exec
         // (notePace); a leading handoff keeps at least a tick of it in hand.
         // Assumed running at run() entry, the pace that needs the longer lead.
         int32_t tilesPerTick{2};
+
+        // What readPlayer() found in this run: no player for too long, a cancel
+        // while waiting for one, and whether one came back after a wait (the
+        // walk loop clears it before each read).
+        bool     isPlayerLost{false};
+        bool     isCancelledWaiting{false};
+        bool     hasPlayerReturned{false};
 
         // Highest leg drawLeg may draw this run: kLegMaxTiles at run() entry,
         // lowered by shortenLegs after each stuck walk hop.

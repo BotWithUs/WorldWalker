@@ -152,6 +152,12 @@ namespace ww::exec
         // an interaction is no nearer than "far".
         constexpr int32_t kMaxInteractionHint = 1001;
 
+        // Ticks a run waits for a player to read. The host has none during a
+        // world hop (seen for 8 to 16 ticks) or a long load, and answers with
+        // a tile nobody stands on (isPlayerTile). ~30s is past either; after
+        // that the player is taken for logged out and the run ends.
+        constexpr int32_t kNoPlayerMaxTicks = 50;
+
         // Transition-step tunables. Interface-open polling lets the executor
         // wait for an interact-opened dialog before clicking inside it; the
         // budget is wall-clock-cheap because each poll is one isInterfaceOpen
@@ -400,6 +406,40 @@ namespace ww::exec
         return dx <= radius && dy <= radius;
     }
 
+    bool Executor::isPlayerTile(const WwTile &tile)
+    {
+        const bool isMapCorner = tile.x == 0 && tile.y == 0;
+        return tile.x >= 0 && tile.y >= 0 && !isMapCorner;
+    }
+
+    bool Executor::readPlayer(WwTile &ioTile)
+    {
+        for (int32_t waited = 0; !hasNoPlayer(); ++waited)
+        {
+            WwTile tile{};
+            callbacks->readPosition(callbacks->user, &tile);
+            if (isPlayerTile(tile))
+            {
+                ioTile = tile;
+                hasPlayerReturned = hasPlayerReturned || waited > 0;
+                return true;
+            }
+            if (callbacks->shouldCancel(callbacks->user) != 0)
+            {
+                isCancelledWaiting = true;
+            }
+            else if (waited >= kNoPlayerMaxTicks)
+            {
+                isPlayerLost = true;
+            }
+            else
+            {
+                callbacks->sleepTicks(callbacks->user, 1);
+            }
+        }
+        return false;
+    }
+
     void Executor::emit(WwEventKind kind, int32_t stepIndex, int32_t transitionIndex,
                         int32_t interactionHint) const
     {
@@ -414,6 +454,14 @@ namespace ww::exec
 
     WwStatus Executor::failRun(int32_t stepIndex, int32_t transitionIndex) const
     {
+        if (isCancelledWaiting)
+        {
+            return WwStatus::Cancelled;
+        }
+        if (isPlayerLost)
+        {
+            emit(WwEventKind::PlayerLost, stepIndex, transitionIndex);
+        }
         emit(WwEventKind::Failed, stepIndex, transitionIndex);
         return WwStatus::Failed;
     }
@@ -513,8 +561,8 @@ namespace ww::exec
         callbacks->walkTo(callbacks->user, target);
 
         WalkWatch watch{ std::chrono::steady_clock::now(), 0, false };
-        WwTile lastPos{};
-        callbacks->readPosition(callbacks->user, &lastPos);
+        WwTile lastPos = outPosition;
+        readPlayer(lastPos);
         outPosition = lastPos;
         bool isResumePending = false;
 
@@ -527,19 +575,23 @@ namespace ww::exec
             const int32_t ticks = pollTicksFor(lastPos, target, handoffRadius(handoff));
             callbacks->sleepTicks(callbacks->user, ticks);
 
-            WwTile pos{};
-            callbacks->readPosition(callbacks->user, &pos);
+            WwTile pos = lastPos;
+            hasPlayerReturned = false;
+            if (!readPlayer(pos))
+            {
+                return WwStatus::Failed;
+            }
             outPosition = pos;
             notePace(lastPos, pos, ticks);
             if (chebyshev(pos, target) <= handoffRadius(handoff))
             {
                 return WwStatus::Arrived;
             }
-            if (handleOpenDialog(pos))
+            if (hasPlayerReturned || handleOpenDialog(pos))
             {
                 // A conversation holds the player where they are: not a
                 // stall, and the walk it interrupted is clicked again once
-                // it closes.
+                // it closes. So does a world hop, once it is over.
                 watch = WalkWatch{ std::chrono::steady_clock::now(), 0, watch.hasReclicked };
                 isResumePending = true;
                 lastPos = pos;
@@ -915,7 +967,7 @@ namespace ww::exec
             // The teleport's dialog never opened, or a pick in it failed. A
             // player still on the tile it was clicked from can be routed
             // around it; one who moved anyway (a late teleport) fails the run.
-            callbacks->readPosition(callbacks->user, &outPosition);
+            readPlayer(outPosition);
             outReport.isChainRefused = isSameTile(outPosition, start);
         }
         if (chainResult != WwStatus::Arrived)
@@ -937,11 +989,12 @@ namespace ww::exec
         {
             callbacks->sleepTicks(callbacks->user, kPostChainSettleTicks);
         }
-        callbacks->readPosition(callbacks->user, &outPosition);
+        readPlayer(outPosition);
         if (!isGlobal && hasIssuedAction)
         {
             awaitLanding(tx, start, outPosition, view);
-            if (runtime::isSameFloorCrossing(tx) && isShortOfCrossing(tx, start, outPosition))
+            if (!hasNoPlayer() && runtime::isSameFloorCrossing(tx)
+                && isShortOfCrossing(tx, start, outPosition))
             {
                 retryUnmovedCrossing(tx, start, outPosition, view);
             }
@@ -950,7 +1003,7 @@ namespace ww::exec
         return WwStatus::Arrived;
     }
 
-    WwStatus Executor::awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at) const
+    WwStatus Executor::awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at)
     {
         if (tx.chainCount == 0)
         {
@@ -966,9 +1019,8 @@ namespace ww::exec
         {
             return opened;
         }
-        WwTile now{};
-        callbacks->readPosition(callbacks->user, &now);
-        const bool isStillHere = chebyshev(now, at) <= kRangeNearTiles;
+        WwTile now = at;
+        const bool isStillHere = readPlayer(now) && chebyshev(now, at) <= kRangeNearTiles;
         if (!isStillHere || interactWithLoc(tx) != LocInteract::Issued)
         {
             return WwStatus::Failed;
@@ -1050,8 +1102,11 @@ namespace ww::exec
                 return RangeStart::Started;
             }
             callbacks->sleepTicks(callbacks->user, 1);
-            WwTile pos{};
-            callbacks->readPosition(callbacks->user, &pos);
+            WwTile pos = ioPosition;
+            if (!readPlayer(pos))
+            {
+                return RangeStart::Cancelled;
+            }
             stillTicks = isSameTile(pos, ioPosition) ? stillTicks + 1 : 0;
             ioPosition = pos;
             if (stillTicks >= kRangeStillTicks && !isAtRangeTarget(tx, click, pos))
@@ -1114,10 +1169,10 @@ namespace ww::exec
                 return;
             }
             callbacks->sleepTicks(callbacks->user, kPostChainSettleTicks);
-            callbacks->readPosition(callbacks->user, &ioPosition);
+            readPlayer(ioPosition);
             awaitLanding(tx, start, ioPosition, view);
         }
-        if (!isShortOfCrossing(tx, start, ioPosition))
+        if (hasNoPlayer() || !isShortOfCrossing(tx, start, ioPosition))
         {
             return;
         }
@@ -1131,7 +1186,7 @@ namespace ww::exec
         const WwTile dest{ tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane) };
         callbacks->walkTo(callbacks->user, dest);
         callbacks->sleepTicks(callbacks->user, kPostChainSettleTicks);
-        callbacks->readPosition(callbacks->user, &ioPosition);
+        readPlayer(ioPosition);
         awaitLanding(tx, start, ioPosition, view);
     }
 
@@ -1272,7 +1327,7 @@ namespace ww::exec
                 // gets the same settle as the click, and the still count
                 // starts over from it.
                 callbacks->sleepTicks(callbacks->user, kPostChainSettleTicks);
-                callbacks->readPosition(callbacks->user, &ioPosition);
+                readPlayer(ioPosition);
                 stillPolls = 0;
                 continue;
             }
@@ -1284,8 +1339,11 @@ namespace ww::exec
             }
             ++tick;
             callbacks->sleepTicks(callbacks->user, 1);
-            WwTile pos{};
-            callbacks->readPosition(callbacks->user, &pos);
+            WwTile pos = ioPosition;
+            if (!readPlayer(pos))
+            {
+                return;
+            }
             stillPolls = isSameTile(pos, ioPosition) ? stillPolls + 1 : 0;
             ioPosition = pos;
         }
@@ -1452,6 +1510,10 @@ namespace ww::exec
                             std::span<const uint32_t> excludedTransitions,
                             runtime::SearchContext &context, runtime::Plan &outPlan)
     {
+        if (hasNoPlayer())
+        {
+            return false;  // `start` is only where the player last was
+        }
         // Snapshot host state into the reused runtime::CapabilitySnapshot
         // member. Re-plans therefore reflect mid-walk state changes (an item
         // picked up, a teleport tab newly available) at the cost of one
@@ -1634,7 +1696,7 @@ namespace ww::exec
         }
         ++io.reroutesUsed;
         excludeForReroute(transitionIndex, io.excludedTransitions);
-        callbacks->readPosition(callbacks->user, &io.position);
+        readPlayer(io.position);
         const ReplanOutcome outcome = replan(goal, context, stepIndex, io);
         if (outcome == ReplanOutcome::Restarted)
         {
@@ -2423,7 +2485,7 @@ namespace ww::exec
             // The walk poll often samples mid-stride; give the engine one
             // tick to commit the final tile before judging.
             callbacks->sleepTicks(callbacks->user, 1);
-            callbacks->readPosition(callbacks->user, &io.position);
+            readPlayer(io.position);
         }
         if (isArrived())
         {
@@ -2449,10 +2511,15 @@ namespace ww::exec
         tilesPerTick = kRunTilesPerTick;
         const uint32_t seed = fixedSeed.has_value() ? *fixedSeed : std::random_device{}();
         rng.seed(seed);
+        isPlayerLost = false;
+        isCancelledWaiting = false;
         clickRng.seed(seed ^ kClickSeedSalt);
         legCeilingTiles = kLegMaxTiles;
         legRecoverCapTiles = kLegMaxTiles;
-        callbacks->readPosition(callbacks->user, &st.position);
+        if (!readPlayer(st.position))
+        {
+            return failRun(-1, -1);
+        }
         if (isInsideGoal(st.position, goal))
         {
             emit(WwEventKind::Arrived);
@@ -2523,7 +2590,10 @@ namespace ww::exec
                 // Read afresh: the hop is measured from where the player is
                 // now, not where the last step left them (a forced move in
                 // between would put the click past the leg).
-                callbacks->readPosition(callbacks->user, &st.position);
+                if (!readPlayer(st.position))
+                {
+                    return failRun(static_cast<int32_t>(i), -1);
+                }
                 Hop hop = chooseHop(i, st.position, goal, context);
                 if (hop.isOffPlan)
                 {
@@ -2561,6 +2631,10 @@ namespace ww::exec
             // takes it off the run state.
             const std::optional<SkippedCrossing> skipped =
                 std::exchange(st.skippedCrossing, std::nullopt);
+            if (hasNoPlayer())
+            {
+                return failRun(stepIndex, -1);
+            }
             if (stepResult == WwStatus::Cancelled)
             {
                 return WwStatus::Cancelled;
@@ -2610,7 +2684,7 @@ namespace ww::exec
                 {
                     return failRun(stepIndex, static_cast<int32_t>(step.transitionIndex));
                 }
-                callbacks->readPosition(callbacks->user, &st.position);
+                readPlayer(st.position);
                 if (!report.isDisplaced)
                 {
                     // A displaced player is no fault of the leg. A stalled
