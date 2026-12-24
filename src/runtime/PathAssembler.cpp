@@ -113,20 +113,28 @@ namespace ww::runtime
             }
         };
 
-        // Breadth-first over the box around the origin. From a goal a step may
-        // enter a tile an object fills (a bank booth, a counter), so what is
-        // reached is the side the goal is served from. From the player's tile
-        // the walk is the game's: only standable tiles are entered, and the
-        // origin's own wall bits are not trusted, since the player stands there.
-        ReachField reachAround(WorldView &view, bool isFromPlayer, int32_t originX,
-                               int32_t originY, int32_t plane)
+        enum class ReachRule : uint8_t
         {
+            OverObjects,  // from a goal: also enters tiles an object fills (a bank booth, a
+                          // counter), so what is reached is the side it is served from
+            Walk,         // from a tile to stand on: only standable tiles are entered
+            Player,       // Walk, but the origin's own wall bits are not trusted, since the
+                          // player really stands there
+        };
+
+        // Breadth-first over the box around the origin.
+        ReachField reachAround(WorldView &view, ReachRule rule, int32_t originX, int32_t originY,
+                               int32_t plane)
+        {
+            const bool isWalk = rule != ReachRule::OverObjects;
             ReachField field{originX, originY};
             field.add(originX, originY, 0u);
             for (std::size_t head = 0; head < field.count; ++head)
             {
                 const auto [x, y] = field.tiles[head];
-                const uint32_t fromClip = isFromPlayer && head == 0 ? 0u : view.clipAt(x, y, plane);
+                const uint32_t fromClip = rule == ReachRule::Player && head == 0
+                    ? 0u
+                    : view.clipAt(x, y, plane);
                 const uint8_t steps = field.stepsPlusOne[field.slot(x, y)];
                 for (const ReachStep &step : kReachSteps)
                 {
@@ -135,7 +143,7 @@ namespace ww::runtime
                     if (!field.isInBox(nx, ny) || field.isReached(nx, ny)
                         || (fromClip & step.fromWall) != 0u
                         || (view.clipAt(nx, ny, plane) & step.toWall) != 0u
-                        || (isFromPlayer && !view.isStandable(nx, ny, plane)))
+                        || (isWalk && !view.isStandable(nx, ny, plane)))
                     {
                         continue;
                     }
@@ -301,7 +309,7 @@ namespace ww::runtime
         {
             return requireArea ? isLinkedStandIn(x, y, plane, startArea) : standIn(x, y);
         };
-        const ReachField reach = reachAround(*view, false, goalX, goalY, plane);
+        const ReachField reach = reachAround(*view, ReachRule::OverObjects, goalX, goalY, plane);
         const auto direct = [&](int32_t x, int32_t y)
         {
             return reach.isReachedDirectly(x, y) && preferred(x, y);
@@ -337,7 +345,7 @@ namespace ww::runtime
                    && findNearestTile(goalX, goalY, kGoalSnapRadius, false, untried, tile.x, tile.y))
             {
                 tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
-                walkable[out.count] = reachAround(*view, true, tile.x, tile.y, plane);
+                walkable[out.count] = reachAround(*view, ReachRule::Walk, tile.x, tile.y, plane);
                 out.add(tile);
             }
         };
@@ -347,9 +355,10 @@ namespace ww::runtime
         const bool isFound =
             findNearestTile(goalX, goalY, kGoalSnapRadius, false, preferred, nearest.x, nearest.y)
             || findNearestTile(goalX, goalY, kGoalSnapRadius, false, standIn, nearest.x, nearest.y);
-        // With areas it is tried even in one that failed: the Wilderness rule
-        // goes by the tile, so a route may exist to this one alone.
-        if (isFound && (requireArea || !isTried(nearest.x, nearest.y)))
+        // Always held, also where isTried says a route would fail, so that no goal
+        // loses the route it had: the Wilderness rule goes by the tile, and in an
+        // instance a failed search rules this one out at no cost.
+        if (isFound)
         {
             nearest.area = requireArea ? view->areaAt(nearest.x, nearest.y, plane) : -1;
             out.add(nearest);
@@ -384,7 +393,9 @@ namespace ww::runtime
                                          int32_t &outY) const
     {
         const ReachField reach =
-            reachAround(*view, origin == ReachOrigin::Player, originX, originY, plane);
+            reachAround(*view, origin == ReachOrigin::Player ? ReachRule::Player
+                                                             : ReachRule::OverObjects,
+                        originX, originY, plane);
         for (std::size_t i = 0; i < reach.count; ++i)
         {
             const auto [x, y] = reach.tiles[i];
