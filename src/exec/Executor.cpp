@@ -220,7 +220,24 @@ namespace ww::exec
         // agility obstacle, a refused teleport). A budget of their own, so
         // falling into a pit does not spend the stuck-recovery budget, and
         // bounded, so a transition that never lands cannot loop forever.
+        // Global teleports and local transitions have this many each: finding
+        // every teleport blocked can take three casts, and the walk that
+        // follows still needs its way round a dead door.
         constexpr int32_t kMaxReroutes = 3;
+
+        // Places the game may refuse to teleport the player to before the rest
+        // of the run is planned on foot. What refuses one can refuse them all
+        // (Teleport Block, for five minutes), and nothing the walker reads says
+        // so; each further try stands still for a whole chain and spends a
+        // reroute. Places, not casts: a lodestone has two rows to one tile (the
+        // ability book and the map), both refused when it alone is dead.
+        constexpr std::size_t kMaxRefusedPlaces = 2;
+
+        // The movement categories of global teleports.
+        constexpr uint32_t kTeleportMoves =
+            (1U << static_cast<uint32_t>(format::MoveCategory::Teleports))
+            | (1U << static_cast<uint32_t>(format::MoveCategory::Lodestones))
+            | (1U << static_cast<uint32_t>(format::MoveCategory::OtherChains));
 
         // A route around a local transition that landed off course is refused
         // as a detour when it costs more than kDetourCostFactor times the route
@@ -915,6 +932,7 @@ namespace ww::exec
             // around it; one who moved anyway (a late teleport) fails the run.
             callbacks->readPosition(callbacks->user, &outPosition);
             outReport.isChainRefused = isSameTile(outPosition, start);
+            outReport.isTeleportRefused = outReport.isChainRefused;
         }
         if (chainResult != WwStatus::Arrived)
         {
@@ -945,6 +963,8 @@ namespace ww::exec
             }
         }
         outReport.isOffCourse = didAct && hasMissedLanding(tx, start, outPosition, view);
+        outReport.isTeleportRefused =
+            isGlobal && outReport.isOffCourse && isLeftBehind(start, outPosition);
         return WwStatus::Arrived;
     }
 
@@ -1359,6 +1379,11 @@ namespace ww::exec
         return runtime::isSameFloorCrossing(tx) && isOnNearSide(tx, start, at);
     }
 
+    bool Executor::isLeftBehind(const WwTile &start, const WwTile &at)
+    {
+        return at.plane == start.plane && chebyshev(at, start) <= kLegMaxTiles;
+    }
+
     Executor::LocInteract Executor::interactWithLoc(const format::TransitionRecord &tx) const
     {
         const WwTile origin{ tx.originX, tx.originY, static_cast<int32_t>(tx.originPlane) };
@@ -1443,7 +1468,8 @@ namespace ww::exec
         {
             snapshot.excludeTransition(transitionIndex);
         }
-        snapshot.disableMoves(disabledMoves, artifact->moveCategories(), artifact->membersOnly());
+        const uint32_t moves = isOnFoot ? disabledMoves | kTeleportMoves : disabledMoves;
+        snapshot.disableMoves(moves, artifact->moveCategories(), artifact->membersOnly());
         snapshot.setAvoidBoxes(callerAvoidBoxes);
 
         // Re-derive the scene's dynamic-region grid on every (re-)plan, for the
@@ -1467,7 +1493,14 @@ namespace ww::exec
     {
         emit(WwEventKind::ReplanStarted, stepIndex);
         io.rangeClick.reset();
-        if (!planFrom(io.position, goal, io.excludedTransitions, context, plan))
+        bool isPlanned = planFrom(io.position, goal, io.excludedTransitions, context, plan);
+        if (!isPlanned && isOnFoot)
+        {
+            // No way on foot: the teleports not refused yet are all there is.
+            isOnFoot = false;
+            isPlanned = planFrom(io.position, goal, io.excludedTransitions, context, plan);
+        }
+        if (!isPlanned)
         {
             return ReplanOutcome::Failed;
         }
@@ -1597,6 +1630,32 @@ namespace ww::exec
         }
     }
 
+    void Executor::noteRefusedTeleport(uint32_t transitionIndex)
+    {
+        const format::TransitionRecord &tx = artifact->transitions()[transitionIndex];
+        const WwTile place{ tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane) };
+        const bool isKnown = std::any_of(refusedPlaces.begin(), refusedPlaces.end(),
+                                         [&](const WwTile &p) { return isSameTile(p, place); });
+        if (!isKnown)
+        {
+            refusedPlaces.push_back(place);
+        }
+        isOnFoot = refusedPlaces.size() >= kMaxRefusedPlaces;
+    }
+
+    bool Executor::spendReroute(uint32_t transitionIndex, RunState &io) const
+    {
+        const format::TransitionRecord &tx = artifact->transitions()[transitionIndex];
+        const bool isGlobal = (tx.flags & format::kTransitionFlagGlobalOrigin) != 0;
+        int32_t &used = isGlobal ? io.teleportReroutesUsed : io.reroutesUsed;
+        if (used >= kMaxReroutes)
+        {
+            return false;
+        }
+        ++used;
+        return true;
+    }
+
     void Executor::excludeForReroute(uint32_t transitionIndex,
                                      std::vector<uint32_t> &ioExcluded) const
     {
@@ -1615,12 +1674,11 @@ namespace ww::exec
                                                RunState &io, WwStatus &outStatus)
     {
         const int32_t txIndex = static_cast<int32_t>(transitionIndex);
-        if (io.reroutesUsed >= kMaxReroutes)
+        if (!spendReroute(transitionIndex, io))
         {
             outStatus = failRun(stepIndex, txIndex);
             return false;
         }
-        ++io.reroutesUsed;
         excludeForReroute(transitionIndex, io.excludedTransitions);
         callbacks->readPosition(callbacks->user, &io.position);
         const ReplanOutcome outcome = replan(goal, context, stepIndex, io);
@@ -1638,12 +1696,11 @@ namespace ww::exec
                                           runtime::SearchContext &context, int32_t stepIndex,
                                           RunState &io, WwStatus &outStatus)
     {
-        if (io.reroutesUsed >= kMaxReroutes)
+        if (!spendReroute(transitionIndex, io))
         {
             outStatus = failRun(stepIndex, static_cast<int32_t>(transitionIndex));
             return false;
         }
-        ++io.reroutesUsed;
         // Without the exclusion the planner, asked the same question from
         // the same place, picks the same transition again, so a transport
         // that never lands was chosen, missed and chosen again until the
@@ -2383,6 +2440,8 @@ namespace ww::exec
         const uint32_t seed = fixedSeed.has_value() ? *fixedSeed : std::random_device{}();
         rng.seed(seed);
         clickRng.seed(seed ^ kClickSeedSalt);
+        refusedPlaces.clear();
+        isOnFoot = false;
         legCeilingTiles = kLegMaxTiles;
         legRecoverCapTiles = kLegMaxTiles;
         callbacks->readPosition(callbacks->user, &st.position);
@@ -2480,6 +2539,10 @@ namespace ww::exec
             const RangeClick *clicked = rangeClick.has_value() ? &*rangeClick : nullptr;
             const WwStatus stepResult = executeStep(i, hopTiles, goal, clicked, stopAt, isPartWay,
                                                     context.view, st.position, report);
+            if (report.isTeleportRefused)
+            {
+                noteRefusedTeleport(plan.steps[i].transitionIndex);
+            }
             // Only the step right after a skip may blame it, so every step
             // takes it off the run state.
             const std::optional<SkippedCrossing> skipped =
