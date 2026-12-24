@@ -6308,6 +6308,106 @@ namespace ww::cli
             return failures;
         }
 
+        // Four lodestones round Varrock's fountain, all by the map pick and the
+        // first by the ability-book cast too: five ways to teleport there.
+        const char *const kVarrockTeleportsFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Fountain", "x": 3213, "y": 3428, "plane": 0, "component": 17,
+                "routes": [
+                  { "name": "ability book",
+                    "requirements": { "varbit": { "id": 50990, "value": 0 } },
+                    "chain": [ { "click": [1461, 1, 1, 234] }, { "wait": 18 } ] }
+                ] },
+              { "name": "Fountain west", "x": 3211, "y": 3428, "plane": 0, "component": 18 },
+              { "name": "Fountain east", "x": 3215, "y": 3428, "plane": 0, "component": 19 },
+              { "name": "Fountain south", "x": 3213, "y": 3426, "plane": 0, "component": 20 }
+            ]
+          }
+        })";
+        constexpr std::size_t  kVarrockTeleportCount = 5;
+        constexpr exec::WwTile kFountain{ 3213, 3428, 0 };
+        constexpr exec::WwTile kLumbridgeCourt{ 3234, 3222, 0 };
+
+        // One run to the fountain with the chains' clicks on `inert` interfaces
+        // refused.
+        struct BlockedTeleportCase
+        {
+            const char               *label;
+            exec::WwTile              start;
+            std::vector<std::int32_t> inert;
+            exec::WwStatus            wantStatus;
+            int                       wantTeleports;
+            bool                      isWalkWanted;
+        };
+
+        std::size_t runBlockedTeleports(const format::ArtifactReader &reader,
+                                        runtime::ContextPool &pool, const BlockedTeleportCase &c)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, c.start.x,
+                                              c.start.y, c.start.plane);
+            harness.transitionDest  = kFountain;
+            harness.inertInterfaces = c.inert;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ kFountain.x, kFountain.y, kFountain.plane, 3 });
+
+            std::printf("  exec:   blocked-teleports %s status=%d (expect %d) teleports=%d"
+                        " (expect %d) walked=%d (expect %d) replans=%d\n",
+                        c.label, static_cast<int>(status), static_cast<int>(c.wantStatus),
+                        harness.teleportEvents, c.wantTeleports, harness.walkToCalls > 0 ? 1 : 0,
+                        c.isWalkWanted ? 1 : 0, harness.replanStartedEvents);
+            printCallPattern("blocked-teleports ", harness);
+            std::size_t failures = status == c.wantStatus ? 0u : 1u;
+            failures += harness.teleportEvents == c.wantTeleports ? 0u : 1u;
+            failures += (harness.walkToCalls > 0) == c.isWalkWanted ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7b: every teleport refused, as Teleport Block does, with a way
+        // on foot: two are tried, then the run walks there. One refused cast
+        // alone does not turn teleports off, and where there is no way on foot
+        // the run tries teleports until its reroutes are spent, as before. The
+        // old executor did that in the first case too and failed on the start
+        // tile.
+        std::size_t testBlockedTeleports(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   blocked-teleports test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kVarrockTeleportsFixture) != kVarrockTeleportCount)
+            {
+                std::printf("  exec:   blocked-teleports fixture did not append its rows\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFountain.x, kFountain.y, kFountain.plane) < 0
+                || view.areaAt(kLumbridgeCourt.x, kLumbridgeCourt.y, kLumbridgeCourt.plane) < 0)
+            {
+                std::printf("  exec:   blocked-teleports test skipped (no Lumbridge or Varrock)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            const std::vector<std::int32_t> all{ kAbilityBook, kMinimap, kLodestoneMap };
+            std::size_t failures = runBlockedTeleports(
+                reader, pool, { "all", kLumbridgeCourt, all, exec::WwStatus::Arrived, 2, true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "one", kLumbridgeCourt, { kAbilityBook }, exec::WwStatus::Arrived, 2, false });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "no-way-on-foot", kOffMapStart, all, exec::WwStatus::Failed, 4, false });
+            return failures;
+        }
+
         // One dead-chain run: the chains' interfaces in `closed` never open, every
         // other chain click lands on the lodestone.
         struct DeadChainCase
@@ -7059,6 +7159,7 @@ namespace ww::cli
         failures += report.record("exec/range-stop-walls", testRangeStopWalls(ctx));
         failures += report.record("exec/ffi", testFfi(ctx, artifactPath));
         failures += report.record("exec/refused-teleport", testRefusedTeleport(artifactPath));
+        failures += report.record("exec/blocked-teleports", testBlockedTeleports(artifactPath));
         failures += report.record("exec/dead-chain", testDeadChainTeleport(artifactPath));
         failures += report.record("exec/worn-direct", testWornDirectItem(artifactPath));
         failures += report.record("exec/worn-gate", testWornGate(artifactPath));
