@@ -182,8 +182,9 @@ namespace ww::runtime
         // tile behind the wall is often just as near: a sink in a Seers' Village
         // house (2699,3472) sent every walk to the grass outside. The last is
         // there because the goal's own side can be out of reach (a locked door),
-        // and a route that ends behind the wall beats none. Empty when the goal
-        // is buried too deep in blocked terrain for any walkable stand-in.
+        // and a route that ends behind the wall beats none. Never a tile in one
+        // of this plan's avoid boxes. Empty when the goal is buried too deep in
+        // blocked terrain, or avoided ground, for any walkable stand-in.
         //
         // `requireArea` demands the stand-in also belong to a baked area — the
         // static-world case, where a tile with no area is unreachable by
@@ -210,8 +211,9 @@ namespace ww::runtime
                                 const GoalTile &goal, int32_t goalPlane,
                                 const CapabilitySnapshot *capabilities, Plan &outPlan);
 
-        // Standable, in a baked area, and that area is the start's or one some
-        // baked edge touches, so a route can get there.
+        // Standable, outside this plan's avoid boxes, in a baked area, and that
+        // area is the start's or one some baked edge touches, so a route can get
+        // there.
         bool isLinkedStandIn(int32_t x, int32_t y, int32_t plane, int32_t startArea) const;
 
         // `area` is not the start's and no baked edge touches it: nothing can
@@ -303,9 +305,11 @@ namespace ww::runtime
         // The query's avoid areas (CapabilitySnapshot::avoidAreas) that hold
         // for this plan: every one except a box holding the start or the
         // goal, which is lifted, because a walk could otherwise never leave or
-        // reach that tile. Decided with the Wilderness rule, from the query's
-        // own endpoints (after the goal snap), never from a sub-route's: a
-        // transition landing inside a box is refused, not taken as a start.
+        // reach that tile. Decided once per assemble, from the start and goal
+        // the caller gave, before either is moved to a tile beside it: a box
+        // over such a tile still holds, and another side is looked for. Nor is
+        // a sub-route's end one: a transition landing inside a box is refused,
+        // not taken as a start.
         void decideAvoidBoxes(const CapabilitySnapshot *capabilities,
                               int32_t startX, int32_t startY, int32_t startPlane,
                               int32_t goalX, int32_t goalY, int32_t goalPlane);
