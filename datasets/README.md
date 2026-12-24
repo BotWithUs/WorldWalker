@@ -2094,6 +2094,15 @@ Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
 **Not verified live:** the six-tick wait on Goomah and whether Goomah opens an
 introductory dialogue on a character's first visit.
 
+## Removed Mort Myre swamp gate row (2026-12-24)
+
+One row sent the swamp gate's east leaf 3506 (3444,3458) to 3431,3328, deep in
+the swamp and 130 tiles off, for a cost of 3. The gate is an ordinary wall door:
+both leaves (3506, and 3507 at 3443,3458) offer `Open` and span one tile. The
+door deriver already crosses 3507 both ways and 3506 northward. The row held
+3506's north tile, so the deriver left out the way south; without the row it
+makes that one too.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
