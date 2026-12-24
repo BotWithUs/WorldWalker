@@ -153,10 +153,11 @@ namespace ww::exec
         constexpr int32_t kMaxInteractionHint = 1001;
 
         // Ticks a run waits for a player to read. The host has none during a
-        // world hop (seen for 8 to 16 ticks) or a long load, and answers with
-        // a tile nobody stands on (isPlayerTile). ~30s is past either; after
-        // that the player is taken for logged out and the run ends.
-        constexpr int32_t kNoPlayerMaxTicks = 50;
+        // world hop (seen for 8 to 16 ticks), and may have none during a ride
+        // or a long load; it answers with a tile nobody stands on
+        // (isPlayerTile). After ~60s the player is taken for logged out and
+        // the run ends.
+        constexpr int32_t kNoPlayerMaxTicks = 100;
 
         // Transition-step tunables. Interface-open polling lets the executor
         // wait for an interact-opened dialog before clicking inside it; the

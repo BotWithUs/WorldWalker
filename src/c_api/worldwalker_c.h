@@ -164,7 +164,7 @@ typedef struct WwGoal
 #define WW_EVENT_REPLAN_STARTED       4  /* re-invoking the planner in-process */
 #define WW_EVENT_ARRIVED              5  /* reached the acceptance set */
 #define WW_EVENT_FAILED               6  /* unrecoverable error */
-#define WW_EVENT_PLAYER_LOST          7  /* no player to read for about 30 s (logged out);
+#define WW_EVENT_PLAYER_LOST          7  /* no player to read for about 60 s (logged out);
                                             WW_EVENT_FAILED follows */
 
 /* Single progress event. stepIndex and transitionIndex are -1 when not
