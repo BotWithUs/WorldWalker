@@ -1639,10 +1639,13 @@ the bridge over the Salve. The cache decode lost three links in it:
   3440,9885, a pocket with no exit. The barrier puts the player on the
   bridge (the RS wiki; SkillingWithUs's Salve crossing), whose west end
   3428,3485 is Morytania's area and the landing of the Gibson row for the
-  barrier, which also named `object_id` 0. The row lands there now and
-  confirms the warning it raises, interface 1262, with a blind
-  `COMPONENT` click on 1262:2 (`action [57, 1, -1, 82706434]`, the click
-  PathWithUs sends) two ticks after the barrier.
+  barrier, which also named `object_id` 0. The row lands there now. The
+  barrier can raise the content warning, interface 1262; the executor
+  confirms it, as it does for any loc (see "The climb warning" above). The
+  row used to click 1262:2 itself, and that step failed the walk of an
+  account that had switched the warning off: it waited for an interface that
+  never opened, with the player already across (removed 2026-12-24). The two
+  tick wait stays, so the row costs what it did.
 
 The tunnel 102095 east of the temple (`MYQ7_PATERDOMUS_TUNNEL_ENTRANCE`,
 3422,3485, landing 3440,9884 south of the barrier) is cheaper than the
