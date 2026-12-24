@@ -104,6 +104,14 @@ namespace ww::runtime
                       int32_t goalX, int32_t goalY, int32_t goalPlane,
                       const CapabilitySnapshot *capabilities, Plan &outPlan);
 
+        // After assemble() returned false: whether an exact search stopped at
+        // its tile cap on the way, so a route may exist all the same. False
+        // means that there is none. Speaks of the last assemble() only.
+        bool hasGivenUp() const
+        {
+            return isSearchCut;
+        }
+
         // The exact search behind improveWithRouteSearch, so a test can lower
         // its tile cap and read what the last plan settled.
         RouteSearch &exactSearch()
@@ -346,7 +354,7 @@ namespace ww::runtime
         //
         // True when that settles the query: ioBest is the cheapest route,
         // within kMinSaving, or there is none. False when the search gave up,
-        // which says nothing.
+        // which says nothing and sets isSearchCut.
         bool improveWithRouteSearch(bool isStartOnMap, int32_t startX, int32_t startY,
                                     int32_t startPlane, int32_t goalX, int32_t goalY,
                                     int32_t goalPlane, const CapabilitySnapshot *capabilities,
@@ -479,6 +487,7 @@ namespace ww::runtime
         std::vector<RouteOrigin> originScratch;          // reusable scratch for routeSearch's origins
         Route route;                                     // reusable scratch for the route it finds
         bool isLegBlocked{false};                        // the query in flight had a leg nothing could walk
+        bool isSearchCut{false};                         // an exact search of the last query gave up (hasGivenUp)
     };
 }
 

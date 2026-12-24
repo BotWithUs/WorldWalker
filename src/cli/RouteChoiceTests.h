@@ -16,7 +16,8 @@
 //   - a start off the map, which teleports in first;
 //   - a crossing between two tiles of one area;
 //   - an instance, whose plan stays a plain walk;
-//   - the exact search's tile cap being hit, which keeps the plan it had;
+//   - the exact search's tile cap being hit, which keeps the plan it had, or
+//     without one is told apart from "no route", in the error text too;
 //   - a goal closed off by avoid areas, refused unless something lands inside.
 // Every plan's steps are also checked to join up.
 //

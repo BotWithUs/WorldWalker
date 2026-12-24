@@ -2,7 +2,9 @@
 
 #include "c_api/worldwalker_c.h"
 #include "cli/SyntheticMap.h"
+#include "format/Artifact.h"
 #include "format/ArtifactReader.h"
+#include "runtime/CapabilitySnapshot.h"
 #include "runtime/InstanceMap.h"
 #include "runtime/PathAssembler.h"
 #include "runtime/RouteSearch.h"
@@ -429,6 +431,41 @@ namespace
         return failures;
     }
 
+    // Avoid areas one tile thick that close a square ring round a goal.
+    std::array<WwArea, 4> moatRound(const WwTile &goal)
+    {
+        constexpr std::int32_t kReach = 4;
+        const std::int32_t minX = goal.x - kReach;
+        const std::int32_t minY = goal.y - kReach;
+        const std::int32_t maxX = goal.x + kReach;
+        const std::int32_t maxY = goal.y + kReach;
+        return { { { goal.plane, minX, maxY, maxX, maxY },
+                   { goal.plane, minX, minY, maxX, minY },
+                   { goal.plane, minX, minY, minX, maxY },
+                   { goal.plane, maxX, minY, maxX, maxY } } };
+    }
+
+    // An avoid box cuts the corridor on the way to the nearer door. The other
+    // door still leads in.
+    struct CutLeg
+    {
+        SyntheticMap  map;
+        WwTile        start{ kBase + 30, kBase + 6, 0 };
+        WwTile        goal{ kBase + 10, kBase + 41, 0 };
+        WwArea        avoid{ 0, kBase + 34, kBase + 5, kBase + 36, kBase + 7 };
+        std::uint32_t otherDoor{0};
+    };
+
+    CutLeg cutLeg()
+    {
+        CutLeg cut;
+        cut.map.open(box(5, 5, 60, 7));
+        cut.map.open(box(5, 40, 12, 42));
+        cut.map.addDoor(at(40, 6), at(8, 41), 3.0f);
+        cut.otherDoor = cut.map.addDoor(at(6, 6), at(12, 41), 3.0f);
+        return cut;
+    }
+
     // The search gives up at its cap and the plan is the one the area graph
     // led to, whole; with the cap back the same context finds the short way.
     int checkTileCap()
@@ -456,21 +493,75 @@ namespace
             + report(open >= kHallTripLow && open <= kHallTripHigh, "search works after a cap", detail);
     }
 
-    // ---- A goal nobody can reach ----------------------------------------------
-
-    // Avoid areas one tile thick that close a square ring round a goal.
-    std::array<WwArea, 4> moatRound(const WwTile &goal)
+    // With no plan to keep, a search cut short says so, and the next query's
+    // answer is its own: refused for good without the other door, then found.
+    int checkTileCapWithoutPlan()
     {
-        constexpr std::int32_t kReach = 4;
-        const std::int32_t minX = goal.x - kReach;
-        const std::int32_t minY = goal.y - kReach;
-        const std::int32_t maxX = goal.x + kReach;
-        const std::int32_t maxY = goal.y + kReach;
-        return { { { goal.plane, minX, maxY, maxX, maxY },
-                   { goal.plane, minX, minY, maxX, minY },
-                   { goal.plane, minX, minY, minX, maxY },
-                   { goal.plane, maxX, minY, maxX, maxY } } };
+        constexpr std::size_t kTinyCap = 10;
+        const CutLeg cut = cutLeg();
+        OpenedMap map(cut.map, "wwcli_routes_cap_cut.wwa");
+        const ww::format::ArtifactReader reader(map.file());
+        ww::runtime::SearchContext context(reader);
+        ww::runtime::RouteSearch &search = context.assembler.exactSearch();
+        ww::format::WildernessRegion box{};
+        box.minX = cut.avoid.minX;
+        box.minY = cut.avoid.minY;
+        box.maxX = cut.avoid.maxX;
+        box.maxY = cut.avoid.maxY;
+        ww::runtime::CapabilitySnapshot account;
+        account.admitEveryRequirement();
+        account.setAvoidBoxes(std::span(&box, 1));
+        const auto isPlanned = [&]
+        {
+            ww::runtime::Plan planned;
+            return context.assembler.assemble(cut.start.x, cut.start.y, 0, cut.goal.x, cut.goal.y, 0,
+                                              &account, planned);
+        };
+
+        search.setTileCap(kTinyCap);
+        const bool isCutShort = !isPlanned() && context.assembler.hasGivenUp();
+        int failures = report(isCutShort && search.settledTiles() == kTinyCap, "cap hit without a plan",
+                              "after " + std::to_string(search.settledTiles()) + " tiles");
+        search.setTileCap(ww::runtime::RouteSearch::kTileCap);
+        failures += report(isPlanned() && !context.assembler.hasGivenUp(), "found once the cap is back", "");
+        search.setTileCap(kTinyCap);
+        isPlanned();
+        search.setTileCap(ww::runtime::RouteSearch::kTileCap);
+        account.excludeTransition(cut.otherDoor);
+        failures += report(!isPlanned() && !context.assembler.hasGivenUp(), "refused for good after a cap hit", "");
+        return failures;
     }
+
+    // The real cap, through the C ABI. The start's field has more tiles than a
+    // search may settle, and the only door out of it is closed off. The goal's
+    // field is too large for the goal to be recognised as shut in.
+    int checkGaveUpText()
+    {
+        constexpr std::int32_t kFieldTiles = 1472;
+        static_assert(static_cast<std::size_t>(kFieldTiles) * kFieldTiles > ww::runtime::RouteSearch::kTileCap);
+        SyntheticMap drawn;
+        drawn.open(box(0, 0, kFieldTiles - 1, kFieldTiles - 1));
+        drawn.open(box(1600, 0, 1799, 199));
+        drawn.open(box(1600, 300, 1610, 310));
+        drawn.addDoor(at(700, 700), at(1700, 100), 3.0f);
+        OpenedMap map(drawn, "wwcli_routes_vast.wwa");
+        const std::array<WwArea, 4> moat = moatRound(tile(700, 700));
+        Query q{ tile(2, 2), tile(1750, 150) };
+        q.avoid = moat;
+        const Planned cut = plan(map.abi(), q);
+        const std::string cutText = ww_last_error();
+        int failures = report(cut.status == WW_ERR_NOT_FOUND && cut.steps.empty()
+                                  && cutText.find("gave up") != std::string::npos,
+                              "text of a search that gave up", cutText);
+
+        const Planned none = plan(map.abi(), Query{ tile(2, 2), tile(1605, 305) });
+        const std::string noneText = ww_last_error();
+        failures += report(none.status == WW_ERR_NOT_FOUND
+                               && noneText == "ww_query: no route from start to goal",
+                           "text of the refusal after it", noneText);
+        return failures;
+    }
+
 
     // The moat is refused, and only while nothing lands inside it.
     int checkShutInGoal()
@@ -546,25 +637,17 @@ namespace
         return failures;
     }
 
-    // An avoid box cuts the corridor on the way to the nearer door. The other
-    // door still leads in.
     int checkCutLeg()
     {
-        SyntheticMap drawn;
-        drawn.open(box(5, 5, 60, 7));
-        drawn.open(box(5, 40, 12, 42));
-        drawn.addDoor(at(40, 6), at(8, 41), 3.0f);
-        const std::uint32_t open = drawn.addDoor(at(6, 6), at(12, 41), 3.0f);
-        OpenedMap map(drawn, "wwcli_routes_cut.wwa");
-        const WwArea cut{ 0, kBase + 34, kBase + 5, kBase + 36, kBase + 7 };
-        Query q{ tile(30, 6), tile(10, 41) };
-        q.avoid = std::span(&cut, 1);
+        const CutLeg cut = cutLeg();
+        OpenedMap map(cut.map, "wwcli_routes_cut.wwa");
+        Query q{ cut.start, cut.goal };
+        q.avoid = std::span(&cut.avoid, 1);
         Planned p;
         int failures = map.expectCost("cut leg, other door", q, 28.0f, 30.0f, p);
-        failures += report(usesTransition(p, open), "takes the other door", describe(p));
+        failures += report(usesTransition(p, cut.otherDoor), "takes the other door", describe(p));
 
-        const std::uint32_t only = open;
-        q.excluded = std::span(&only, 1);
+        q.excluded = std::span(&cut.otherDoor, 1);
         const Planned none = plan(map.abi(), q);
         failures += report(none.status == WW_ERR_NOT_FOUND, "cut leg, no other door", describe(none));
         return failures;
@@ -690,7 +773,9 @@ int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
         failures += checkSameAreaCrossing();
         failures += checkInstance();
         failures += checkTileCap();
+        failures += checkTileCapWithoutPlan();
         failures += checkShutInGoal();
+        failures += checkGaveUpText();
         if (wwaPath != nullptr)
         {
             failures += checkReportedWalks(wwaPath, teleportDir);

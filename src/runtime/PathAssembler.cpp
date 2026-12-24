@@ -838,6 +838,7 @@ namespace ww::runtime
     {
         outPlan.steps.clear();
         outPlan.cost = 0.0f;
+        isSearchCut = false;
         isWildernessAvoided = false;
         avoidBoxes.clear();
         fenceBoxes.clear();
@@ -1283,6 +1284,7 @@ namespace ww::runtime
         const RouteResult result = routeSearch.findRoute(originScratch, goal, rules, limit, route);
         if (result != RouteResult::Found)
         {
+            isSearchCut = isSearchCut || result == RouteResult::GaveUp;
             return result == RouteResult::NothingCheaper;
         }
         if (!appendRoute(startX, startY, startPlane, found))

@@ -816,7 +816,10 @@ ww_result ww_query_opts(ww_artifact                *artifact,
 
         if (!ok)
         {
-            setLastError("ww_query: no route from start to goal");
+            setLastError(lease->assembler.hasGivenUp()
+                             ? "ww_query: gave up looking for a route from start to goal: the search "
+                               "reached its size limit, so there may still be one"
+                             : "ww_query: no route from start to goal");
             return WW_ERR_NOT_FOUND;
         }
 
