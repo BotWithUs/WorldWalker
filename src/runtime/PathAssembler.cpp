@@ -648,6 +648,13 @@ namespace ww::runtime
         return true;
     }
 
+    void PathAssembler::appendGate(const TileHopStep &hop, int32_t plane, Plan &outPlan) const
+    {
+        const TilePoint &at = tilePath.tiles[hop.tileIndex];
+        outPlan.steps.push_back({StepKind::Transition, static_cast<uint8_t>(plane), 0u,
+                                 at.x, at.y, hop.transitionIndex});
+    }
+
     bool PathAssembler::appendWalkSegment(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
                                           int32_t plane, int32_t area, Plan &outPlan)
     {
@@ -655,7 +662,8 @@ namespace ww::runtime
         {
             return false;
         }
-        const WalkFence fence{fenceBoxesFor(area), freeToPlayFenceFor(area)};
+        const WalkFence fence{fenceBoxesFor(area), freeToPlayFenceFor(area),
+                              area != TileSearch::kAnyArea};
         if (!tileSearch->findPath(fromX, fromY, toX, toY, plane, area, fence, tilePath))
         {
             return false;
@@ -673,9 +681,19 @@ namespace ww::runtime
         const std::size_t stepCount = (n - 1u + kWalkStepTiles - 1u) / kWalkStepTiles;
         outPlan.steps.reserve(outPlan.steps.size() + stepCount);
         std::size_t cursor = 0;
+        auto hop = tilePath.hops.begin();
         while (cursor < n - 1)
         {
-            const std::size_t next = std::min(cursor + kWalkStepTiles, n - 1);
+            // The walk stops at the next gate, which takes one tile to cross.
+            const std::size_t walkEnd = hop != tilePath.hops.end() ? hop->tileIndex : n - 1;
+            if (cursor == walkEnd)
+            {
+                appendGate(*hop, plane, outPlan);
+                ++hop;
+                ++cursor;
+                continue;
+            }
+            const std::size_t next = std::min(cursor + kWalkStepTiles, walkEnd);
             const TilePoint &tp = tilePath.tiles[next];
             if (!pushWalk(outPlan, tp.x, tp.y, plane))
             {
@@ -1080,6 +1098,7 @@ namespace ww::runtime
         const auto [goalX, goalY, goalArea] = goal;
         decideWilderness(isInWilderness(*artifact, startX, startY, startPlane),
                          goalX, goalY, goalPlane);
+        tileSearch->admitGates(capabilities, fenceBoxes);
 
         // Teleport seeds feed both the inter-area backbone search and the
         // goal-area landing optimisation, so build them once up front. In
@@ -1145,6 +1164,7 @@ namespace ww::runtime
         const auto [goalX, goalY, goalArea] = goal;
         // The start is an instance or unbaked ground, never a Wilderness box.
         decideWilderness(false, goalX, goalY, goalPlane);
+        tileSearch->admitGates(capabilities, fenceBoxes);
         buildGlobalTeleportSeeds(capabilities);
         if (seedScratch.empty())
         {

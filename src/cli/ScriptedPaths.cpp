@@ -6,6 +6,7 @@
 #include "format/MoveCategory.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
+#include "runtime/InstanceMap.h"
 #include "runtime/PathAssembler.h"
 #include "runtime/TeleportPolicy.h"
 #include "runtime/TileScan.h"
@@ -1292,6 +1293,77 @@ namespace
             && (span > 1 || tx.objectId == 9300 || tx.objectId == 37703);
     }
 
+    // Whether the planner's route across Varrock's east gate uses it.
+    bool plansThroughEastGate(const ww::format::ArtifactReader &reader,
+                              ww::runtime::PathAssembler &assembler,
+                              const ww::runtime::CapabilitySnapshot &caps, bool &outIsPlanned)
+    {
+        ww::runtime::Plan plan;
+        outIsPlanned = assembler.assemble(3270, 3428, 0, 3277, 3428, 0, &caps, plan);
+        return std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &step)
+        {
+            return step.kind == ww::runtime::StepKind::Transition
+                && isVarrockGate(reader.transitions()[step.transitionIndex]);
+        });
+    }
+
+    // The same through the planner: the gate is used, and a re-plan told it is
+    // excluded, or that it lies in an avoid area, goes round. In an instance
+    // whose chunks copy that very ground tile for tile, so the baked gate has
+    // the right coordinates and only the instance rule keeps it out, no route
+    // takes it.
+    const char *checkPlannedGate(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                                 ww::runtime::PathAssembler &assembler,
+                                 const ww::format::WildernessRegion &farSide)
+    {
+        bool isPlanned = false;
+        const ww::runtime::CapabilitySnapshot plain;
+        if (!plansThroughEastGate(reader, assembler, plain, isPlanned))
+        {
+            return "planner: Varrock's east gate not used";
+        }
+        ww::runtime::CapabilitySnapshot excluding;
+        for (std::size_t i = 0; i < reader.transitions().size(); ++i)
+        {
+            if (isVarrockGate(reader.transitions()[i]))
+            {
+                excluding.excludeTransition(static_cast<std::uint32_t>(i));
+            }
+        }
+        if (plansThroughEastGate(reader, assembler, excluding, isPlanned) || !isPlanned)
+        {
+            return "planner: excluded gate used again, or no way round";
+        }
+        ww::runtime::CapabilitySnapshot avoiding;
+        avoiding.setAvoidBoxes({&farSide, 1u});
+        if (plansThroughEastGate(reader, assembler, avoiding, isPlanned) || !isPlanned)
+        {
+            return "planner: gate landing in an avoid area used, or no way round";
+        }
+        // 40 by 40 chunks from (3072,3264): Varrock and the way round the gate.
+        constexpr std::int32_t kChunks = 40;
+        constexpr std::int32_t kBaseX = 3072 / 8;
+        constexpr std::int32_t kBaseY = 3264 / 8;
+        std::vector<std::int32_t> grid(static_cast<std::size_t>(4 * kChunks * kChunks),
+                                       ww::runtime::InstanceMap::kNoChunk);
+        for (std::int32_t gx = 0; gx < kChunks; ++gx)
+        {
+            for (std::int32_t gy = 0; gy < kChunks; ++gy)
+            {
+                grid[static_cast<std::size_t>(gx * kChunks + gy)] =
+                    ((kBaseX + gx) << 14) | ((kBaseY + gy) << 3);
+            }
+        }
+        ww::runtime::InstanceMap map;
+        map.assign(kBaseX / 8, kBaseY / 8, kChunks, kChunks, grid.data(), grid.size());
+        view.setInstance(&map);
+        const bool isInstanced = view.isInstanced() && view.isStandable(3270, 3428, 0);
+        const bool isGateUsed = plansThroughEastGate(reader, assembler, plain, isPlanned);
+        view.setInstance(nullptr);
+        return isInstanced && isPlanned && !isGateUsed
+            ? nullptr : "planner: gate used in an instance, or no route there";
+    }
+
     // Category 13 - a gate inside a walk obeys what every crossing does. On
     // Varrock's east gate: excluded transitions, disabled moves, avoid areas
     // and a requirement each refuse it, and a walk that does not ask for gates
@@ -1299,7 +1371,7 @@ namespace
     // go when it is avoided, the members-only ones on a free-to-play query, and
     // none is an obstacle whose requirement the data lacks.
     CaseResult gateRules(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
-                         const char *wwaPath)
+                         ww::runtime::PathAssembler &assembler, const char *wwaPath)
     {
         const auto fail = [](const char *why) { return CaseResult{"gate_rules", Outcome::Fail, why}; };
         const auto txs = reader.transitions();
@@ -1356,6 +1428,11 @@ namespace
         {
             return fail("gate landing in an avoid area used");
         }
+        const char *plannerFailure = checkPlannedGate(reader, view, assembler, box);
+        if (plannerFailure != nullptr)
+        {
+            return fail(plannerFailure);
+        }
         const auto countIf = [&](const std::vector<std::uint32_t> &gates, auto &&test)
         {
             return std::count_if(gates.begin(), gates.end(), test);
@@ -1407,7 +1484,7 @@ int runScriptedPaths(const char *wwaPath)
             goalSameSide(view, assembler),
             varrockWestBank(reader, assembler),
             gateShortCuts(reader, assembler),
-            gateRules(reader, view, wwaPath),
+            gateRules(reader, view, assembler, wwaPath),
         };
         int passed  = 0;
         int failed  = 0;

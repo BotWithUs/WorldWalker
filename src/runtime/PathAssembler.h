@@ -299,6 +299,10 @@ namespace ww::runtime
         // Decided once per assemble from the query's own endpoints, never from
         // a sub-route's: a teleport landing is a sub-route start, and deciding
         // there would let a landing inside the Wilderness unlock it.
+        //
+        // Goes by the tile the plan ends on, so it runs once per end tile tried,
+        // after decideAvoidBoxes. Each call is followed by admitGates: the gates
+        // a walk may take depend on both decisions.
         void decideWilderness(bool isStartInside, int32_t goalX, int32_t goalY,
                               int32_t goalPlane);
 
@@ -346,9 +350,14 @@ namespace ww::runtime
         // Refine (fromX, fromY) -> (toX, toY) inside `area` and append WALK
         // steps to outPlan. Each step's target advances at most kWalkStepTiles
         // along the refined path; the final step always lands on the end tile.
-        // A zero-distance refinement appends nothing.
+        // A zero-distance refinement appends nothing. A gate on the path (see
+        // TileSearch::admitGates) becomes a Transition step between two walks;
+        // never with TileSearch::kAnyArea, for an instance or a boat.
         bool appendWalkSegment(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
                                int32_t plane, int32_t area, Plan &outPlan);
+
+        // The Transition step for one gate of tilePath.
+        void appendGate(const TileHopStep &hop, int32_t plane, Plan &outPlan) const;
 
         // Take one baked area edge from the cursor: walk inside edge.fromArea to
         // the underlying transition's interact tile, emit the Transition step,

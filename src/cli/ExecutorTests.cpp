@@ -172,6 +172,9 @@ namespace ww::cli
             // interact on it answers 0, as the host does for a loc it cannot
             // find near the origin (Shantay Pass's gate, 2 tiles from the row).
             bool              isBrokenLocAbsent;
+            // With landingRecords: every loc with one of these ids is broken as
+            // well, for a gate whose two leaves are both shut.
+            std::span<const std::int32_t> brokenLocIds;
             // SimulateTransition: every interact walks the player onto the
             // origin tile it names and never takes them across, as a door's
             // Open does (Amberfell bank, 2026-09-30). With
@@ -903,7 +906,9 @@ namespace ww::cli
                 h->brokenOrigin   = origin;
             }
             const bool isBroken =
-                objectId == h->brokenObjectId && isSameTile(origin, h->brokenOrigin);
+                (objectId == h->brokenObjectId && isSameTile(origin, h->brokenOrigin))
+                || std::find(h->brokenLocIds.begin(), h->brokenLocIds.end(), objectId)
+                       != h->brokenLocIds.end();
             if (isBroken)
             {
                 ++h->brokenInteracts;
@@ -6964,6 +6969,84 @@ namespace ww::cli
         }
     }
 
+    namespace
+    {
+        // Varrock's east gate, two leaves side by side. A way round exists, so
+        // both its sides lie in one area and the executor cannot tell by area
+        // which side the player is on.
+        constexpr std::int32_t kEastGateLeaves[] = { 45853, 45855 };
+        constexpr exec::WwTile kEastGateNear{ 3273, 3429, 0 };       // a leaf's own near tile
+        constexpr exec::WwTile kEastGateTileShort{ 3272, 3429, 0 };  // one tile before it
+        constexpr exec::WwGoal kEastGateGoal{ 3283, 3429, 0, 0 };
+
+        // How the gate answers a click.
+        enum class GateState : std::uint8_t
+        {
+            OneLeafShut,   // the first leaf clicked never opens, the other does
+            Shut,          // neither opens: only the long way round is left
+            Open,          // no closed loc to click
+            OpenDeadClick, // open, and every click reaches the hidden closed loc
+        };
+
+        struct GateRun
+        {
+            const char   *name;
+            GateState     state;
+            exec::WwTile  start;
+        };
+
+        // Test 9: the gate shut, half shut or already open, clicked from its own
+        // tile and from a tile short of it. A shut leaf is refused, never taken
+        // for crossed: the run goes by the other leaf, or the long way round,
+        // without a walk stalling at the gate. An open one is walked through
+        // with no re-plan.
+        std::size_t testSameAreaGate(ExecContext &ctx, const GateRun &run)
+        {
+            const bool isShut = run.state == GateState::OneLeafShut || run.state == GateState::Shut;
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, run.start.x,
+                                              run.start.y, run.start.plane);
+            harness.landingRecords     = ctx.reader.transitions();
+            harness.brokenLandingsLeft = run.state == GateState::Open ? 0 : 99;
+            harness.isBrokenLocAbsent  = run.state == GateState::Open;
+            if (run.state == GateState::Shut)
+            {
+                harness.brokenLocIds = kEastGateLeaves;
+            }
+            // A shut gate's wall holds the walk; an open one lets it through.
+            harness.walkView = isShut ? &ctx.view : nullptr;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kEastGateGoal);
+
+            const bool isGateClicked =
+                harness.hasBrokenLoc
+                && std::find(std::begin(kEastGateLeaves), std::end(kEastGateLeaves),
+                             harness.brokenObjectId) != std::end(kEastGateLeaves);
+            std::printf("  exec:   gate %s status=%d (expect 0) gate-clicked=%d (expect 1)"
+                        " shut-clicks=%d interacts=%d replans=%d (expect %s) stucks=%d (expect 0)\n",
+                        run.name, static_cast<int>(status), isGateClicked ? 1 : 0,
+                        harness.brokenInteracts, harness.interactCalls,
+                        harness.replanStartedEvents, isShut ? ">= 1" : "0", harness.stuckEvents);
+            printCallPattern("gate ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += isGateClicked ? 0u : 1u;
+            failures += (harness.replanStartedEvents >= 1) == isShut ? 0u : 1u;
+            failures += harness.stuckEvents == 0 ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        constexpr GateRun kGateRuns[] = {
+            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear },
+            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort },
+            { "exec/gate-shut", GateState::Shut, kEastGateNear },
+            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort },
+            { "exec/gate-open", GateState::Open, kEastGateNear },
+            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear },
+        };
+    }
+
     std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
                                  HarnessFailures &report)
     {
@@ -7068,6 +7151,10 @@ namespace ww::cli
         failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
         failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
         failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
+        for (const GateRun &run : kGateRuns)
+        {
+            failures += report.record(run.name, testSameAreaGate(ctx, run));
+        }
         return failures;
     }
 }
