@@ -615,6 +615,43 @@ namespace
         return failures;
     }
 
+    // What a context keeps for the exact search stays bounded, whatever it
+    // has planned: the reported walks, then walks right across the map.
+    int checkKeptMemory(const char *wwaPath)
+    {
+        constexpr std::size_t kMostBytes = std::size_t{16} << 20;
+        constexpr std::array<std::array<WwTile, 2>, 4> kAcross{ {
+            { { { 34, 3211, 0 }, { 3360, 9408, 0 } } },
+            { { { 2259, 6823, 0 }, { 3848, 7742, 0 } } },
+            { { { 754, 2199, 0 }, { 2137, 3363, 1 } } },
+            { { { 2992, 3358, 0 }, { 5532, 2380, 0 } } },
+        } };
+        const ww::format::ArtifactReader reader(wwaPath);
+        ww::runtime::SearchContext context(reader);
+        const ww::runtime::RouteSearch &search = context.assembler.exactSearch();
+        std::size_t mostKept = 0;
+        std::size_t mostTiles = 0;
+        const auto planOne = [&](const WwTile &start, const WwTile &goal)
+        {
+            ww::runtime::Plan planned;
+            context.assembler.assemble(start.x, start.y, start.plane, goal.x, goal.y, goal.plane, planned);
+            mostKept = std::max(mostKept, search.scratchBytes());
+            mostTiles = std::max(mostTiles, search.settledTiles());
+            context.view.trimCache();
+        };
+        for (const ReportedWalk &walk : kReportedWalks)
+        {
+            planOne(walk.start, walk.goal);
+        }
+        for (const std::array<WwTile, 2> &walk : kAcross)
+        {
+            planOne(walk[0], walk[1]);
+        }
+        return report(mostTiles > 0 && mostKept <= kMostBytes, "memory kept between plans",
+                      std::to_string(mostKept) + " bytes at most, after up to " + std::to_string(mostTiles)
+                          + " tiles");
+    }
+
     // With every teleport to try, a goal shut in by avoid areas once took
     // half a minute to refuse.
     int checkShutInGoalOnMap(const char *wwaPath, const char *teleportDir)
@@ -658,6 +695,7 @@ int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
         {
             failures += checkReportedWalks(wwaPath, teleportDir);
             failures += checkShutInGoalOnMap(wwaPath, teleportDir);
+            failures += checkKeptMemory(wwaPath);
         }
         else
         {

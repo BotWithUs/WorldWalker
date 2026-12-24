@@ -21,8 +21,9 @@
 // Every plan's steps are also checked to join up.
 //
 // Layer 2, with an artifact: long walks people reported, each held to a cost
-// a shorter route is known to reach, and a closed-off goal that must be
-// refused in seconds. Prints "artifact SKIP" without one.
+// a shorter route is known to reach; a closed-off goal that must be refused
+// in seconds; and a limit on the memory a planning context keeps. Prints
+// "artifact SKIP" without one.
 //
 // Returns 0 when every check passes.
 int runRouteChoiceTests(const char *wwaPath, const char *teleportDir);
