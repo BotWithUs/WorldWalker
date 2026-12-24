@@ -139,6 +139,15 @@ namespace ww::cli
             // it. It answers 1 (in combat) for this many reads, then 0.
             int               inCombatReadsLeft;
             int               combatReads;
+            // Fights to come, one step each: the check after a step (a read of
+            // the combat varbit alone, where a plan's read carries every id)
+            // finds the player in combat, and the check after the next step
+            // finds the fight over. When the last fight ends, walk clicks move
+            // no one for stallTicks ticks.
+            int               fightsLeft;
+            bool              isFighting;
+            int               stallTicks;
+            int               stallTicksLeft;
             // SimulateTransition: interact answers 0 ("no such loc here") and
             // does not move the player, as the host does for a loc it cannot
             // find near the origin.
@@ -531,6 +540,26 @@ namespace ww::cli
             return 0;
         }
 
+        // The combat varbit while the harness has fights (fightsLeft): a check
+        // after a step starts the next fight or ends the one going on; a
+        // plan's read changes nothing.
+        std::int32_t readFight(ExecHarness *h, bool isStepCheck)
+        {
+            if (!isStepCheck)
+            {
+                return h->isFighting ? 1 : 0;
+            }
+            if (!h->isFighting)
+            {
+                h->isFighting = true;
+                --h->fightsLeft;
+                return 1;
+            }
+            h->isFighting = false;
+            h->stallTicksLeft = h->fightsLeft == 0 ? h->stallTicks : 0;
+            return 0;
+        }
+
         extern "C" void harnessReadVarbits(void *user, const std::int32_t *ids, size_t count,
                                            std::int32_t *out)
         {
@@ -558,6 +587,10 @@ namespace ww::cli
                 {
                     --h->inCombatReadsLeft;
                     out[i] = 1;
+                }
+                else if (h->isFighting || h->fightsLeft > 0)
+                {
+                    out[i] = readFight(h, count == 1u);
                 }
             }
             if (hasOtherId)
@@ -821,6 +854,10 @@ namespace ww::cli
             {
                 h->pendingLandingTicks = 0;
                 ++h->cancelledLandings;
+                return;
+            }
+            if (h->stallTicksLeft > 0)
+            {
                 return;
             }
             if (h->droppedWalkClicks > 0)
@@ -1313,6 +1350,7 @@ namespace ww::cli
             ExecHarness *h = static_cast<ExecHarness *>(user);
             ++h->sleepTicksCalls;
             h->ticksSlept += ticks;
+            h->stallTicksLeft = std::max(0, h->stallTicksLeft - ticks);
             for (std::int32_t t = 0; t < ticks; ++t)
             {
                 walkOneTick(h);
@@ -6055,6 +6093,67 @@ namespace ww::cli
             return failures;
         }
 
+        // Lumbridge to Falador's bank on foot, no crossing on the way: some
+        // twenty hops, enough for the fights below at two hops each.
+        constexpr exec::WwTile kLumbridgeYard{ 3233, 3222, 0 };
+        constexpr exec::WwGoal kFaladorGoal{ 2965, 3378, 0, 1 };
+
+        // The most re-plans a run may spend on teleports coming back after a
+        // fight, and on being stuck, as specified.
+        constexpr int kMaxFightReplans = 8;
+        constexpr int kMaxStuckReplans = 3;
+
+        struct FightCase
+        {
+            const char    *label;
+            int            fights;
+            int            stallTicks;
+            exec::WwStatus status;
+            int            minReplans;
+            int            maxReplans;
+        };
+        constexpr FightCase kFightsThenStall{ "then-stall", 4, 20, exec::WwStatus::Arrived, 5,
+                                              4 + kMaxStuckReplans };
+        constexpr FightCase kFightsEndless{ "endless", std::numeric_limits<int>::max(), 0,
+                                            exec::WwStatus::Arrived, kMaxFightReplans,
+                                            kMaxFightReplans };
+        constexpr FightCase kFightsThenHeld{ "then-held", 4, std::numeric_limits<int>::max(),
+                                             exec::WwStatus::Failed, 4 + kMaxStuckReplans,
+                                             4 + kMaxStuckReplans };
+
+        // Test 4d: the re-plan at the end of a fight does not come out of the
+        // budget for being stuck. Four fights and then a stall of 20 ticks
+        // arrive; a walk fought all the way stops re-planning at a limit of
+        // its own and still arrives; and a player held for good after four
+        // fights still fails on the stuck budget. The old executor had spent
+        // that budget on the first three fights.
+        std::size_t testFightReplans(ExecContext &ctx, const FightCase &c)
+        {
+            runtime::Plan plan;
+            if (!planLikeExecutor(ctx, kLumbridgeYard, kFaladorGoal, plan))
+            {
+                std::printf("  exec:   fights %s test skipped (no Falador route)\n", c.label);
+                return 0;
+            }
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateInstantWalk,
+                                              kLumbridgeYard.x, kLumbridgeYard.y,
+                                              kLumbridgeYard.plane);
+            harness.fightsLeft = c.fights;
+            harness.stallTicks = c.stallTicks;
+            const exec::WwStatus status = runSeeded(ctx, harness, kFaladorGoal, 1);
+
+            const int replans = harness.replanStartedEvents;
+            std::printf("  exec:   fights %s status=%d (expect %d) replans=%d (expect %d..%d)"
+                        " stucks=%d\n",
+                        c.label, static_cast<int>(status), static_cast<int>(c.status), replans,
+                        c.minReplans, c.maxReplans, harness.stuckEvents);
+            printCallPattern("fights ", harness);
+            std::size_t failures = status == c.status ? 0u : 1u;
+            failures += replans >= c.minReplans && replans <= c.maxReplans ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
         // Test 5: drive the same walk-only goal as Test 2 through the public C
         // ABI (ww_executor_run) instead of constructing the C++ Executor
         // directly. Validates that the artifact / pool handles, the WwCallbacks
@@ -6994,6 +7093,9 @@ namespace ww::cli
         failures += report.record("exec/missing-loc-door", testMissingLoc(ctx, acceptUngatedDoor, "door"));
         failures += report.record("exec/missing-loc-non-door", testMissingLoc(ctx, acceptUngatedNonDoor, "non-door"));
         failures += report.record("exec/combat-end", testCombatEndReplan(ctx));
+        failures += report.record("exec/fights-then-stall", testFightReplans(ctx, kFightsThenStall));
+        failures += report.record("exec/fights-endless", testFightReplans(ctx, kFightsEndless));
+        failures += report.record("exec/fights-then-held", testFightReplans(ctx, kFightsThenHeld));
         failures += report.record("exec/dropped-click", testDroppedWalkClick(ctx));
         failures += report.record("exec/off-course-1", testOffCourseLanding(ctx, 1, true));
         failures += report.record("exec/off-course-99", testOffCourseLanding(ctx, 99, false));
