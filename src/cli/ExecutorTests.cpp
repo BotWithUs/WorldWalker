@@ -6853,8 +6853,9 @@ namespace ww::cli
             for (const NoPlayerCase &c :
                  { NoPlayerCase{ "hop-8", 8, exec::WwStatus::Arrived, 0, 150 },
                    NoPlayerCase{ "hop-16", 16, exec::WwStatus::Arrived, 0, 150 },
+                   NoPlayerCase{ "ride-80", 80, exec::WwStatus::Arrived, 0, 200 },
                    NoPlayerCase{ "logout", std::numeric_limits<int>::max(), exec::WwStatus::Failed,
-                                 1, 80 } })
+                                 1, 130 } })
             {
                 failures += runNoPlayer(reader, pool, view, c);
             }
