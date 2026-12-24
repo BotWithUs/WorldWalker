@@ -18,8 +18,8 @@
 // Many such options never open a way: the counter doors of the Varrock west
 // bank only offer `Knock-at`, a broken fence offers `Repair`, a door the map
 // already places open offers `Close`. A hop baked through one of them sends the
-// player to a wall they click until the walk gives up, so the deriver keeps a
-// door only when an option on these lists lets the player through.
+// player to a wall they click until the walk gives up, so the deriver drops a
+// door when every option it has is on the blocked list below.
 //
 // Header-only so `wwcli walltest` checks the rule without the baker.
 namespace ww::data
@@ -28,7 +28,7 @@ namespace ww::data
     {
         Passes,    // reviewed: the click takes the player to the other side
         Blocked,   // reviewed: it does not
-        Unlisted,  // nobody has reviewed this text; treated as Blocked, reported apart
+        Unlisted,  // nobody has reviewed this text: the door is kept, and reported
     };
 
     // Texts are compared in lower case with '-' and '_' read as spaces, so
@@ -155,7 +155,8 @@ namespace ww::data
     enum class DoorVerdict : uint8_t
     {
         Passable,           // `slot` lets the player through
-        Impassable,         // no option of the door does
+        Unreviewed,         // kept: none is known to, but a text is on neither list
+        Impassable,         // every option of the door is on the blocked list
         UnknownDefinition,  // the id is absent from the table (newer than the export)
     };
 
@@ -163,8 +164,7 @@ namespace ww::data
     {
         DoorVerdict verdict{DoorVerdict::UnknownDefinition};
         uint8_t slot{};      // the slot to click; the asked-for one unless Passable moved it
-        bool isUnlisted{};   // Impassable only: a text of the door is on neither list
-        std::string texts;   // Impassable only: the door's option texts, for the bake log
+        std::string texts;   // Unreviewed and Impassable: the option texts, for the bake log
     };
 
     namespace detail
@@ -200,7 +200,9 @@ namespace ww::data
     }
 
     // The slot to click on door `locId` to get through it: `clickedSlot`, the
-    // cache's choice, when that one passes, else the lowest slot that does.
+    // cache's choice, when that one passes, else the lowest slot that does. A
+    // door with a text nobody has reviewed keeps the cache's slot: dropping it
+    // could remove a working route each time the game words an option anew.
     inline DoorChoice chooseDoorOption(const OpTable &table, int32_t locId, uint8_t clickedSlot)
     {
         DoorChoice choice;
@@ -210,6 +212,7 @@ namespace ww::data
             return choice;
         }
         choice.verdict = DoorVerdict::Impassable;
+        bool isUnreviewed = false;
         detail::forEachDoorOption(table, locId, 0, [&](int32_t id, const OptionText &option)
         {
             const DoorOption kind = classifyDoorOption(id, option.text);
@@ -225,7 +228,7 @@ namespace ww::data
                 choice.verdict = DoorVerdict::Passable;
                 return;
             }
-            choice.isUnlisted = choice.isUnlisted || kind == DoorOption::Unlisted;
+            isUnreviewed = isUnreviewed || kind == DoorOption::Unlisted;
             const std::string text = normalizedOption(option.text);
             if (choice.texts.find(text) == std::string::npos)
             {
@@ -234,8 +237,11 @@ namespace ww::data
         });
         if (choice.verdict == DoorVerdict::Passable)
         {
-            choice.isUnlisted = false;
             choice.texts.clear();
+        }
+        else if (isUnreviewed)
+        {
+            choice.verdict = DoorVerdict::Unreviewed;
         }
         else if (choice.texts.empty())
         {

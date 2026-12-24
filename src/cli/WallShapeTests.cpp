@@ -214,8 +214,8 @@ namespace
 }
 
 // The rule that decides which wall locs are doors (data/DoorOptions.h): a door
-// counts only when an option of it lets a player through, and that option is
-// the one clicked. Runs on a hand-made table, so it needs no definitions.
+// whose every option is a known dead end is dropped, and one with an option that
+// lets a player through clicks that option. Runs on a hand-made table, so it needs no definitions.
 namespace
 {
     using ww::data::DoorVerdict;
@@ -231,30 +231,34 @@ namespace
         std::uint8_t clicked;
         DoorVerdict verdict;
         std::uint8_t slot;
-        bool isUnlisted;
     };
 
     std::vector<DoorOptionCase> doorOptionCases()
     {
         constexpr auto kPass = DoorVerdict::Passable;
+        constexpr auto kKeep = DoorVerdict::Unreviewed;
         constexpr auto kDrop = DoorVerdict::Impassable;
         return {
-            {"open",                    kDoor, {{0, "Open"}}, {}, 0, kPass, 0, false},
-            {"separator and case",      kDoor, {{0, "go_THROUGH"}}, {}, 0, kPass, 0, false},
-            {"bank counter door",       24389, {{0, "Knock-at"}}, {}, 0, kDrop, 0, false},
-            {"secret wall, same text",  26940, {{0, "Knock-at"}}, {}, 0, kPass, 0, false},
-            {"kept until tried",        83498, {{0, "Unlock"}}, {}, 0, kPass, 0, false},
-            {"same text elsewhere",     kDoor, {{0, "Unlock"}}, {}, 0, kDrop, 0, false},
-            {"door placed open",        kDoor, {{0, "Close"}}, {}, 0, kDrop, 0, false},
-            {"broken fence",            kDoor, {{2, "Repair"}}, {}, 2, kDrop, 2, false},
-            {"passes in another slot",  kDoor, {{0, "Shout-through"}, {1, "Open"}}, {}, 0, kPass, 1, false},
-            {"clicked slot is kept",    kDoor, {{0, "Pick-lock"}, {1, "Open"}}, {}, 0, kPass, 0, false},
-            {"clicked beats lower",     kDoor, {{0, "Open"}, {1, "Enter"}}, {}, 1, kPass, 1, false},
-            {"lowest passing slot",     kDoor, {{0, "Look"}, {3, "Enter"}, {2, "Open"}}, {}, 0, kPass, 2, false},
-            {"text on neither list",    kDoor, {{0, "Frobnicate"}}, {}, 0, kDrop, 0, true},
-            {"door through a morph",    kDoor, {}, {{}, {{0, "Open"}}}, 0, kPass, 0, false},
-            {"no morph passes",         kDoor, {}, {{{0, "Unfurl"}}, {}}, 0, kDrop, 0, false},
-            {"no option anywhere",      kDoor, {}, {}, 0, kDrop, 0, false},
+            {"open",                    kDoor, {{0, "Open"}}, {}, 0, kPass, 0},
+            {"separator and case",      kDoor, {{0, "go_THROUGH"}}, {}, 0, kPass, 0},
+            {"bank counter door",       24389, {{0, "Knock-at"}}, {}, 0, kDrop, 0},
+            {"secret wall, same text",  26940, {{0, "Knock-at"}}, {}, 0, kPass, 0},
+            {"kept until tried",        83498, {{0, "Unlock"}}, {}, 0, kPass, 0},
+            {"same text elsewhere",     kDoor, {{0, "Unlock"}}, {}, 0, kDrop, 0},
+            {"door placed open",        kDoor, {{0, "Close"}}, {}, 0, kDrop, 0},
+            {"broken fence",            kDoor, {{2, "Repair"}}, {}, 2, kDrop, 2},
+            {"passes in another slot",  kDoor, {{0, "Shout-through"}, {1, "Open"}}, {}, 0, kPass, 1},
+            {"clicked slot is kept",    kDoor, {{0, "Pick-lock"}, {1, "Open"}}, {}, 0, kPass, 0},
+            {"clicked beats lower",     kDoor, {{0, "Open"}, {1, "Enter"}}, {}, 1, kPass, 1},
+            {"lowest passing slot",     kDoor, {{0, "Look"}, {3, "Enter"}, {2, "Open"}}, {}, 0, kPass, 2},
+            {"unreviewed text is kept", kDoor, {{2, "Frobnicate"}}, {}, 2, kKeep, 2},
+            {"unreviewed, dead end",    kDoor, {{0, "Close"}, {1, "Frobnicate"}}, {}, 0, kKeep, 0},
+            {"unreviewed, way through", kDoor, {{0, "Frobnicate"}, {1, "Open"}}, {}, 0, kPass, 1},
+            {"unreviewed morph",        kDoor, {}, {{{0, "Frobnicate"}}, {}}, 0, kKeep, 0},
+            {"every option a dead end", kDoor, {{0, "Close"}, {1, "Knock"}}, {}, 0, kDrop, 0},
+            {"door through a morph",    kDoor, {}, {{}, {{0, "Open"}}}, 0, kPass, 0},
+            {"no morph passes",         kDoor, {}, {{{0, "Unfurl"}}, {}}, 0, kDrop, 0},
+            {"no option anywhere",      kDoor, {}, {}, 0, kDrop, 0},
         };
     }
 
@@ -275,11 +279,10 @@ namespace
             }
             table.locs[c.locId].morphs = std::move(morphIds);
             const ww::data::DoorChoice got = ww::data::chooseDoorOption(table, c.locId, c.clicked);
-            if (got.verdict != c.verdict || got.slot != c.slot || got.isUnlisted != c.isUnlisted)
+            if (got.verdict != c.verdict || got.slot != c.slot)
             {
-                std::printf("walltest: door option '%s' FAIL verdict=%d slot=%d unlisted=%d\n",
-                            c.name, static_cast<int>(got.verdict), static_cast<int>(got.slot),
-                            got.isUnlisted ? 1 : 0);
+                std::printf("walltest: door option '%s' FAIL verdict=%d slot=%d\n",
+                            c.name, static_cast<int>(got.verdict), static_cast<int>(got.slot));
                 ++failures;
             }
         }

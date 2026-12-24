@@ -58,8 +58,14 @@ namespace ww::data
             return t;
         }
 
+        std::string describeDoor(const ww::build::Crossing &c)
+        {
+            return "loc " + std::to_string(c.objectId) + " @ " + std::to_string(c.worldX) + ","
+                 + std::to_string(c.worldY) + "," + std::to_string(static_cast<int>(c.plane));
+        }
+
         // Points `ioLoc` at the option that lets a player through the door.
-        // False, with the door reported, when it has none.
+        // False, with the door reported, when all it has are dead ends.
         bool usePassingOption(const ww::build::Crossing &c, const OpTable &table,
                               Transition &ioLoc, CrossingReport &ioReport)
         {
@@ -67,18 +73,33 @@ namespace ww::data
             if (choice.verdict == DoorVerdict::Impassable)
             {
                 ++ioReport.impassable;
-                ImpassableDoors &group = ioReport.impassableByText[choice.texts];
-                ++group.doors;
-                group.isUnlisted = group.isUnlisted || choice.isUnlisted;
-                group.rows.push_back("loc " + std::to_string(c.objectId) + " @ "
-                                     + std::to_string(c.worldX) + "," + std::to_string(c.worldY)
-                                     + "," + std::to_string(static_cast<int>(c.plane)));
+                ioReport.impassableByText[choice.texts].push_back(describeDoor(c));
                 return false;
+            }
+            if (choice.verdict == DoorVerdict::Unreviewed)
+            {
+                ++ioReport.unreviewed;
+                ioReport.unreviewedByText[choice.texts].push_back(describeDoor(c));
             }
             ioReport.unverified += choice.verdict == DoorVerdict::UnknownDefinition ? 1u : 0u;
             ioReport.retargeted += choice.slot != ioLoc.optionIndex ? 1u : 0u;
             ioLoc.optionIndex = choice.slot;
             return true;
+        }
+
+        void printDoorsByText(const char *tag, const DoorsByText &doors)
+        {
+            for (const auto &[texts, rows] : doors)
+            {
+                std::printf("    %s %4zu  %s\n", tag, rows.size(), texts.c_str());
+            }
+            for (const auto &[texts, rows] : doors)
+            {
+                for (const std::string &row : rows)
+                {
+                    std::printf("    - %s %s: %s\n", tag, texts.c_str(), row.c_str());
+                }
+            }
         }
     }
 
@@ -190,22 +211,16 @@ namespace ww::data
         return result;
     }
 
-    void printImpassableDoors(const CrossingReport &report)
+    void printDoorOptions(const CrossingReport &report)
     {
-        std::printf("  door options: %zu doors dropped (no option lets a player through), "
-                    "%zu moved to the option that does, %zu unverified (id not in the export)\n",
+        std::printf("  door options: %zu doors dropped (every option is a dead end), "
+                    "%zu moved to the option that opens them, %zu unverified (id not in the export)\n",
                     report.impassable, report.retargeted, report.unverified);
-        for (const auto &[texts, group] : report.impassableByText)
-        {
-            std::printf("    dropped %4zu  %s%s\n", group.doors, texts.c_str(),
-                        group.isUnlisted ? "  <- UNLISTED: review it in data/DoorOptions.h" : "");
-        }
-        for (const auto &[texts, group] : report.impassableByText)
-        {
-            for (const std::string &row : group.rows)
-            {
-                std::printf("    - %s: %s\n", texts.c_str(), row.c_str());
-            }
-        }
+        std::printf("  door options: UNLISTED = %zu%s\n", report.unreviewed,
+                    report.unreviewed == 0u ? ""
+                                            : " doors kept with an option text nobody has "
+                                              "reviewed; add it to data/DoorOptions.h");
+        printDoorsByText("UNLISTED", report.unreviewedByText);
+        printDoorsByText("dropped", report.impassableByText);
     }
 }

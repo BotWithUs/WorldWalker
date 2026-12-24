@@ -14,14 +14,9 @@
 
 namespace ww::data
 {
-    // Doors not derived because no option of theirs lets a player through,
-    // grouped by the door's option texts.
-    struct ImpassableDoors
-    {
-        std::size_t doors{};
-        bool isUnlisted{};  // a text is on neither list in data/DoorOptions.h
-        std::vector<std::string> rows;  // "loc <id> @ x,y,plane", one per door
-    };
+    // Doors to name in the bake log, grouped by their option texts: one
+    // "loc <id> @ x,y,plane" line per door.
+    using DoorsByText = std::map<std::string, std::vector<std::string>>;
 
     // Counts from deriveDoorTransitions, for build-log visibility.
     struct CrossingReport
@@ -33,10 +28,12 @@ namespace ww::data
         std::size_t droppedDatasetConflict{}; // hops suppressed because a dataset transition shares the origin
         std::size_t foreignEdgeSkipped{}; // blocked edges on the door tile that are NOT the door's own
         std::size_t emitted{};            // directed Transport transitions returned (2 per crossable edge)
-        std::size_t impassable{};         // skipped: no option of the door lets a player through
+        std::size_t impassable{};         // skipped: every option of the door is a known dead end
+        std::size_t unreviewed{};         // kept: an option text is on neither list in data/DoorOptions.h
         std::size_t retargeted{};         // doors that click another slot than the cache's first
         std::size_t unverified{};         // kept: the door's id is not in the definitions
-        std::map<std::string, ImpassableDoors> impassableByText;
+        DoorsByText impassableByText;
+        DoorsByText unreviewedByText;
     };
 
     // Derive same-plane door Transitions from the cache crossings (ADR 0003/0009).
@@ -62,8 +59,8 @@ namespace ww::data
     // wrong destination standing beside it.
     //
     // `opTable` (nullable, from --op-defs) holds the option texts. With it, a
-    // door is derived only when one of its options lets a player through, and
-    // clicks that option (data/DoorOptions.h). Without it every door with any
+    // door whose every option is a known dead end is not derived, and the others
+    // click the option that lets a player through (data/DoorOptions.h). Without it every door with any
     // option is derived, dead ends included.
     TransitionModel deriveDoorTransitions(const std::vector<ww::build::Crossing> &crossings,
                                           const ww::build::CollisionLookup &lookup,
@@ -71,8 +68,9 @@ namespace ww::data
                                           const OpTable *opTable,
                                           CrossingReport *outReport);
 
-    // Prints the doors dropped by option text: a count per text, then each door.
-    void printImpassableDoors(const CrossingReport &report);
+    // Prints the doors dropped, and those kept with an unreviewed text: a count
+    // per text, then each door.
+    void printDoorOptions(const CrossingReport &report);
 }
 
 #endif  // WORLDWALKER_DATA_CROSSINGDERIVER_H
