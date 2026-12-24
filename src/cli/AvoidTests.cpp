@@ -518,6 +518,141 @@ namespace
                            "links: NULL artifact -> WW_ERR_INVALID");
         return failures;
     }
+
+    // Where a route from `start` ends: its last walk target, or the landing of
+    // the transition it finishes with.
+    WwTile endOf(CHandles &h, const Planned &p, const WwTile &start)
+    {
+        if (p.steps.empty())
+        {
+            return start;
+        }
+        WwTransitionInfo info{};
+        const WwStep &last = p.steps.back();
+        const bool isLanding = last.kind == WW_STEP_KIND_TRANSITION
+            && ww_transition_describe(h.artifact, last.transitionIndex, &info) == WW_OK;
+        return isLanding ? info.destTile : tileOf(last);
+    }
+
+    WwArea onlyTile(const WwTile &t)
+    {
+        return WwArea{ t.plane, t.x, t.y, t.x, t.y };
+    }
+
+    // One goal the planner moves to a stand tile beside it, with that tile
+    // avoided. Failure: a baseline that does not end beside the goal (nothing
+    // was moved), no route, any entry into the area, or an end more than 3
+    // tiles from the goal.
+    int expectOtherSide(CHandles &h, const char *label, const WwTile &start, const WwTile &goal,
+                        std::uint32_t disabledMoves)
+    {
+        const WwPlanOptions none = avoiding({}, disabledMoves);
+        const Planned base = plan(h, start, goal, &none);
+        const WwTile stand = endOf(h, base, start);
+        const bool isMoved = base.status == WW_OK && !isIn(onlyTile(goal), stand);
+        const WwArea box[] = { onlyTile(stand) };
+        const WwPlanOptions opts = avoiding(box, disabledMoves);
+        const Planned p = plan(h, start, goal, &opts);
+        const WwTile end = endOf(h, p, start);
+        std::string why;
+        const int entries = p.status == WW_OK ? countEntries(h, p, start, box, why) : 0;
+        const bool isNear = std::max(std::abs(end.x - goal.x), std::abs(end.y - goal.y)) <= 3;
+        const bool isPass = isMoved && p.status == WW_OK && entries == 0 && !isIn(box[0], end) && isNear;
+        return report(isPass, std::string("stand tile avoided: ") + label + " goal " + tileText(goal)
+                                  + " ends on " + tileText(stand) + ", with that tile avoided on "
+                                  + tileText(end) + ": status=" + std::to_string(p.status)
+                                  + " (expect 0) entries=" + std::to_string(entries) + " (expect 0) " + why);
+    }
+
+    // Every tile a route to the Lumbridge lodestone could end on is avoided,
+    // the lodestone's own tile is not. Failure: anything but a clear no route.
+    // Then one area over all of it, the goal's tile included: the caller put
+    // the goal inside, so it is lifted. Failure: any path but the unboxed one.
+    int testAllSidesAvoided(CHandles &h, const WwTile &goal)
+    {
+        const WwArea ring[] = {
+            WwArea{ 0, goal.x - 3, goal.y + 1, goal.x + 3, goal.y + 3 },
+            WwArea{ 0, goal.x - 3, goal.y - 3, goal.x + 3, goal.y - 1 },
+            WwArea{ 0, goal.x - 3, goal.y, goal.x - 1, goal.y },
+            WwArea{ 0, goal.x + 1, goal.y, goal.x + 3, goal.y },
+        };
+        const WwPlanOptions ringed = avoiding(ring, kNoTeleports);
+        const Planned p = plan(h, kLumbridge, goal, &ringed);
+        int failures = report(p.status == WW_ERR_NOT_FOUND && p.isPathZeroed && !p.error.empty(),
+                              "stand tile avoided: every side of " + tileText(goal) + ": status="
+                                  + std::to_string(p.status) + " (expect 2) \"" + p.error + "\"");
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwArea over[] = { boxAround(goal, 3) };
+        const WwPlanOptions inside = avoiding(over, kNoTeleports);
+        const Planned base = plan(h, kLumbridge, goal, &none);
+        const Planned lifted = plan(h, kLumbridge, goal, &inside);
+        failures += report(base.status == WW_OK && isSamePath(base, lifted),
+                           "stand tile avoided: the goal itself inside the area: same path="
+                               + std::to_string(isSamePath(base, lifted)) + " (expect 1)");
+        return failures;
+    }
+
+    // The Wilderness rule goes by the stand tile, not the goal asked for, and
+    // the avoid areas must not disturb it. (3136,9919) is solid rock just
+    // outside the Wilderness whose stand tile is inside it: refused, were the
+    // rule to go by the goal. (2976,3521) is the ditch, inside, with its stand
+    // tile outside. Failure: no route, an end on the other side of the line,
+    // or a path an area nowhere near it changes.
+    int testWildernessBesideAvoid(CHandles &h)
+    {
+        const WwArea faraway[] = { boxAround(kLumbridge, 2) };
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwPlanOptions opts = avoiding(faraway, kNoTeleports);
+        const WwTile rock{ 3136, 9919, 0 };
+        const WwTile ditch{ 2976, 3521, 0 };
+        int failures = 0;
+        for (const WwTile &goal : { rock, ditch })
+        {
+            const Planned base = plan(h, kVarrockSquare, goal, &none);
+            const Planned p = plan(h, kVarrockSquare, goal, &opts);
+            const WwTile end = endOf(h, base, kVarrockSquare);
+            const bool isExpectedSide = goal.x == rock.x ? end.x <= 3135 : end.y <= 3520;
+            failures += report(base.status == WW_OK && isExpectedSide && isSamePath(base, p),
+                               "Wilderness: goal " + tileText(goal) + " ends on " + tileText(end)
+                                   + " status=" + std::to_string(base.status)
+                                   + " (expect 0), same path with a far area="
+                                   + std::to_string(isSamePath(base, p)) + " (expect 1)");
+        }
+        return failures;
+    }
+
+    // H: a goal or a start the planner moves to a tile beside it. The area
+    // over that tile is the caller's and still holds: only an area over the
+    // goal or start the caller gave is lifted.
+    int testStandTiles(CHandles &h, bool hasTeleports)
+    {
+        const WwTile lodestone{ 3233, 3222, 0 };       // solid, open on every side
+        const WwTile banker{ 2614, 3330, 0 };          // stands in a sealed pocket behind the booths
+        const WwTile ardougne{ 2662, 3305, 0 };
+        const WwTile unbaked{ 100, 100, 0 };           // no map there: only a teleport leaves it
+        int failures = expectOtherSide(h, "blocked", kLumbridge, lodestone, kNoTeleports);
+        failures += expectOtherSide(h, "sealed pocket", ardougne, banker, kNoTeleports);
+        if (hasTeleports)
+        {
+            failures += expectOtherSide(h, "teleport out", unbaked, lodestone, 0u);
+        }
+        failures += testAllSidesAvoided(h, lodestone);
+
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const Planned base = plan(h, lodestone, kVarrockSquare, &none);
+        const WwTile first = base.steps.empty() ? lodestone : tileOf(base.steps.front());
+        const WwArea box[] = { onlyTile(first) };
+        const WwPlanOptions opts = avoiding(box, kNoTeleports);
+        const Planned p = plan(h, lodestone, kVarrockSquare, &opts);
+        std::string why;
+        const int entries = countEntries(h, p, lodestone, box, why);
+        failures += report(base.status == WW_OK && p.status == WW_OK && entries == 0,
+                           "stand tile avoided: start on " + tileText(lodestone) + " steps off onto "
+                               + tileText(first) + ", with that tile avoided: status="
+                               + std::to_string(p.status) + " (expect 0) entries="
+                               + std::to_string(entries) + " (expect 0) " + why);
+        return failures + testWildernessBesideAvoid(h);
+    }
 }
 
 int runAvoidTests(const char *wwaPath, const char *teleportDir)
@@ -537,6 +672,7 @@ int runAvoidTests(const char *wwaPath, const char *teleportDir)
     failures += testRouteLinks(h, hasTeleports);
     failures += testTeleportLandingAvoided(h, hasTeleports);
     failures += testLinksAbi(h);
+    failures += testStandTiles(h, hasTeleports);
     std::printf("avoid: %s (%d failure(s))\n", failures == 0 ? "PASS" : "FAIL", failures);
     return failures == 0 ? 0 : 1;
 }
