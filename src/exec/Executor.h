@@ -305,6 +305,13 @@ namespace ww::exec
         // teleport reads as locked and the planner only ever walks.
         void refreshRequirementValues();
 
+        // Whether teleports coming back is worth a re-plan: they were not
+        // allowed at the last plan and the budget has one left. Not once the
+        // reroutes are spent and a teleport was among what they went on (the
+        // next monster interrupts each cast): another cast lost would end the
+        // run, and the plan in hand, made without teleports, still arrives.
+        bool isFlipReplanDue(const RunState &st) const;
+
         // Emit ReplanStarted, re-invoke the planner from io.position, and
         // refresh the teleport-allowed anchor. The caller has already spent
         // the budget the re-plan belongs to (stuck recovery spends

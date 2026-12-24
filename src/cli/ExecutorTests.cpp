@@ -1272,8 +1272,8 @@ namespace ww::cli
             }
             else if (isInertClick(*h, kind, d))
             {
-                ++h->inertClicks;
                 h->inCombatReadsLeft = std::max(h->inCombatReadsLeft, h->castFightReads);
+                ++h->inertClicks;
             }
             else if (!(isNpcClick && h->isNpcAbsent))
             {
@@ -6663,75 +6663,6 @@ namespace ww::cli
             return runWornGate(reader, pool, true, landing) + runWornGate(reader, pool, false, landing);
         }
 
-        // Six lodestones round Varrock's fountain, by the map pick alone: more
-        // teleports there than a run has reroutes.
-        const char *const kFountainPicksFixture = R"({
-          "lodestones": {
-            "config": { "open_interface": 1465, "open_component": 34,
-                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
-            "destinations": [
-              { "name": "Pick 1", "x": 3213, "y": 3428, "plane": 0, "component": 17 },
-              { "name": "Pick 2", "x": 3211, "y": 3428, "plane": 0, "component": 18 },
-              { "name": "Pick 3", "x": 3215, "y": 3428, "plane": 0, "component": 19 },
-              { "name": "Pick 4", "x": 3213, "y": 3426, "plane": 0, "component": 20 },
-              { "name": "Pick 5", "x": 3211, "y": 3426, "plane": 0, "component": 21 },
-              { "name": "Pick 6", "x": 3215, "y": 3426, "plane": 0, "component": 22 }
-            ]
-          }
-        })";
-
-        // Test 4e: in combat at the first plan, and every cast interrupted by
-        // the next monster. Each fight's end may plan a teleport, and each
-        // interrupted cast spends a reroute; with the reroutes gone a further
-        // cast could only end the run, so the run keeps the way on foot it has
-        // and arrives after three.
-        std::size_t testInterruptedCasts(const char *artifactPath)
-        {
-            constexpr std::size_t  kPickCount = 6;
-            constexpr int          kWantTeleports = 3;
-            constexpr exec::WwTile kCourt{ 3234, 3222, 0 };
-            constexpr exec::WwGoal kFountainGoal{ 3213, 3428, 0, 3 };
-            if (artifactPath == nullptr)
-            {
-                std::printf("  exec:   interrupted-casts test skipped (no artifact path)\n");
-                return 0;
-            }
-            format::ArtifactReader reader(artifactPath);
-            if (appendTeleportFixture(reader, kFountainPicksFixture) != kPickCount)
-            {
-                std::printf("  exec:   interrupted-casts fixture did not append its picks\n");
-                return 1;
-            }
-            runtime::WorldView view(reader);
-            if (view.areaAt(kFountainGoal.x, kFountainGoal.y, kFountainGoal.plane) < 0
-                || view.areaAt(kCourt.x, kCourt.y, kCourt.plane) < 0)
-            {
-                std::printf("  exec:   interrupted-casts test skipped (no Lumbridge or Varrock)\n");
-                return 0;
-            }
-            runtime::ContextPool pool(reader, 1);
-            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kCourt.x,
-                                              kCourt.y, kCourt.plane);
-            harness.inertInterfaces   = { kMinimap, kLodestoneMap };
-            harness.inCombatReadsLeft = 1;
-            harness.castFightReads    = 1;
-            harness.landingRecords    = reader.transitions();
-            exec::Callbacks cb = kCallbackPrototype;
-            cb.user = &harness;
-            exec::Executor executor(reader, pool, cb, 1u);
-            const exec::WwStatus status = executor.run(kFountainGoal);
-
-            std::printf("  exec:   interrupted-casts status=%d (expect 0=Arrived) teleports=%d"
-                        " (expect %d) replans=%d\n",
-                        static_cast<int>(status), harness.teleportEvents, kWantTeleports,
-                        harness.replanStartedEvents);
-            printCallPattern("interrupted-casts ", harness);
-            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
-            failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
-            failures += harness.unexpectedActions == 0 ? 0u : 1u;
-            return failures;
-        }
-
         // A worn ring that opens the fairy ring dial and dials "dis" (faces
         // 1,0,1 by the letters adcb / ilkj / psrq), as a portable ring row does.
         const char *const kFairyRingFixture = R"({
@@ -6827,6 +6758,75 @@ namespace ww::cli
             {
                 failures += runFairyRing(reader, pool, fc, landing);
             }
+            return failures;
+        }
+
+        // Six lodestones round Varrock's fountain, by the map pick alone: more
+        // teleports there than a run has reroutes.
+        const char *const kFountainPicksFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Pick 1", "x": 3213, "y": 3428, "plane": 0, "component": 17 },
+              { "name": "Pick 2", "x": 3211, "y": 3428, "plane": 0, "component": 18 },
+              { "name": "Pick 3", "x": 3215, "y": 3428, "plane": 0, "component": 19 },
+              { "name": "Pick 4", "x": 3213, "y": 3426, "plane": 0, "component": 20 },
+              { "name": "Pick 5", "x": 3211, "y": 3426, "plane": 0, "component": 21 },
+              { "name": "Pick 6", "x": 3215, "y": 3426, "plane": 0, "component": 22 }
+            ]
+          }
+        })";
+
+        // Test 4e: in combat at the first plan, and every cast interrupted by
+        // the next monster. Each fight's end may plan a teleport, and each
+        // interrupted cast spends a reroute; with the reroutes gone a further
+        // cast could only end the run, so the run keeps the way on foot it has
+        // and arrives after three.
+        std::size_t testInterruptedCasts(const char *artifactPath)
+        {
+            constexpr std::size_t  kPickCount = 6;
+            constexpr int          kWantTeleports = 3;
+            constexpr exec::WwTile kCourt{ 3234, 3222, 0 };
+            constexpr exec::WwGoal kFountainGoal{ 3213, 3428, 0, 3 };
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   interrupted-casts test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kFountainPicksFixture) != kPickCount)
+            {
+                std::printf("  exec:   interrupted-casts fixture did not append its picks\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFountainGoal.x, kFountainGoal.y, kFountainGoal.plane) < 0
+                || view.areaAt(kCourt.x, kCourt.y, kCourt.plane) < 0)
+            {
+                std::printf("  exec:   interrupted-casts test skipped (no Lumbridge or Varrock)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kCourt.x,
+                                              kCourt.y, kCourt.plane);
+            harness.inertInterfaces   = { kMinimap, kLodestoneMap };
+            harness.inCombatReadsLeft = 1;
+            harness.castFightReads    = 1;
+            harness.landingRecords    = reader.transitions();
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kFountainGoal);
+
+            std::printf("  exec:   interrupted-casts status=%d (expect 0=Arrived) teleports=%d"
+                        " (expect %d) replans=%d\n",
+                        static_cast<int>(status), harness.teleportEvents, kWantTeleports,
+                        harness.replanStartedEvents);
+            printCallPattern("interrupted-casts ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
             return failures;
         }
 
