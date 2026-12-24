@@ -273,10 +273,17 @@ namespace ww::runtime
 
         enum class BoatRoute : uint8_t
         {
-            NotABoats,  // no end afloat, or no water in reach of the end ashore
+            NotABoats,  // no end afloat, no water in reach of the end ashore, or
+                        // refused to a free-to-play account whatever the boxes
             Rowed,
             Blocked,    // a boat's, but the avoid areas leave no way over the water
         };
+
+        // Whether the free-to-play rule alone, with no avoid box, refuses the
+        // row between two water tiles. Always false for a query without that
+        // rule or without boxes. Needs the view in boat mode.
+        bool isRowRefusedToFree(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
+                                int32_t plane);
 
         // Plan a route rowed over lake water (boat_water) when the player is
         // afloat, or when the goal is afloat and the player stands within

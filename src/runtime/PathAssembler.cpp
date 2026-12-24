@@ -624,6 +624,20 @@ namespace ww::runtime
         return isWhollyFree ? nullptr : freeToPlayLand;
     }
 
+    bool PathAssembler::isRowRefusedToFree(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
+                                           int32_t plane)
+    {
+        // Without boxes the answer never hangs on them: a failed row is a
+        // failed row, and the caller's own search gives it.
+        if (freeToPlayLand == nullptr || avoidBoxes.empty())
+        {
+            return false;
+        }
+        const WalkFence landOnly{{}, freeToPlayFenceFor(TileSearch::kAnyArea)};
+        return !tileSearch->findPath(fromX, fromY, toX, toY, plane, TileSearch::kAnyArea, landOnly,
+                                     tilePath);
+    }
+
     PathAssembler::BoatRoute PathAssembler::assembleBoatRoute(int32_t startX, int32_t startY,
                                                               int32_t startPlane, int32_t goalX,
                                                               int32_t goalY, int32_t goalPlane,
@@ -662,6 +676,14 @@ namespace ww::runtime
                                  : isLineClear(avoidBoxes, startX, startY, x, y, startPlane);
         };
         view->setBoatMode(true);
+        // Whether the trip is a boat's at all is settled on the nearest tiles,
+        // before the boxes move either: a box may take a route away, never open
+        // one to a free-to-play account that has none without it.
+        if (isRowRefusedToFree(fromX, fromY, toX, toY, startPlane))
+        {
+            view->setBoatMode(false);
+            return BoatRoute::NotABoats;
+        }
         Plan rowed;
         const auto row = [&]()
         {
