@@ -52,7 +52,7 @@ namespace
         explicit Contest(const SyntheticMap &drawn)
             : map(drawn),
               plain(map, kWindow),
-              path(std::filesystem::temp_directory_path() / "wwcli_routes_contest.wwa")
+              path(ww::cli::scratchMapPath("wwcli_routes_contest.wwa"))
         {
             map.write(path.string());
             reader = std::make_unique<ww::format::ArtifactReader>(path.string());

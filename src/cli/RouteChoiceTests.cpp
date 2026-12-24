@@ -176,7 +176,7 @@ namespace
     public:
         OpenedMap(const SyntheticMap &source, const char *name)
             : map(source),
-              path(std::filesystem::temp_directory_path() / name)
+              path(ww::cli::scratchMapPath(name))
         {
             map.write(path.string());
             handles = std::make_unique<CHandles>(path.string().c_str(), nullptr);

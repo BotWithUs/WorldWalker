@@ -4,6 +4,7 @@
 #include "format/Artifact.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <utility>
@@ -93,6 +94,10 @@ namespace ww::cli
         std::vector<format::WildernessRegion> wildernessList;
         std::vector<format::F2pBoxRecord> freeLandList;
     };
+
+    // Where a test writes the map called `name`: in the temporary folder, under
+    // a name no other running wwcli uses, so two may run side by side.
+    std::filesystem::path scratchMapPath(const std::string &name);
 }
 
 #endif  // WORLDWALKER_CLI_SYNTHETICMAP_H

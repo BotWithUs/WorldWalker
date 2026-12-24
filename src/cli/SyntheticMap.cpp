@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -371,5 +373,11 @@ namespace ww::cli
         {
             throw std::runtime_error("SyntheticMap: cannot write " + path);
         }
+    }
+
+    std::filesystem::path scratchMapPath(const std::string &name)
+    {
+        static const std::string run = std::to_string(std::random_device{}());
+        return std::filesystem::temp_directory_path() / (run + "_" + name);
     }
 }
