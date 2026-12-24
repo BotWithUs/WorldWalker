@@ -6918,14 +6918,14 @@ namespace ww::cli
         }
 
         // Test 4e: in combat at the first plan, and every cast interrupted by
-        // the next monster. Each fight's end may plan a teleport, and each
-        // interrupted cast spends a reroute; with the reroutes gone a further
-        // cast could only end the run, so the run keeps the way on foot it has
-        // and arrives after three.
+        // the next monster. Each fight's end may plan a teleport, and a cast
+        // lost to a fight counts as refused. The six picks go to six places,
+        // so the second lost cast is the second place refused: the run goes on
+        // foot from there and arrives, however many monsters are still to come.
         std::size_t testInterruptedCasts(const char *artifactPath)
         {
             constexpr std::size_t  kPickCount = 6;
-            constexpr int          kWantTeleports = 3;
+            constexpr int          kWantTeleports = 2;
             constexpr exec::WwTile kCourt{ 3234, 3222, 0 };
             constexpr exec::WwGoal kFountainGoal{ 3213, 3428, 0, 3 };
             if (artifactPath == nullptr)

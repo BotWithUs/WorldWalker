@@ -1534,22 +1534,6 @@ namespace ww::exec
         return inCombat != 1;
     }
 
-    bool Executor::isFlipReplanDue(const RunState &st) const
-    {
-        if (st.isTeleAllowedAtLastPlan || st.flipReplansUsed >= kMaxFlipReplans)
-        {
-            return false;
-        }
-        if (st.reroutesUsed < kMaxReroutes)
-        {
-            return true;
-        }
-        const auto txs = artifact->transitions();
-        return std::none_of(st.excludedTransitions.begin(), st.excludedTransitions.end(),
-                            [&](uint32_t index)
-                            { return (txs[index].flags & format::kTransitionFlagGlobalOrigin) != 0; });
-    }
-
     bool Executor::replanOnBudget(const WwGoal &goal, runtime::SearchContext &context,
                                   int32_t stepIndex, RunState &io, WwStatus &outTerminal)
     {
@@ -2637,7 +2621,8 @@ namespace ww::exec
                 continue;
             }
             const bool isTeleAllowedNow = isTeleAllowedLive(st.position);
-            if (isTeleAllowedNow && isFlipReplanDue(st))
+            if (isTeleAllowedNow && !st.isTeleAllowedAtLastPlan
+                && st.flipReplansUsed < kMaxFlipReplans)
             {
                 ++st.flipReplansUsed;
                 WwStatus terminal = WwStatus::Failed;
