@@ -63,7 +63,7 @@ jobs:
           }
           Write-Host "OK: worldwalker + wwcli built, wwbuild correctly skipped"
 
-      # These suites are self-contained: no artifact, no cache, no datasets.
+      # No artifact and no cache here; walltest also reads datasets/held_doors.json.
       # Branch on $LASTEXITCODE, never on $? -- see docs/artifact-delivery.md section 1.
       - name: wwcli walltest (wall shape/rotation table)
         run: |
