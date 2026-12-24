@@ -18499,17 +18499,18 @@
     "dest_plane": 0
   },
   {
-    "name": "Boats",
+    "name": "Leave",
     "object_id": 110591,
     "x": 2136,
     "y": 7105,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
-    "option_index": 0,
+    "option_index": 4,
     "dest_x": 2595,
     "dest_y": 3412,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Boats",
@@ -18659,17 +18660,33 @@
     "dest_plane": 0
   },
   {
-    "name": "Boats",
-    "object_id": 110859,
+    "name": "Deep Sea Fishing hub - Goomah",
+    "object_id": 0,
     "x": 2593,
     "y": 3411,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
-    "option_index": 0,
+    "option_index": 2,
     "dest_x": 2135,
     "dest_y": 7107,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "npc": {
+      "first_id": 25190,
+      "last_id": 25190
+    },
+    "chain": [
+      {
+        "wait": 6
+      }
+    ],
+    "members": true,
+    "requirements": {
+      "skill": {
+        "id": 10,
+        "level": 68
+      }
+    }
   },
   {
     "name": "Boats",

@@ -1986,6 +1986,23 @@ as before.
 **Not verified live:** the dial turn direction (V1: clockwise adds one), the
 six-tick settle, and that the ring lands exactly on its loc tile.
 
+## Deep Sea Fishing hub boats (2026-12-24)
+
+Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
+
+- **Entry (`2593,3411,0` -> `2135,7107,0`):** the previous row clicked loc
+  `110859` op 0, which is the Fishing Guild `Noticeboard` (`Inspect`), not a
+  boat. Replaced with NPC `25190` (`Goomah`, op 0 `Talk to`, op 2 `Travel`),
+  `option_index` 2, `members: true`, and `skill` `{id: 10, level: 68}`
+  (Fishing 68).
+- **Exit (`2136,7105,0` -> `2595,3412,0`):** loc `110591` (`Rowboat`) has ops
+  `0=Bank`, `1=Collect`, `2=Load Last Preset from`, `3=Deposit all fish`,
+  `4=Leave`. The previous row clicked `option_index` 0 (`Bank`); updated to
+  `option_index` 4 (`Leave`).
+
+**Not verified live:** the six-tick wait on Goomah and whether Goomah opens an
+introductory dialogue on a character's first visit.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
