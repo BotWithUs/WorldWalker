@@ -51,7 +51,7 @@ namespace ww::build
     {
         constexpr std::string_view kVerbs[] = {
             "jump", "squeeze", "climb", "crawl", "traverse", "cross", "step", "swing",
-            "balance", "vault", "scale", "leap",
+            "balance", "vault", "scale", "leap", "grapple", "slash",
         };
         return std::any_of(std::begin(kVerbs), std::end(kVerbs),
                            [&](std::string_view verb) { return text.starts_with(verb); });

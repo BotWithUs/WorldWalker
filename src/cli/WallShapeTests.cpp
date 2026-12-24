@@ -454,7 +454,7 @@ namespace
         // Each word on its own, so that none can go missing from the list.
         for (const char *option : {"Jump-over", "Squeeze-past", "Climb-into", "Crawl-through",
                                    "Traverse", "Cross", "Step-over", "Swing-on", "Balance-across",
-                                   "Vault", "Scale", "Leap_across"})
+                                   "Vault", "Scale", "Leap_across", "Grapple", "Slash"})
         {
             cases.push_back({option, 5, {0, 0, 1, 0}, option, false, HopWorth::UngatedObstacle});
         }
