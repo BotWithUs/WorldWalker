@@ -676,14 +676,8 @@ namespace ww::runtime
                                  : isLineClear(avoidBoxes, startX, startY, x, y, startPlane);
         };
         view->setBoatMode(true);
-        // Whether the trip is a boat's at all is settled on the nearest tiles,
-        // before the boxes move either: a box may take a route away, never open
-        // one to a free-to-play account that has none without it.
-        if (isRowRefusedToFree(fromX, fromY, toX, toY, startPlane))
-        {
-            view->setBoatMode(false);
-            return BoatRoute::NotABoats;
-        }
+        const TilePoint nearestFrom{fromX, fromY};
+        const TilePoint nearestTo{toX, toY};
         Plan rowed;
         const auto row = [&]()
         {
@@ -708,6 +702,18 @@ namespace ww::runtime
                 return isClear(x, y) && !tileSearch->isRuledOut(x, y, goalPlane);
             };
             isRowed = takeWater(isReachable) && row();
+        }
+        // A box may take a route away, never open one to a free-to-play account
+        // that has none without it. So the nearest tiles, which the boxes have
+        // no say in, settle whether the trip is a boat's; a row between those
+        // very tiles has shown it already.
+        const bool isBetweenNearest = fromX == nearestFrom.x && fromY == nearestFrom.y
+            && toX == nearestTo.x && toY == nearestTo.y;
+        if (!(isRowed && isBetweenNearest)
+            && isRowRefusedToFree(nearestFrom.x, nearestFrom.y, nearestTo.x, nearestTo.y, startPlane))
+        {
+            view->setBoatMode(false);
+            return BoatRoute::NotABoats;
         }
         if (!isRowed)
         {
