@@ -62,7 +62,8 @@
 //                      a FAIL, not a skip).
 //   altar_entrances  - the Air, Water and Cosmic ruins let in a player who
 //                      holds the talisman or any one of its replacements, and
-//                      nobody else; the portal inside leads back to Varrock
+//                      nobody else, and Cosmic only after Lost City; the
+//                      portal inside leads back to Varrock
 //                      (named routes; a missing row is a FAIL, not a skip).
 namespace
 {
@@ -1176,14 +1177,17 @@ namespace
         std::int32_t tiara;
         std::int32_t staff;
         std::int32_t hoodVarbit;    // the wicked hood ate this talisman; 0 = always counts
+        std::int32_t questVarp;     // the quest that opens the way to the ruins; 0 = none
+        std::int32_t questDone;     // its value once the quest is complete
     };
 
     constexpr TilePoint kVarrock{3213, 3424};
     constexpr std::int32_t kWickedHood = 22332;
     constexpr AltarWay kAltarWays[] = {
-        {"Air", 2452, {3126, 3404}, 2465, {2849, 4830}, true, 1438, 5527, 13630, 0},
-        {"Water", 2454, {3182, 3157}, 2467, {3488, 4831}, true, 1444, 5531, 13632, 15015},
-        {"Cosmic", 2458, {2407, 4376}, 2471, {2142, 4836}, false, 1454, 5539, 13636, 15019},
+        {"Air", 2452, {3126, 3404}, 2465, {2849, 4830}, true, 1438, 5527, 13630, 0, 0, 0},
+        {"Water", 2454, {3182, 3157}, 2467, {3488, 4831}, true, 1444, 5531, 13632, 15015, 0, 0},
+        {"Cosmic", 2458, {2407, 4376}, 2471, {2142, 4836}, false, 1454, 5539, 13636, 15019,
+         2551, 6},
     };
 
     ww::runtime::CapabilitySnapshot holding(const AltarKey &key)
@@ -1206,7 +1210,8 @@ namespace
     }
 
     // Everything that opens `way`: its own three keys, the hood, and the
-    // omni and ethereal ones every altar takes.
+    // omni and ethereal ones every altar takes. The ethereal heads act as the
+    // hood, so they need its unlock too.
     std::vector<AltarKey> keysOf(const AltarWay &way)
     {
         return {
@@ -1217,27 +1222,32 @@ namespace
             {"omni-talisman", 13649, 0, 0, true},
             {"omni-tiara", 13655, 0, 0, false},
             {"omni-talisman staff", 13642, 0, 0, false},
-            {"law ethereal head", 0, 32342, 0, false},
-            {"blood ethereal head", 0, 32347, 0, false},
-            {"death ethereal head", 0, 32352, 0, false},
-            {"infinity ethereal head", 0, 32357, 0, false},
+            {"law ethereal head", 0, 32342, way.hoodVarbit, false},
+            {"blood ethereal head", 0, 32347, way.hoodVarbit, false},
+            {"death ethereal head", 0, 32352, way.hoodVarbit, false},
+            {"infinity ethereal head", 0, 32357, way.hoodVarbit, false},
         };
     }
 
     // What must not open `way`: nothing at all, the elemental talisman (the
     // ruins' Enter option ignores it), an ethereal head in the pack, another
-    // altar's talisman, and a hood that has not eaten this altar's.
+    // altar's talisman, and a hood, or an ethereal head standing in for it,
+    // that has not eaten this altar's.
     std::vector<AltarKey> refusedAt(const AltarWay &way)
     {
         std::vector<AltarKey> refused = {
             {"nothing", 0, 0, 0, false},
             {"elemental talisman", 5516, 0, 0, false},
-            {"ethereal head in the pack", 32357, 0, 0, false},
+            {"ethereal head in the pack", 32357, 0, way.hoodVarbit, false},
             {"earth talisman", 1440, 0, 0, false},
         };
         if (way.hoodVarbit != 0)
         {
             refused.push_back({"empty wicked hood", kWickedHood, 0, 0, false});
+            refused.push_back({"law ethereal head, empty hood", 0, 32342, 0, false});
+            refused.push_back({"blood ethereal head, empty hood", 0, 32347, 0, false});
+            refused.push_back({"death ethereal head, empty hood", 0, 32352, 0, false});
+            refused.push_back({"infinity ethereal head, empty hood", 0, 32357, 0, false});
         }
         return refused;
     }
@@ -1255,8 +1265,13 @@ namespace
                 ++faults;
             }
         };
-        const auto enter = [&](ww::runtime::CapabilitySnapshot caps, bool isFree)
+        const auto enter = [&](const AltarKey &key, bool isFree, std::int32_t questValue)
         {
+            ww::runtime::CapabilitySnapshot caps = holding(key);
+            if (way.questVarp != 0)
+            {
+                caps.setVarp(way.questVarp, questValue);
+            }
             if (isFree)
             {
                 caps.disableMoves(ww::format::kRestrictFreeToPlay, reader.moveCategories(),
@@ -1268,14 +1283,19 @@ namespace
         expect(startsOnlyAt(reader, way.ruins, way.ruinsTile), "no row at the ruins' tile", "map");
         for (const AltarKey &key : keysOf(way))
         {
-            expect(takes(enter(holding(key), false), way.ruins), "no route in", key.name);
+            expect(takes(enter(key, false, way.questDone), way.ruins), "no route in", key.name);
             const bool isOpenToFree = way.isFreeToPlay && !key.isMembers;
-            expect(takes(enter(holding(key), true), way.ruins) == isOpenToFree,
+            expect(takes(enter(key, true, way.questDone), way.ruins) == isOpenToFree,
                    isOpenToFree ? "no free-to-play route in" : "free-to-play route in", key.name);
+            if (way.questVarp != 0)
+            {
+                expect(enter(key, false, way.questDone - 1).empty(), "let in before the quest",
+                       key.name);
+            }
         }
         for (const AltarKey &key : refusedAt(way))
         {
-            expect(enter(holding(key), false).empty(), "let in", key.name);
+            expect(enter(key, false, way.questDone).empty(), "let in", key.name);
         }
         ww::runtime::CapabilitySnapshot none;
         expect(takes(routeObjects(reader, assembler, none, way.besideAltar.x, way.besideAltar.y,

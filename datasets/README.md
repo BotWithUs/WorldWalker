@@ -2112,7 +2112,8 @@ two rows"). They differ only in the gate and in the landing tile:
 | talisman staff, held | 13630 | 13632 | 13636 |
 | omni-talisman / omni-tiara / omni-talisman staff, held | 13649 / 13655 / 13642 | same | same |
 | wicked hood 22332, held | always | varbit 15015 | varbit 15019 |
-| ethereal head, worn: law / blood / death / infinity | 32342 / 32347 / 32352 / 32357 | same | same |
+| ethereal head, worn: law / blood / death / infinity | 32342 / 32347 / 32352 / 32357 | same, with varbit 15015 | same, with varbit 15019 |
+| and on every row | - | - | varp 2551 >= 6 (Lost City) |
 
 - The list is the wiki's (each altar's "Access" section). Item ids are the
   cache's. The hood's varbits are `HOOKS3_CONSUMED_WATER` / `_COSMIC`; the
@@ -2120,13 +2121,21 @@ two rows"). They differ only in the gate and in the landing tile:
   hood.
 - Where the wiki leaves doubt the gate lets the player through: a tiara, staff
   or hood in the pack passes, and the ethereal head stands for the whole set,
-  because the sets mix (infinity pieces fit any of them). The set also wants a
-  hood in the bank or pack, which no gate can see.
+  because the sets mix (infinity pieces fit any of them).
+- The set acts as a wicked hood (the wiki's words) and wants one in the bank or
+  pack. No gate can see that hood, but its unlock is a varbit, so the ethereal
+  rows ask for the same one as the hood row. That a hood without the talisman
+  is refused through the set as well is inferred, not tested.
 - The omni-talisman does nothing on a free world, so its Air and Water rows
   are `members`. The omni-tiara does work there.
 - **Not covered: the elemental talisman (5516).** `Enter` ignores it; it has
   to be used on the ruins, which a row cannot do.
-- Cosmic needs Lost City only to reach Zanaris; the row does not repeat it.
+- **Cosmic needs Lost City.** The ruins stand in Zanaris, which the quest
+  opens, and the shed door in Lumbridge Swamp (118019) that leads there has no
+  gate of its own, so all eleven Cosmic rows ask for the quest. In the cache's
+  quest config, quest 262 `Lost City` has one progress variable, varp 2551
+  (`ZANARIS`), running 1..6, and no varbit; no player varbit sits over that
+  varp. Hence `varp_at_least` 2551 >= 6.
 
 **Landings are derived, not measured.** Air and Water: two tiles from the exit
 portal towards the altar (`2848,4824` and `3497,4833`). Cosmic keeps the old
