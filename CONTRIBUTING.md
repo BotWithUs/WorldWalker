@@ -110,6 +110,7 @@ author intended.
 ```powershell
 .\build\Release\wwcli.exe walltest              # wall shape/rotation table
 .\build\Release\wwcli.exe instance              # dynamic-region chunk remap
+.\build\Release\wwcli.exe routes [<artifact> [<teleport_dir>]]  # the cheapest route is found, and every rule still closes it
 .\build\Release\wwcli.exe scripted <artifact>   # end-to-end path categories
 .\build\Release\wwcli.exe doors <artifact>      # door/crossing traversal
 .\build\Release\wwcli.exe sos <artifact>        # Stronghold of Security rows and portals
@@ -124,7 +125,7 @@ measurements the current design was chosen on, and a regression against those is
 a real finding.
 
 CI runs the cache-free half of this for you on every PR — it builds without
-NXTCacheLibrary, runs `walltest` and `instance`, checks that `CMakeLists.txt`
+NXTCacheLibrary, runs `walltest`, `instance` and `routes`, checks that `CMakeLists.txt`
 still matches `cmake.toml`, and runs the acceptance gate against the latest
 published artifact. What it cannot do is **bake**, so anything that changes
 collision or a baked dataset still needs a local run and a maintainer.
