@@ -11,6 +11,7 @@
 #include "runtime/WorldView.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -56,6 +57,9 @@
 //   goal_same_side   - a walk to an object against a wall ends on the object's
 //                      side of the wall (named goals; skips on an artifact
 //                      that does not hold those towns).
+//   gate_short_cuts  - six named walks past a gate whose two sides are also
+//                      joined a long way round go through the gate. Never
+//                      skips: a missing gate row is a failure.
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1111,6 +1115,62 @@ namespace
                         : CaseResult{"varrock_west_bank", Outcome::Fail,
                                      "a walk to a booth or banker goes behind the counter"};
     }
+
+    // A walk past a gate, and the most it may cost: a little over the cost
+    // through the gate, far under the way round.
+    struct GateWalk
+    {
+        const char *failure;
+        TilePoint from;
+        TilePoint to;
+        std::array<std::int32_t, 2> gates;   // the gate's two leaves
+        float maxCost;
+    };
+
+    // Category 12 - named routes: gates whose two sides lie in one area, as
+    // some long way round joins them (Varrock's east and north gates, the
+    // Falador to Taverley gate). The walk must cross the gate, so a map without
+    // the gate's row or edge fails here rather than skips.
+    CaseResult gateShortCuts(const ww::format::ArtifactReader &reader,
+                             ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::array<std::int32_t, 2> kVarrockGate{45853, 45855};
+        constexpr std::array<std::int32_t, 2> kTaverleyGate{28690, 28691};
+        constexpr std::array<GateWalk, 6> kWalks{{
+            {"Varrock east bank to outside the east gate: not through it",
+             {3253, 3420}, {3283, 3429}, kVarrockGate, 45.0f},
+            {"Varrock palace to outside the north gate: not through it",
+             {3245, 3496}, {3245, 3506}, kVarrockGate, 20.0f},
+            {"Taverley lodestone to Falador west bank: not through the gate",
+             {2878, 3442}, {2946, 3368}, kTaverleyGate, 200.0f},
+            {"Falador west bank to Taverley: not through the gate",
+             {2946, 3368}, {2895, 3455}, kTaverleyGate, 190.0f},
+            {"Burthorpe to Falador: not through the gate",
+             {2899, 3544}, {2964, 3380}, kTaverleyGate, 210.0f},
+            {"Varrock east bank to the Digsite: not through the east gate",
+             {3253, 3420}, {3354, 3443}, kVarrockGate, 125.0f},
+        }};
+        const auto txs = reader.transitions();
+        for (const GateWalk &walk : kWalks)
+        {
+            ww::runtime::Plan plan;
+            const bool isPlanned = assembler.assemble(walk.from.x, walk.from.y, 0,
+                                                      walk.to.x, walk.to.y, 0, plan);
+            const bool isThroughGate = std::any_of(plan.steps.begin(), plan.steps.end(),
+                [&](const ww::runtime::Step &step)
+                {
+                    return step.kind == ww::runtime::StepKind::Transition
+                        && step.transitionIndex < txs.size()
+                        && (txs[step.transitionIndex].objectId == walk.gates[0]
+                            || txs[step.transitionIndex].objectId == walk.gates[1]);
+                });
+            if (!isPlanned || !isThroughGate || plan.cost > walk.maxCost)
+            {
+                return {"gate_short_cuts", Outcome::Fail, walk.failure};
+            }
+        }
+        return {"gate_short_cuts", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1137,6 +1197,7 @@ int runScriptedPaths(const char *wwaPath)
             rangingGuildDoor(reader, assembler),
             goalSameSide(view, assembler),
             varrockWestBank(reader, assembler),
+            gateShortCuts(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;

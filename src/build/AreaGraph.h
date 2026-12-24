@@ -58,9 +58,14 @@ namespace ww::build
     // destination lies more than this many tiles (Chebyshev) from its origin:
     // a ride across the area can beat walking it. Every magic carpet station
     // sits in the desert's one area, so dropping them all left the carpets
-    // unplannable. Shorter same-area hops (a door both sides of which the
-    // fill joined round another way) stay dropped; walking suffices.
+    // unplannable.
     inline constexpr int32_t kMinIntraAreaHopTiles = 32;
+
+    // A shorter same-area hop is an edge only when no walk of at most this
+    // cost joins its two sides. The fill puts both sides of a gate in one area
+    // whenever some way round exists, however long: Varrock's east gate is one
+    // tile across and over 200 round, and dropping it sent every walk that way.
+    inline constexpr float kMaxWalkRoundTiles = 10.0f;
 
     // Build-log accounting for buildAreaGraph.
     struct AreaGraphReport
@@ -72,8 +77,8 @@ namespace ww::build
         std::size_t resolvedTransitions{};  // transitions that produced >=1 edge
         std::size_t unresolvedOrigin{};     // local transitions whose origin touched no area
         std::size_t unresolvedDest{};       // local transitions whose dest tile is in no area
-        std::size_t intraAreaSkipped{};     // edges dropped because from == to (walk suffices)
-        std::size_t intraAreaKept{};        // from == to edges kept: the hop is too long to walk
+        std::size_t intraAreaSkipped{};     // edges dropped because from == to (a short walk joins them)
+        std::size_t intraAreaKept{};        // from == to edges kept: the hop, or the walk round it, is long
 
         std::size_t intraAreaOnly{};        // local transitions whose EVERY origin area was the dest area
         std::size_t globalSkipped{};        // global-origin transitions (seeded at the frontier)

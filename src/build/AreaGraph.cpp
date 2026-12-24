@@ -322,14 +322,36 @@ namespace ww::build
             return t.originPlane == t.destPlane && span > kMinIntraAreaHopTiles;
         }
 
-        bool emitEdges(const std::set<int32_t> &fromAreas, int32_t destArea,
+        // Whether a hop whose two sides share an area is worth an edge: it is
+        // long, or walking round it is. A blocked origin (the object's own
+        // tile) is clicked from whichever side the player stands on, so it
+        // has no near side to measure from and stays dropped.
+        bool isWorthTaking(const CollisionLookup &lookup, const Transition &t)
+        {
+            const int plane = static_cast<int>(t.originPlane);
+            if (isLongHop(t))
+            {
+                return true;
+            }
+            if (!lookup.isWalkable(t.originX, t.originY, plane))
+            {
+                return false;
+            }
+            // A walk no dearer than the hop is never worth an edge either.
+            const float limit = std::max(kMaxWalkRoundTiles, t.cost);
+            return !format::isWalkWithin(clipAccessor(lookup), t.originX, t.originY,
+                                         t.destX, t.destY, plane, limit);
+        }
+
+        bool emitEdges(const CollisionLookup &lookup, const std::set<int32_t> &fromAreas,
+                       int32_t destArea,
                        std::size_t transitionIndex, const Transition &t,
                        std::vector<AreaEdge> &outEdges, AreaGraphReport &report)
         {
             bool emitted = false;
             for (int32_t fromArea : fromAreas)
             {
-                if (fromArea == destArea && !isLongHop(t))
+                if (fromArea == destArea && !isWorthTaking(lookup, t))
                 {
                     ++report.intraAreaSkipped;
                     continue;
@@ -403,7 +425,7 @@ namespace ww::build
                     }
                 }
 
-                if (emitEdges(fromAreas, destArea, i, t, outEdges, report))
+                if (emitEdges(lookup, fromAreas, destArea, i, t, outEdges, report))
                 {
                     ++report.resolvedTransitions;
                 }

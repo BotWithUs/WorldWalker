@@ -3,6 +3,7 @@
 #include "data/DoorEdges.h"
 #include "data/DoorOptions.h"
 #include "format/ClipFlags.h"
+#include "format/WallApproach.h"
 
 #include <array>
 #include <cstdint>
@@ -211,6 +212,56 @@ namespace
         }
         return failures;
     }
+
+    // Check 4 — format::isWalkWithin, the bake's test for dropping a door
+    // whose two sides share an area. A wall runs north-south between x = 0 and
+    // x = 1 for |y| <= halfLength, on an open plane; the door is at y = 0, so
+    // the way round goes over an end of the wall.
+    int checkWalkRound()
+    {
+        struct Case
+        {
+            const char *name;
+            int halfLength;
+            bool isEndBlocked;   // a solid tile off each end, at x = 0
+            float limit;
+            bool expected;
+        };
+        // Off the wall's end only the step back down may be a diagonal (the
+        // step up to it would cross the wall), so half-length 3 costs 4 north,
+        // one diagonal and 3 south: 8.41. Half-length 5 costs 12.41.
+        constexpr std::array<Case, 6> kCases{{
+            {"no wall",                  -1, false, 1.0f,  true },
+            {"short wall, enough",        3, false, 8.5f,  true },
+            {"short wall, one too few",   3, false, 8.4f,  false},
+            {"long wall",                 5, false, 10.0f, false},
+            {"long wall, larger limit",   5, false, 13.0f, true },
+            {"blocked end costs more",    3, true,  9.0f,  false},
+        }};
+        int failures = 0;
+        for (const Case &c : kCases)
+        {
+            const auto clipAt = [&c](int x, int y, int plane) -> std::uint32_t
+            {
+                const int fromEnd = (y < 0 ? -y : y) - c.halfLength;
+                if (plane != 0 || (c.isEndBlocked && x == 0 && fromEnd == 1))
+                {
+                    return ww::format::CLIP_BLOCKED;
+                }
+                const bool isWalled = x == 0 && fromEnd <= 0;
+                return isWalled ? static_cast<std::uint32_t>(CLIP_WALL_E) : 0u;
+            };
+            if (ww::format::isWalkWithin(clipAt, 0, 0, 1, 0, 0, c.limit) != c.expected)
+            {
+                std::printf("walltest: FAIL walk round — %s: expected %s within %.1f\n", c.name,
+                            c.expected ? "a walk" : "no walk", c.limit);
+                ++failures;
+            }
+        }
+        std::printf("walltest: walk round a door — %d/%d cases ok\n",
+                    static_cast<int>(kCases.size()) - failures, static_cast<int>(kCases.size()));
+        return failures;
+    }
 }
 
 // The rule that decides which wall locs are doors (data/DoorOptions.h): a door
@@ -332,7 +383,7 @@ int runWallShapeTests()
     const int optionFail = checkDoorOptions();
     std::printf("walltest: door options — %d failure(s)\n", optionFail);
 
-    const int totalFail = refFail + reflectFail + rotFail + optionFail;
+    const int totalFail = refFail + reflectFail + rotFail + optionFail + checkWalkRound();
     if (totalFail == 0)
     {
         std::printf("walltest: PASS (all invariants hold)\n");

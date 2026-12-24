@@ -3,7 +3,12 @@
 
 #include "format/ClipFlags.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <queue>
+#include <vector>
 
 // "Can a unit walk from here to there without crossing a wall?" — the wall-edge
 // rules the baker and the runtime must answer identically.
@@ -161,6 +166,87 @@ namespace ww::format
             if ((clipAt(curX, curY, plane) & kClipStandBlockedMask) != 0u)
             {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    // One step (dx, dy) off (x, y) as TileSearch takes it: the target is
+    // standable, no wall edge or corner lies between, and a diagonal also needs
+    // both flanking cardinal steps, so it never clips a wall corner.
+    template <typename ClipAt>
+    bool canStep(ClipAt &&clipAt, int x, int y, int plane, int dx, int dy)
+    {
+        if ((clipAt(x + dx, y + dy, plane) & kClipStandBlockedMask) != 0u)
+        {
+            return false;
+        }
+        if (dx == 0 || dy == 0)
+        {
+            return !wallBlocksCardinal(clipAt, x, y, plane, dx, dy);
+        }
+        return !cornerBlocksDiagonal(clipAt, x, y, plane, dx, dy)
+            && canStep(clipAt, x, y, plane, dx, 0) && canStep(clipAt, x, y, plane, 0, dy);
+    }
+
+    namespace detail
+    {
+        struct WalkNode
+        {
+            float cost{};
+            int x{};
+            int y{};
+
+            bool operator>(const WalkNode &other) const
+            {
+                return cost > other.cost;
+            }
+        };
+    }
+
+    // Whether some walk costing at most `limit` joins two tiles on one plane,
+    // priced as TileSearch prices it (a cardinal step 1, a diagonal sqrt 2).
+    // A Dijkstra over the square of half-width `limit` round the start, which
+    // no such walk can leave.
+    template <typename ClipAt>
+    bool isWalkWithin(ClipAt &&clipAt, int fromX, int fromY, int toX, int toY, int plane,
+                      float limit)
+    {
+        const int reach = static_cast<int>(limit);
+        if (std::abs(toX - fromX) > reach || std::abs(toY - fromY) > reach)
+        {
+            return false;
+        }
+        const std::size_t side = 2u * static_cast<std::size_t>(reach) + 1u;
+        std::vector<uint8_t> isSettled(side * side, 0u);
+        std::priority_queue<detail::WalkNode, std::vector<detail::WalkNode>,
+                            std::greater<detail::WalkNode>> open;
+        open.push({0.0f, fromX, fromY});
+        while (!open.empty())
+        {
+            const detail::WalkNode at = open.top();
+            open.pop();
+            if (at.x == toX && at.y == toY)
+            {
+                return true;
+            }
+            uint8_t &settled = isSettled[static_cast<std::size_t>(at.x - fromX + reach) * side
+                                         + static_cast<std::size_t>(at.y - fromY + reach)];
+            if (settled != 0u)
+            {
+                continue;
+            }
+            settled = 1u;
+            for (int dir = 0; dir < 9; ++dir)
+            {
+                const int dx = dir / 3 - 1;
+                const int dy = dir % 3 - 1;
+                const bool isStill = dx == 0 && dy == 0;
+                const float cost = at.cost + (dx != 0 && dy != 0 ? 1.41421356f : 1.0f);
+                if (!isStill && cost <= limit && canStep(clipAt, at.x, at.y, plane, dx, dy))
+                {
+                    open.push({cost, at.x + dx, at.y + dy});
+                }
             }
         }
         return false;

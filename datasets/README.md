@@ -1018,7 +1018,8 @@ area, so no carpet ride was ever planned inside the desert. It now keeps one
 whose landing is more than 32 tiles from its origin (`kMinIntraAreaHopTiles`,
 131 edges, `intra-kept` in the bake log), and the walk-aware area search
 gives each such edge a node of its own, so a route can ride and ride on.
-Shorter same-area hops are still dropped. With no teleports,
+A shorter same-area hop is kept only when no walk of cost 10 or less joins
+its two sides (`kMaxWalkRoundTiles`). With no teleports,
 3303,3117 to the Agility Pyramid mine (3323,2875) now takes the gate and the
 Shantay carpet to South Pollnivneach, cost 171.5, where it walked 337.6.
 
