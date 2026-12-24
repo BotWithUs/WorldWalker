@@ -7272,6 +7272,50 @@ namespace ww::cli
             tallyLanding(ctx, kOffMapStart, landing, goal, off, tally);
             return reportLandings("teleport", tally);
         }
+
+        // Test 13: the last door is Shantay Pass, whose row carries a chain
+        // that runs even when the host finds no gate to click, and the gate
+        // lets no one through. Its near side is within `radius` of the goal, so
+        // the run arrives there after one try. The walk through a last door is
+        // for one skipped as open; put ahead of the goal test here, it had the
+        // run re-plan onto the same gate until its reroutes were spent.
+        std::size_t testAbsentChainedLastDoor(ExecContext &ctx, std::int32_t radius)
+        {
+            // Far enough out that the gate is tried from range: from closer in the
+            // approach ends within the radius before the gate is reached.
+            constexpr exec::WwTile kNorthOfPass{ 3303, 3124, 0 };
+            if (findShantaySouth(ctx.reader) == nullptr
+                || !isSameArea(ctx.view, kNorthOfPass, kShantayOrigin))
+            {
+                std::printf("  exec:   absent-chained-door test skipped (no southbound row)\n");
+                return 0;
+            }
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kNorthOfPass.x,
+                                              kNorthOfPass.y, kNorthOfPass.plane);
+            harness.transitionDest  = kShantayDest;
+            harness.areaWalls       = &ctx.view;
+            harness.isLocMissing    = true;
+            harness.inertInterfaces = { kDesertWarningConfirm >> 16 };
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb, 1u);
+            const exec::WwStatus status =
+                executor.run({ kShantayDest.x, kShantayDest.y, kShantayDest.plane, radius });
+
+            const bool isOnNearSide = isSameArea(ctx.view, harness.position, kShantayOrigin);
+            std::printf("  exec:   absent-chained-door radius=%d status=%d (expect 0) near-side=%d"
+                        " (expect 1) confirms=%d (expect 1) replans=%d (expect 0)\n",
+                        radius, static_cast<int>(status), isOnNearSide ? 1 : 0,
+                        harness.inertClicks, harness.replanStartedEvents);
+            printLanding("absent-chained-door", harness, { kShantayDest.x, kShantayDest.y },
+                         kShantayDest.plane);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += isOnNearSide ? 0u : 1u;
+            failures += harness.inertClicks == 1 ? 0u : 1u;
+            failures += harness.replanStartedEvents == 0 ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
     }
 
     std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
@@ -7386,6 +7430,7 @@ namespace ww::cli
         failures += report.record("exec/last-door-never-opens", testLastDoor(ctx, Doorway::NeverOpens, 1, "never-opens"));
         failures += report.record("exec/stand-in-climb", testClimbOntoStandIn(ctx));
         failures += report.record("exec/stand-in-teleport", testTeleportOntoStandIn(artifactPath));
+        failures += report.record("exec/absent-chained-door", testAbsentChainedLastDoor(ctx, 2));
         return failures;
     }
 }
