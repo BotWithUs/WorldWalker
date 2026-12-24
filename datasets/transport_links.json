@@ -29175,19 +29175,6 @@
   },
   {
     "name": "Interactive scenery",
-    "object_id": 3506,
-    "x": 3444,
-    "y": 3458,
-    "plane": 0,
-    "shape": 10,
-    "rotation": 0,
-    "option_index": 0,
-    "dest_x": 3431,
-    "dest_y": 3328,
-    "dest_plane": 0
-  },
-  {
-    "name": "Interactive scenery",
     "object_id": 0,
     "x": 2887,
     "y": 5337,

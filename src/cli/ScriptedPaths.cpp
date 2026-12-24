@@ -1020,6 +1020,54 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    // Category 10 - a named route: past the Mort Myre swamp gate. A dataset row
+    // once landed its east leaf 3506 at 3431,3328, 130 tiles off, so walks into
+    // the swamp were planned as one click on the gate. Both leaves must cross
+    // the gate one tile either way, and a walk to that tile must cost what the
+    // ground between needs. Fails, never skips, when a crossing is missing.
+    CaseResult swampGate(const ww::format::ArtifactReader &reader,
+                         ww::runtime::PathAssembler &assembler)
+    {
+        struct Leaf { std::int32_t objectId; std::int32_t x; };
+        constexpr Leaf kLeaves[] = {{3506, 3444}, {3507, 3443}};
+        constexpr std::int32_t kNorthY = 3458;
+        const auto baked = reader.transitions().first(reader.bakedTransitions());
+        for (const Leaf &leaf : kLeaves)
+        {
+            bool isCrossedSouth = false;
+            bool isCrossedNorth = false;
+            for (const ww::format::TransitionRecord &tx : baked)
+            {
+                if (tx.objectId != leaf.objectId || tx.originX != leaf.x)
+                {
+                    continue;
+                }
+                const bool isSouthward = tx.originY == kNorthY && tx.destY == kNorthY - 1;
+                const bool isNorthward = tx.originY == kNorthY - 1 && tx.destY == kNorthY;
+                if (tx.destX != leaf.x || !(isSouthward || isNorthward))
+                {
+                    return {"swamp_gate", Outcome::Fail, "a gate row lands away from the gate"};
+                }
+                isCrossedSouth = isCrossedSouth || isSouthward;
+                isCrossedNorth = isCrossedNorth || isNorthward;
+            }
+            if (!isCrossedSouth || !isCrossedNorth)
+            {
+                return {"swamp_gate", Outcome::Fail, "a leaf is not crossed both ways"};
+            }
+        }
+        ww::runtime::Plan plan;
+        if (!assembler.assemble(3444, 3460, 0, 3431, 3328, 0, plan))
+        {
+            return {"swamp_gate", Outcome::Fail, "no route into the swamp"};
+        }
+        if (plan.cost < 132.0f)
+        {
+            return {"swamp_gate", Outcome::Fail, "132 tiles into the swamp are planned as fewer"};
+        }
+        return {"swamp_gate", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1092,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            swampGate(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
