@@ -288,9 +288,11 @@ set(wwcli_SOURCES
 	"src/cli/LodestoneTests.cpp"
 	"src/cli/MoveTests.cpp"
 	"src/cli/PathExport.cpp"
+	"src/cli/RouteChoiceTests.cpp"
 	"src/cli/ScriptedPaths.cpp"
 	"src/cli/SosTests.cpp"
 	"src/cli/SpellbookTests.cpp"
+	"src/cli/SyntheticMap.cpp"
 	"src/cli/WallShapeTests.cpp"
 	"src/cli/main.cpp"
 )
