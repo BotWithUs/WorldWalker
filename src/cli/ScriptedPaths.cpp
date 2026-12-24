@@ -60,6 +60,10 @@
 //                      sit on their real tiles and lead back out, for members
 //                      and free players alike (named routes; a missing row is
 //                      a FAIL, not a skip).
+//   altar_entrances  - the Air, Water and Cosmic ruins let in a player who
+//                      holds the talisman or any one of its replacements, and
+//                      nobody else; the portal inside leads back to Varrock
+//                      (named routes; a missing row is a FAIL, not a skip).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1146,6 +1150,164 @@ namespace
         }
         return {"elemental_altars", Outcome::Pass, nullptr};
     }
+
+    // What an altar's ruins ask for: an item held, an item worn, a varbit set
+    // (0 for none). `isMembers` marks one that fails on a free world.
+    struct AltarKey
+    {
+        const char  *name;
+        std::int32_t item;
+        std::int32_t wornItem;
+        std::int32_t varbit;
+        bool         isMembers;
+    };
+
+    // One altar with a gated way in: its ruins and portal, their loc tiles, a
+    // stand tile beside the altar, and the three keys that are its own.
+    struct AltarWay
+    {
+        const char  *name;
+        std::int32_t ruins;
+        TilePoint    ruinsTile;
+        std::int32_t portal;
+        TilePoint    besideAltar;
+        bool         isFreeToPlay;
+        std::int32_t talisman;
+        std::int32_t tiara;
+        std::int32_t staff;
+        std::int32_t hoodVarbit;    // the wicked hood ate this talisman; 0 = always counts
+    };
+
+    constexpr TilePoint kVarrock{3213, 3424};
+    constexpr std::int32_t kWickedHood = 22332;
+    constexpr AltarWay kAltarWays[] = {
+        {"Air", 2452, {3126, 3404}, 2465, {2849, 4830}, true, 1438, 5527, 13630, 0},
+        {"Water", 2454, {3182, 3157}, 2467, {3488, 4831}, true, 1444, 5531, 13632, 15015},
+        {"Cosmic", 2458, {2407, 4376}, 2471, {2142, 4836}, false, 1454, 5539, 13636, 15019},
+    };
+
+    ww::runtime::CapabilitySnapshot holding(const AltarKey &key)
+    {
+        ww::runtime::CapabilitySnapshot caps;
+        if (key.item != 0)
+        {
+            caps.setItemCount(key.item, 1);
+        }
+        if (key.wornItem != 0)
+        {
+            caps.setItemCount(key.wornItem, 1);
+            caps.setItemWorn(key.wornItem, true);
+        }
+        if (key.varbit != 0)
+        {
+            caps.setVarbit(key.varbit, 1);
+        }
+        return caps;
+    }
+
+    // Everything that opens `way`: its own three keys, the hood, and the
+    // omni and ethereal ones every altar takes.
+    std::vector<AltarKey> keysOf(const AltarWay &way)
+    {
+        return {
+            {"talisman", way.talisman, 0, 0, false},
+            {"tiara", way.tiara, 0, 0, false},
+            {"talisman staff", way.staff, 0, 0, false},
+            {"wicked hood", kWickedHood, 0, way.hoodVarbit, false},
+            {"omni-talisman", 13649, 0, 0, true},
+            {"omni-tiara", 13655, 0, 0, false},
+            {"omni-talisman staff", 13642, 0, 0, false},
+            {"law ethereal head", 0, 32342, 0, false},
+            {"blood ethereal head", 0, 32347, 0, false},
+            {"death ethereal head", 0, 32352, 0, false},
+            {"infinity ethereal head", 0, 32357, 0, false},
+        };
+    }
+
+    // What must not open `way`: nothing at all, the elemental talisman (the
+    // ruins' Enter option ignores it), an ethereal head in the pack, another
+    // altar's talisman, and a hood that has not eaten this altar's.
+    std::vector<AltarKey> refusedAt(const AltarWay &way)
+    {
+        std::vector<AltarKey> refused = {
+            {"nothing", 0, 0, 0, false},
+            {"elemental talisman", 5516, 0, 0, false},
+            {"ethereal head in the pack", 32357, 0, 0, false},
+            {"earth talisman", 1440, 0, 0, false},
+        };
+        if (way.hoodVarbit != 0)
+        {
+            refused.push_back({"empty wicked hood", kWickedHood, 0, 0, false});
+        }
+        return refused;
+    }
+
+    // Count, and print, the ways in and out of `way` that go wrong.
+    int countWayFaults(const ww::format::ArtifactReader &reader,
+                       ww::runtime::PathAssembler &assembler, const AltarWay &way)
+    {
+        int faults = 0;
+        const auto expect = [&](bool isRight, const char *what, const char *with)
+        {
+            if (!isRight)
+            {
+                std::printf("scripted:   %s altar: %s (%s)\n", way.name, what, with);
+                ++faults;
+            }
+        };
+        const auto enter = [&](ww::runtime::CapabilitySnapshot caps, bool isFree)
+        {
+            if (isFree)
+            {
+                caps.disableMoves(ww::format::kRestrictFreeToPlay, reader.moveCategories(),
+                                  reader.membersOnly());
+            }
+            return routeObjects(reader, assembler, caps, kVarrock.x, kVarrock.y,
+                                way.besideAltar.x, way.besideAltar.y);
+        };
+        expect(startsOnlyAt(reader, way.ruins, way.ruinsTile), "no row at the ruins' tile", "map");
+        for (const AltarKey &key : keysOf(way))
+        {
+            expect(takes(enter(holding(key), false), way.ruins), "no route in", key.name);
+            const bool isOpenToFree = way.isFreeToPlay && !key.isMembers;
+            expect(takes(enter(holding(key), true), way.ruins) == isOpenToFree,
+                   isOpenToFree ? "no free-to-play route in" : "free-to-play route in", key.name);
+        }
+        for (const AltarKey &key : refusedAt(way))
+        {
+            expect(enter(holding(key), false).empty(), "let in", key.name);
+        }
+        ww::runtime::CapabilitySnapshot none;
+        expect(takes(routeObjects(reader, assembler, none, way.besideAltar.x, way.besideAltar.y,
+                                  kVarrock.x, kVarrock.y), way.portal), "no route out", "nothing");
+        return faults;
+    }
+
+    // Category 10 - named routes: into the Air, Water and Cosmic altars from
+    // Varrock and back. The ruins' rows once named no loc (or a tree), so the
+    // bake dropped them; a missing row therefore FAILS here. Skips only on a
+    // map without any of the three islands.
+    CaseResult altarEntrances(const ww::format::ArtifactReader &reader,
+                              ww::runtime::WorldView &view,
+                              ww::runtime::PathAssembler &assembler)
+    {
+        const bool hasIslands = std::any_of(std::begin(kAltarWays), std::end(kAltarWays),
+            [&view](const AltarWay &way) { return hasGround(view, way.besideAltar); });
+        if (!hasIslands)
+        {
+            return {"altar_entrances", Outcome::Skip, "the map has no altar islands"};
+        }
+        int faults = 0;
+        for (const AltarWay &way : kAltarWays)
+        {
+            faults += countWayFaults(reader, assembler, way);
+        }
+        if (faults != 0)
+        {
+            return {"altar_entrances", Outcome::Fail, "an altar's ruins admit the wrong players"};
+        }
+        return {"altar_entrances", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1171,6 +1333,7 @@ int runScriptedPaths(const char *wwaPath)
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
             elementalAltars(reader, view, assembler),
+            altarEntrances(reader, view, assembler),
         };
         int passed  = 0;
         int failed  = 0;
