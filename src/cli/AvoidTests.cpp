@@ -1,6 +1,7 @@
 #include "cli/AvoidTests.h"
 
 #include "c_api/worldwalker_c.h"
+#include "runtime/BoatWater.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -656,6 +657,133 @@ namespace
                                + std::to_string(entries) + " (expect 0) " + why);
         return failures + testWildernessBesideAvoid(h);
     }
+
+    // The four areas that cover every tile within `radius` of `centre` but the
+    // tile itself.
+    std::vector<WwArea> ringAround(const WwTile &centre, std::int32_t radius)
+    {
+        const WwTile &c = centre;
+        return {
+            WwArea{ c.plane, c.x - radius, c.y + 1, c.x + radius, c.y + radius },
+            WwArea{ c.plane, c.x - radius, c.y - radius, c.x + radius, c.y - 1 },
+            WwArea{ c.plane, c.x - radius, c.y, c.x - 1, c.y },
+            WwArea{ c.plane, c.x + 1, c.y, c.x + radius, c.y },
+        };
+    }
+
+    // One route rowed with `areas` avoided. Failure: an unboxed route that
+    // misses the areas (they would prove nothing), no route, any entry into
+    // an area, a step off the water, or an end more than `reach` tiles from
+    // the goal.
+    int expectRowedClear(CHandles &h, const std::string &label, const WwTile &start,
+                         const WwTile &goal, std::span<const WwArea> areas, std::int32_t reach)
+    {
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwPlanOptions opts = avoiding(areas, kNoTeleports);
+        const Planned base = plan(h, start, goal, &none);
+        const Planned p = plan(h, start, goal, &opts);
+        std::string why;
+        const int baseEntries = countEntries(h, base, start, areas, why);
+        why.clear();
+        const int entries = countEntries(h, p, start, areas, why);
+        const bool isAfloat = std::all_of(p.steps.begin(), p.steps.end(), [](const WwStep &s)
+                                          { return ww::runtime::boat_water::isWater(s.targetX, s.targetY, s.plane); });
+        const WwTile end = endOf(h, p, start);
+        const bool isNear = std::max(std::abs(end.x - goal.x), std::abs(end.y - goal.y)) <= reach;
+        const bool isPass = base.status == WW_OK && baseEntries > 0 && p.status == WW_OK
+            && !p.steps.empty() && entries == 0 && isAfloat && isNear;
+        const WwTile first = p.steps.empty() ? start : tileOf(p.steps.front());
+        return report(isPass, "rowing: " + label + ": unboxed entries=" + std::to_string(baseEntries)
+                                  + " (expect > 0), boxed status=" + std::to_string(p.status)
+                                  + " (expect 0) entries=" + std::to_string(entries)
+                                  + " (expect 0) afloat=" + std::to_string(isAfloat) + " first "
+                                  + tileText(first) + " ends " + tileText(end) + " " + why);
+    }
+
+    // A route the areas leave no water for. Failure: no unboxed route, or
+    // anything but a clear no route with them.
+    int expectNotRowed(CHandles &h, const std::string &label, const WwTile &start,
+                       const WwTile &goal, std::span<const WwArea> areas)
+    {
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwPlanOptions opts = avoiding(areas, kNoTeleports);
+        const Planned base = plan(h, start, goal, &none);
+        const Planned p = plan(h, start, goal, &opts);
+        return report(base.status == WW_OK && p.status == WW_ERR_NOT_FOUND && p.isPathZeroed
+                          && !p.error.empty(),
+                      "rowing: " + label + ": unboxed status=" + std::to_string(base.status)
+                          + " (expect 0), boxed status=" + std::to_string(p.status)
+                          + " (expect 2) ends " + tileText(endOf(h, p, start)));
+    }
+
+    // An area that holds the start or the goal is lifted, and one nowhere near
+    // the lake changes nothing. Failure: any path but the unboxed one.
+    int expectSameRowed(CHandles &h, const std::string &label, const WwTile &start,
+                        const WwTile &goal, const WwArea &area)
+    {
+        const WwArea areas[] = { area };
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const WwPlanOptions opts = avoiding(areas, kNoTeleports);
+        const Planned base = plan(h, start, goal, &none);
+        const Planned p = plan(h, start, goal, &opts);
+        return report(base.status == WW_OK && isSamePath(base, p),
+                      "rowing: " + label + ": same path=" + std::to_string(isSamePath(base, p))
+                          + " (expect 1)");
+    }
+
+    // The tile a player ashore boards on, and the one a boat bound for a goal
+    // ashore ends on: neither lies in an area, nor is cut off by one.
+    int testBoardAndShore(CHandles &h, const WwTile &afloat)
+    {
+        const WwTile shed{ 1119, 1833, 1 };    // where the boat is rented, 17 tiles from the lake
+        const WwTile spot{ 1007, 1892, 1 };    // afloat, out on the lake
+        const WwTile inCity{ 1083, 1768, 1 };  // ashore, the shore 3 tiles off
+        const WwPlanOptions none = avoiding({}, kNoTeleports);
+        const Planned boarding = plan(h, shed, spot, &none);
+        const WwTile board = boarding.steps.empty() ? shed : tileOf(boarding.steps.front());
+        const WwTile shore = endOf(h, plan(h, afloat, inCity, &none), afloat);
+        const WwArea overBoard[] = { onlyTile(board) };
+        const WwArea overShore[] = { onlyTile(shore) };
+        int failures = expectRowedClear(h, "nearest boarding tile avoided", shed, spot, overBoard, 0);
+        failures += expectRowedClear(h, "nearest shore tile avoided", afloat, inCity, overShore, 32);
+        failures += expectNotRowed(h, "every boarding tile avoided", shed, spot, ringAround(shed, 20));
+        failures += expectNotRowed(h, "every shore tile avoided", afloat, inCity, ringAround(inCity, 32));
+
+        // One area along x = 1101 shuts off the water nearest the shed, which
+        // is in no area itself, and so does a ring round the shore tile.
+        const WwArea offshore[] = { WwArea{ 1, 1101, 1837, 1101, 1847 } };
+        failures += expectRowedClear(h, "nearest boarding tile cut off", shed, spot, offshore, 0);
+        failures += expectRowedClear(h, "nearest shore tile cut off", afloat, inCity,
+                                     ringAround(shore, 1), 32);
+        return failures;
+    }
+
+    // I: routes rowed over the lake keep out of the avoid areas as walks do.
+    // One they stop is no route: the walking planner, which knows no lake,
+    // would end it on the shore.
+    int testRowing(CHandles &h)
+    {
+        const WwTile west{ 1023, 1882, 1 };
+        const WwTile east{ 1039, 1882, 1 };
+        const WwTile between{ 1031, 1882, 1 };
+        const WwArea tile[] = { onlyTile(between) };
+        const WwArea block[] = { boxAround(between, 3) };
+        const WwArea strip[] = { WwArea{ 1, between.x, 1600, between.x, 2000 } };
+        int failures = expectRowedClear(h, "one tile in the way", west, east, tile, 0);
+        failures += expectRowedClear(h, "seven by seven in the way", west, east, block, 0);
+        failures += expectNotRowed(h, "a strip across the lake", west, east, strip);
+        failures += expectSameRowed(h, "area over the start", west, east, boxAround(west, 2));
+        failures += expectSameRowed(h, "area over the goal", west, east, boxAround(east, 2));
+        failures += expectSameRowed(h, "area far away", west, east, boxAround(kLumbridge, 2));
+        failures += testBoardAndShore(h, west);
+
+        // Two tiles off a shore the player can walk along, and boxed in.
+        const WwTile ashore{ 1068, 1777, 1 };
+        const WwTile offShore{ 1068, 1773, 1 };
+        failures += expectNotRowed(h, "goal afloat boxed in beside land", ashore, offShore,
+                                   ringAround(offShore, 1));
+        return failures;
+    }
 }
 
 int runAvoidTests(const char *wwaPath, const char *teleportDir)
@@ -676,6 +804,7 @@ int runAvoidTests(const char *wwaPath, const char *teleportDir)
     failures += testTeleportLandingAvoided(h, hasTeleports);
     failures += testLinksAbi(h);
     failures += testStandTiles(h, hasTeleports);
+    failures += testRowing(h);
     std::printf("avoid: %s (%d failure(s))\n", failures == 0 ? "PASS" : "FAIL", failures);
     return failures == 0 ? 0 : 1;
 }
