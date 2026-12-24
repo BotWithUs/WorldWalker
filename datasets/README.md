@@ -1986,6 +1986,15 @@ as before.
 **Not verified live:** the dial turn direction (V1: clockwise adds one), the
 six-tick settle, and that the ring lands exactly on its loc tile.
 
+## Removed Taverley to Lumbridge boat (2026-12-24)
+
+Removed the `Board` row for loc `114172` (`Boat to Lumbridge`, `2873,3407,0` ->
+`3237,3215,0`). The boat service was removed in the 17 November 2025 Lumbridge
+declutter update, so no Loc instance of `114172` exists in Mapsquare `(44, 53)`
+at `(2873, 3407, 0)` anymore. Its Loc definition still exists in cache index 16
+with op 0 `Board`, so `--op-defs` passes it even though the crossing no longer
+exists in-game.
+
 ## Deep Sea Fishing hub boats (2026-12-24)
 
 Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
