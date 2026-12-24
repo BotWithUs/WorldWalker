@@ -164,6 +164,8 @@ typedef struct WwGoal
 #define WW_EVENT_REPLAN_STARTED       4  /* re-invoking the planner in-process */
 #define WW_EVENT_ARRIVED              5  /* reached the acceptance set */
 #define WW_EVENT_FAILED               6  /* unrecoverable error */
+#define WW_EVENT_PLAYER_LOST          7  /* no player to read for about 60 s (logged out);
+                                            WW_EVENT_FAILED follows */
 
 /* Single progress event. stepIndex and transitionIndex are -1 when not
    applicable to the kind (e.g., Arrived has neither). `kind` is one of the
@@ -256,7 +258,10 @@ typedef struct WwInstanceChunks
 
 /* ---- Executor callback vtable ------------------------------------------ */
 
-/* Reads — pulled live by the executor; must be cheap and side-effect-free. */
+/* Reads — pulled live by the executor; must be cheap and side-effect-free.
+   A host with no player to report (world hop, logout) writes (0, 0, 0): the
+   executor then waits and reads again instead of planning from there. A
+   negative x or y reads the same way. */
 typedef void    (*WwReadPositionFn)(void *user, WwTile *outTile);
 typedef void    (*WwReadCapabilityFn)(void *user, WwCapabilitySnapshot *outSnapshot);
 /* The current scene's dynamic-region descriptor grid, pulled at every (re-)plan

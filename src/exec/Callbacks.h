@@ -51,6 +51,7 @@ namespace ww::exec
         ReplanStarted      = WW_EVENT_REPLAN_STARTED,
         Arrived            = WW_EVENT_ARRIVED,
         Failed             = WW_EVENT_FAILED,
+        PlayerLost         = WW_EVENT_PLAYER_LOST,
     };
 
     using ::WwReadPositionFn;

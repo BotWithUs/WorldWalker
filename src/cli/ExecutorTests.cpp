@@ -365,6 +365,14 @@ namespace ww::cli
             int                     earlyConfirmsLeft;
             int                     warningConfirms;
             int                     closedWarnings;
+            // From gapStartTick on (when above 0), for gapTicks ticks, the host
+            // has no player: the position reads (0,0,0), the player stands, and
+            // every walk, loc and chain click is counted in actionsInGap and
+            // does nothing. playerLostEvents counts the event of that name.
+            int                     gapStartTick;
+            int                     gapTicks;
+            int                     actionsInGap;
+            int                     playerLostEvents;
             // SimulateTransition, when non-zero: the menu every loc click that
             // is not dropped opens, menuDelayTicks later. While it is shut no
             // chain click lands the player. The requirements of the row it
@@ -502,10 +510,28 @@ namespace ww::cli
             }
         }
 
+        bool isInGap(const ExecHarness &h)
+        {
+            return h.gapStartTick > 0 && h.ticksSlept >= h.gapStartTick
+                && h.ticksSlept - h.gapStartTick < h.gapTicks;
+        }
+
+        // A click made while there is no player: counted, and lost.
+        bool isLostInGap(ExecHarness *h)
+        {
+            h->actionsInGap += isInGap(*h) ? 1 : 0;
+            return isInGap(*h);
+        }
+
         extern "C" void harnessReadPosition(void *user, exec::WwTile *outTile)
         {
             ExecHarness *h = static_cast<ExecHarness *>(user);
             ++h->readPositionCalls;
+            if (isInGap(*h))
+            {
+                *outTile = exec::WwTile{ 0, 0, 0 };
+                return;
+            }
             const bool isDisplaceDue = h->displaceAfterClick > 0 && !h->hasDisplaced
                 && h->walkToCalls == h->displaceAfterClick
                 && ++h->readsSinceClick == h->displaceOnRead;
@@ -787,6 +813,10 @@ namespace ww::cli
             ExecHarness *h = static_cast<ExecHarness *>(user);
             ++h->walkToCalls;
             h->lastWalkClick = target;
+            if (isLostInGap(h))
+            {
+                return;
+            }
             const std::int64_t reachSq = straightSq(h->position, target);
             if (h->executor != nullptr)
             {
@@ -985,6 +1015,10 @@ namespace ww::cli
         {
             ExecHarness *h = static_cast<ExecHarness *>(user);
             ++h->interactCalls;
+            if (isLostInGap(h))
+            {
+                return 1;
+            }
             h->interactFroms.push_back(h->position);
             h->interactWalkTargets.push_back(h->lastWalkClick);
             h->interactCeilings.push_back(h->executor != nullptr ? h->executor->legCeiling() : 0);
@@ -1222,6 +1256,10 @@ namespace ww::cli
                                             std::int32_t hh, std::int32_t i)
         {
             ExecHarness *h = static_cast<ExecHarness *>(user);
+            if (isLostInGap(h))
+            {
+                return;
+            }
             if (kind == kDialogueAnswerKind)
             {
                 harnessAnswer(h, { a, b, c, d, e, f, g, hh, i });
@@ -1326,6 +1364,11 @@ namespace ww::cli
         // diagonal step moves both axes) towards walkGoal, stopping on it.
         void walkOneTick(ExecHarness *h)
         {
+            if (isInGap(*h))
+            {
+                h->hasWalkGoal = false;  // back in the world, the player stands
+                return;
+            }
             const bool isDelayed = h->walkDelayLeft > 0;
             if (isDelayed)
             {
@@ -1411,6 +1454,7 @@ namespace ww::cli
             ++h->onEventCalls;
             const auto kind = static_cast<exec::WwEventKind>(event->kind);
             h->lastEventKind = kind;
+            h->playerLostEvents += kind == exec::WwEventKind::PlayerLost ? 1 : 0;
             if (kind == exec::WwEventKind::StepAdvanced)
             {
                 const bool isTransition = event->transitionIndex >= 0;
@@ -6731,6 +6775,93 @@ namespace ww::cli
             return runWornGate(reader, pool, true, landing) + runWornGate(reader, pool, false, landing);
         }
 
+        // Lumbridge castle's yard to the gate of Al Kharid, on foot.
+        constexpr exec::WwTile kYardStart{ 3234, 3222, 0 };
+        constexpr exec::WwGoal kGateGoal{ 3293, 3180, 0, 1 };
+        constexpr int          kGapStartTick = 10;
+
+        // The host has no player for gapTicks ticks from kGapStartTick on.
+        struct NoPlayerCase
+        {
+            const char    *label;
+            int            gapTicks;
+            exec::WwStatus status;
+            int            lostEvents;
+            int            maxTicks;
+        };
+
+        std::size_t runNoPlayer(const format::ArtifactReader &reader, runtime::ContextPool &pool,
+                                runtime::WorldView &view, const NoPlayerCase &c)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kYardStart.x,
+                                              kYardStart.y, kYardStart.plane);
+            harness.transitionDest = kYardStart;
+            harness.tilesPerTick   = kRunTilesPerTick;
+            harness.walkView       = &view;
+            harness.gapStartTick   = kGapStartTick;
+            harness.gapTicks       = c.gapTicks;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kGateGoal);
+
+            std::printf("  exec:   no-player %s status=%d (expect %d) teleports=%d actions in the"
+                        " gap=%d replans=%d (expect 0, 0, 0) lost-events=%d (expect %d) ticks=%d"
+                        " (expect at most %d)\n",
+                        c.label, static_cast<int>(status), static_cast<int>(c.status),
+                        harness.teleportEvents, harness.actionsInGap, harness.replanStartedEvents,
+                        harness.playerLostEvents, c.lostEvents, harness.ticksSlept, c.maxTicks);
+            printCallPattern("no-player ", harness);
+            std::size_t failures = status == c.status ? 0u : 1u;
+            failures += harness.teleportEvents == 0 ? 0u : 1u;
+            failures += harness.actionsInGap == 0 ? 0u : 1u;
+            failures += harness.replanStartedEvents == 0 ? 0u : 1u;
+            failures += harness.playerLostEvents == c.lostEvents ? 0u : 1u;
+            failures += harness.ticksSlept <= c.maxTicks ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7c'': a world hop in the middle of a walk, 8 or 16 ticks with no
+        // player to read, is waited out and the walk goes on from where it was,
+        // with nothing cast or clicked meanwhile; a logout ends the run and says
+        // so. The old executor planned from (0,0,0): with the fixture's
+        // lodestone it cast at nobody. A start on a tile outside the map is no
+        // such reading: refused-teleport's "sole" case still teleports from one.
+        std::size_t testNoPlayer(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   no-player test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kRefusedTeleportFixture) != 2)
+            {
+                std::printf("  exec:   no-player fixture did not append a cast + map\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kYardStart.x, kYardStart.y, kYardStart.plane) < 0
+                || view.areaAt(kGateGoal.x, kGateGoal.y, kGateGoal.plane) < 0)
+            {
+                std::printf("  exec:   no-player test skipped (no Lumbridge or Al Kharid)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            std::size_t failures = 0;
+            for (const NoPlayerCase &c :
+                 { NoPlayerCase{ "hop-8", 8, exec::WwStatus::Arrived, 0, 150 },
+                   NoPlayerCase{ "hop-16", 16, exec::WwStatus::Arrived, 0, 150 },
+                   NoPlayerCase{ "ride-80", 80, exec::WwStatus::Arrived, 0, 200 },
+                   NoPlayerCase{ "logout", std::numeric_limits<int>::max(), exec::WwStatus::Failed,
+                                 1, 130 } })
+            {
+                failures += runNoPlayer(reader, pool, view, c);
+            }
+            return failures;
+        }
+
         // A worn ring that opens the fairy ring dial and dials "dis" (faces
         // 1,0,1 by the letters adcb / ilkj / psrq), as a portable ring row does.
         const char *const kFairyRingFixture = R"({
@@ -7565,6 +7696,7 @@ namespace ww::cli
         failures += report.record("exec/dead-chain", testDeadChainTeleport(artifactPath));
         failures += report.record("exec/worn-direct", testWornDirectItem(artifactPath));
         failures += report.record("exec/worn-gate", testWornGate(artifactPath));
+        failures += report.record("exec/no-player", testNoPlayer(artifactPath));
         failures += report.record("exec/fairy-ring", testFairyRingDial(artifactPath));
         failures += report.record("exec/dialogue-select-text", testDialogueSelectText(artifactPath));
         failures += report.record("exec/door-opens-short-shut", testDoorOpensShort(ctx, true));
