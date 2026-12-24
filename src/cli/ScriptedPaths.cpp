@@ -1185,10 +1185,13 @@ namespace
         return {"gate_short_cuts", Outcome::Pass, nullptr};
     }
 
-    // Both leaves of Varrock's east gate, as gateShortCuts names them.
-    bool isVarrockGate(const ww::format::TransitionRecord &tx)
+    // Either leaf of Varrock's east gate, from either side. The north gate has
+    // the same ids and is on the way round this one.
+    bool isEastGate(const ww::format::TransitionRecord &tx)
     {
-        return tx.objectId == 45853 || tx.objectId == 45855;
+        return (tx.objectId == 45853 || tx.objectId == 45855)
+            && (tx.originX == 3273 || tx.originX == 3274)
+            && (tx.originY == 3428 || tx.originY == 3429);
     }
 
     // Whether a tile walk across Varrock's east gate, under what `search` was
@@ -1198,10 +1201,13 @@ namespace
     {
         ww::runtime::TilePath path;
         const int area = view.areaAt(3270, 3428, 0);
-        return search.findPath(3270, 3428, 3277, 3428, 0, area, fence, path) && !path.hops.empty();
+        return search.findPath(3270, 3428, 3277, 3428, 0, area, fence, path)
+            && std::any_of(path.hops.begin(), path.hops.end(),
+                           [&](const ww::runtime::TileHopStep &hop)
+                           { return isEastGate(view.reader().transitions()[hop.transitionIndex]); });
     }
 
-    // A copy of the map at `wwaPath` in which both leaves of every Varrock
+    // A copy of the map at `wwaPath` in     // A copy of the map at `wwaPath` in which both leaves of Varrock's east
     // gate carry the first lone skill requirement the map holds. Reports that
     // requirement; false when the map has none or the copy cannot be written.
     bool writeGatedCopy(const ww::format::ArtifactReader &reader, const char *wwaPath,
@@ -1234,7 +1240,7 @@ namespace
             char *records = bytes.data() + entry.offset + sizeof(ww::format::TransitionSectionHeader);
             for (std::size_t i = 0; i < txs.size(); ++i)
             {
-                if (isVarrockGate(txs[i]))
+                if (isEastGate(txs[i]))
                 {
                     ww::format::TransitionRecord tx = txs[i];
                     tx.requirementStart = donor->requirementStart;
@@ -1303,7 +1309,7 @@ namespace
         return std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &step)
         {
             return step.kind == ww::runtime::StepKind::Transition
-                && isVarrockGate(reader.transitions()[step.transitionIndex]);
+                && isEastGate(reader.transitions()[step.transitionIndex]);
         });
     }
 
@@ -1325,7 +1331,7 @@ namespace
         ww::runtime::CapabilitySnapshot excluding;
         for (std::size_t i = 0; i < reader.transitions().size(); ++i)
         {
-            if (isVarrockGate(reader.transitions()[i]))
+            if (isEastGate(reader.transitions()[i]))
             {
                 excluding.excludeTransition(static_cast<std::uint32_t>(i));
             }
@@ -1399,7 +1405,7 @@ namespace
         ww::runtime::CapabilitySnapshot excluding;
         for (const std::uint32_t i : all)
         {
-            if (isVarrockGate(txs[i]))
+            if (isEastGate(txs[i]))
             {
                 excluding.excludeTransition(i);
             }
