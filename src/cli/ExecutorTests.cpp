@@ -304,6 +304,11 @@ namespace ww::cli
             // ("This teleport has vanished."). inertClicks counts those clicks
             // and teleportEvents every TeleportInitiated.
             std::vector<std::int32_t> inertInterfaces;
+            // One component (interface << 16 | component) refused the same way,
+            // where the rest of its interface works; and whether a refused cast
+            // finds the player still running, a tile further on each time.
+            std::int32_t            inertComponent;
+            bool                    isRunningOnRefusal;
             int                     inertClicks;
             int                     teleportEvents;
             // SimulateTransition: these interfaces never open, as a teleport
@@ -1039,12 +1044,17 @@ namespace ww::cli
             }
         }
 
-        // A Click step whose interface (param3 >> 16) the harness refuses.
+        // A Click step whose interface (param3 >> 16) or component the harness
+        // refuses.
         bool isInertClick(const ExecHarness &h, std::int32_t kind, std::int32_t hash)
         {
             if (kind != static_cast<std::int32_t>(data::ChainStepKind::Click))
             {
                 return false;
+            }
+            if (h.inertComponent != 0 && hash == h.inertComponent)
+            {
+                return true;
             }
             const std::int32_t interfaceId = hash >> 16;
             return std::find(h.inertInterfaces.begin(), h.inertInterfaces.end(), interfaceId)
@@ -1232,6 +1242,7 @@ namespace ww::cli
             else if (isInertClick(*h, kind, d))
             {
                 ++h->inertClicks;
+                h->position.x += h->isRunningOnRefusal ? 1 : 0;
             }
             else if (!(isNpcClick && h->isNpcAbsent))
             {
@@ -6330,6 +6341,7 @@ namespace ww::cli
         constexpr std::size_t  kVarrockTeleportCount = 5;
         constexpr exec::WwTile kFountain{ 3213, 3428, 0 };
         constexpr exec::WwTile kLumbridgeCourt{ 3234, 3222, 0 };
+        constexpr std::int32_t kFirstPick = (kLodestoneMap << 16) | 17;
 
         // One run to the fountain with the chains' clicks on `inert` interfaces
         // refused.
@@ -6341,6 +6353,9 @@ namespace ww::cli
             exec::WwStatus            wantStatus;
             int                       wantTeleports;
             bool                      isWalkWanted;
+            // The first lodestone's map pick refused too, the others not.
+            bool                      isFirstPlaceDead{false};
+            bool                      isRunning{false};
         };
 
         std::size_t runBlockedTeleports(const format::ArtifactReader &reader,
@@ -6350,11 +6365,13 @@ namespace ww::cli
                                               c.start.y, c.start.plane);
             harness.transitionDest  = kFountain;
             harness.inertInterfaces = c.inert;
+            harness.inertComponent  = c.isFirstPlaceDead ? kFirstPick : 0;
+            harness.isRunningOnRefusal = c.isRunning;
             exec::Callbacks cb = kCallbackPrototype;
             cb.user = &harness;
             exec::Executor executor(reader, pool, cb, 1u);
             const exec::WwStatus status =
-                executor.run(exec::WwGoal{ kFountain.x, kFountain.y, kFountain.plane, 3 });
+                executor.run(exec::WwGoal{ kFountain.x, kFountain.y, kFountain.plane, 0 });
 
             std::printf("  exec:   blocked-teleports %s status=%d (expect %d) teleports=%d"
                         " (expect %d) walked=%d (expect %d) replans=%d\n",
@@ -6370,11 +6387,12 @@ namespace ww::cli
         }
 
         // Test 7b: every teleport refused, as Teleport Block does, with a way
-        // on foot: two are tried, then the run walks there. One refused cast
-        // alone does not turn teleports off, and where there is no way on foot
-        // the run tries teleports until its reroutes are spent, as before. The
-        // old executor did that in the first case too and failed on the start
-        // tile.
+        // on foot: they are tried until a second place has refused (at most
+        // three casts, a lodestone having two rows), then the run walks there,
+        // also when each cast finds the player still running. One refused cast
+        // alone does not turn teleports off, nor does one place that refuses
+        // both its rows, and where there is no way on foot the run tries
+        // teleports until its reroutes are spent, as before.
         std::size_t testBlockedTeleports(const char *artifactPath)
         {
             if (artifactPath == nullptr)
@@ -6398,7 +6416,15 @@ namespace ww::cli
             runtime::ContextPool pool(reader, 1);
             const std::vector<std::int32_t> all{ kAbilityBook, kMinimap, kLodestoneMap };
             std::size_t failures = runBlockedTeleports(
-                reader, pool, { "all", kLumbridgeCourt, all, exec::WwStatus::Arrived, 2, true });
+                reader, pool, { "all", kLumbridgeCourt, all, exec::WwStatus::Arrived, 3, true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "all-running", kLumbridgeCourt, all, exec::WwStatus::Arrived, 3, true, false,
+                  true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "one-place", kLumbridgeCourt, { kAbilityBook, kMinimap },
+                  exec::WwStatus::Arrived, 3, false, true });
             failures += runBlockedTeleports(
                 reader, pool,
                 { "one", kLumbridgeCourt, { kAbilityBook }, exec::WwStatus::Arrived, 2, false });
