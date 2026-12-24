@@ -1550,8 +1550,9 @@ answers "Take me to Karamja".
 ### The boat back (2026-12-24)
 
 Both rows back from Musa Point named `object_id` 0 and no NPC, so the bake
-dropped them too, and a free account that sailed to Karamja had no route off
-it. The boat back is the Customs officer's: NPC 380, op 0 "Travel (Port
+dropped them too, and a free account that sailed to Karamja had no way back on
+foot or by boat. Without an unlocked lodestone to teleport to, it had no route
+at all. The boat back is the Customs officer's: NPC 380, op 0 "Travel (Port
 Sarim)" (npcs.json; the option was "Pay fare" until June 2026). The RS3 wiki's
 map puts the officer at 2953,3147, one tile from the row at (2954,3146), so
 that row is now an `npc` origin with the same 10-tick wait as the way out. The
@@ -1572,17 +1573,20 @@ with the easy Karamja achievements) and coins sit in the money pouch, which an
 `items` requirement may not see, so a gate could refuse a player who can pay.
 A player who cannot pay is told so and stays on the dock; the landing wait
 runs out, the walk plans around the boat, and it fails if there is no other
-way (a free account has none).
+way. A free account without an unlocked lodestone has none.
 
-**Karamjan rum is lost.** The officer confiscates it from a backpack before
-sailing, whatever is answered. No requirement can say "holds none of an
-item", so the row cannot avoid it. The wiki says that teleporting off the
-island breaks the bottles as well.
+**Karamjan rum is lost.** In the transcript the officer finds rum in the
+backpack and it is gone, whichever reply is given. That talk ends there: no
+fare and no sailing is shown, so whether the boat then leaves or needs a second
+click is not known. No requirement can say "holds none of an item", so the row
+cannot avoid it. The wiki says that teleporting off the island breaks the
+bottles as well.
 
 `wwcli scripted` checks both directions, members and free, and the replies as
 `musa_boat_back`. **Not verified live:** the officer's position, the wait,
-whether the travel option asks anything, and that her words are still the
-transcript's (Captain Tobias's had changed from his).
+the landing tile (3028,3219, beside the tile the way out leaves from), whether
+the travel option asks anything, and that her words are still the transcript's
+(Captain Tobias's had changed from his).
 
 ## Stronghold of Security (2026-10-24)
 
