@@ -323,8 +323,22 @@ namespace ww::runtime
             }
             return isFound;
         };
-        addNearest(direct);
-        addNearest(sameSide);
+        // One tile per area: where a route to one of an area's tiles fails, one
+        // to the next fails too, but another area beside the goal may be open (a
+        // counter with a locked room behind it).
+        const auto addOwnSide = [&](const auto &accept)
+        {
+            const auto untried = [&](int32_t x, int32_t y)
+            {
+                return accept(x, y)
+                    && !out.isCovered({x, y, requireArea ? view->areaAt(x, y, plane) : -1});
+            };
+            while (out.count < GoalTiles::kMaxOwnSide && addNearest(untried))
+            {
+            }
+        };
+        addOwnSide(direct);
+        addOwnSide(sameSide);
         if (!addNearest(preferred))
         {
             addNearest(standIn);
