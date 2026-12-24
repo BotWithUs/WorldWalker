@@ -4436,8 +4436,9 @@ namespace ww::cli
 
         // The game's walk, stated here apart from TileSearch: eight compass
         // steps, each blocked by a whole-tile blocker on the tile stepped onto
-        // or a wall on either side of the edge crossed; a diagonal also by
-        // either flanking cardinal. kGameWalkReach bounds the window searched.
+        // or a wall on either side of the edge crossed; a diagonal also when
+        // any of the four cardinal steps of the two ways round it is.
+        // kGameWalkReach bounds the window searched.
         constexpr std::int32_t kGameStepDx[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
         constexpr std::int32_t kGameStepDy[8] = { 1, 1, 0, -1, -1, -1, 0, 1 };
         constexpr std::uint32_t kGameStepWalls[8][2] = {
@@ -4459,9 +4460,17 @@ namespace ww::cli
 
         bool isGameStep(runtime::WorldView &view, const exec::WwTile &at, int dir)
         {
-            const bool isCornerOpen = (dir & 1) == 0
-                || (isPlainGameStep(view, at, dir - 1) && isPlainGameStep(view, at, (dir + 1) & 7));
-            return isCornerOpen && isPlainGameStep(view, at, dir);
+            if ((dir & 1) == 0)
+            {
+                return isPlainGameStep(view, at, dir);
+            }
+            const int a = dir - 1;
+            const int b = (dir + 1) & 7;
+            const exec::WwTile besideA{ at.x + kGameStepDx[a], at.y + kGameStepDy[a], at.plane };
+            const exec::WwTile besideB{ at.x + kGameStepDx[b], at.y + kGameStepDy[b], at.plane };
+            return isPlainGameStep(view, at, dir) && isPlainGameStep(view, at, a)
+                && isPlainGameStep(view, at, b) && isPlainGameStep(view, besideA, b)
+                && isPlainGameStep(view, besideB, a);
         }
 
         // Index of `t` in the window of kGameWalkReach round `centre`, or -1.

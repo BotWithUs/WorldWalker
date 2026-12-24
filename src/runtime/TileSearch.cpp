@@ -186,6 +186,22 @@ namespace ww::runtime
         return !isExpandingFromFreeToPlay || isOnFreeToPlayLand(outNx, outNy, plane);
     }
 
+    bool TileSearch::isCornerOpen(int32_t fx, int32_t fy, int dir, int32_t plane)
+    {
+        const int sideDirA = dir - 1;
+        const int sideDirB = (dir + 1) & 7;
+        const uint32_t target = view->clipAt(fx + kDx[dir], fy + kDy[dir], plane);
+        if ((target & (kWallCheck[sideDirA][1] | kWallCheck[sideDirB][1])) != 0u)
+        {
+            return false;
+        }
+        // The same two edges as the side tiles carry them: a reflection that
+        // falls outside its square is dropped (ClipFlags.h).
+        const uint32_t sideA = view->clipAt(fx + kDx[sideDirA], fy + kDy[sideDirA], plane);
+        const uint32_t sideB = view->clipAt(fx + kDx[sideDirB], fy + kDy[sideDirB], plane);
+        return (sideA & kWallCheck[sideDirB][0]) == 0u && (sideB & kWallCheck[sideDirA][0]) == 0u;
+    }
+
     void TileSearch::enqueueNeighbor(int32_t curIndex, float curG, int32_t nx, int32_t ny,
                                      float stepCost, int32_t goalX, int32_t goalY, int32_t plane)
     {
@@ -219,7 +235,8 @@ namespace ww::runtime
 
         // Pre-compute the four cardinal verdicts up front WITHOUT emitting
         // them yet. A diagonal step is legal only when both flanking
-        // cardinals are independently legal; caching here means each
+        // cardinals are independently legal (and isCornerOpen holds for the
+        // tile stepped onto); caching here means each
         // cardinal pays its tryStep cost once instead of being re-resolved
         // (twice) as a flank check during diagonal handling.
         bool cardOpen[4] = {false, false, false, false};
@@ -258,7 +275,8 @@ namespace ww::runtime
                 }
                 int32_t nx = 0;
                 int32_t ny = 0;
-                if (!tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny))
+                if (!tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny)
+                    || !isCornerOpen(fx, fy, dir, plane))
                 {
                     continue;
                 }
@@ -293,7 +311,8 @@ namespace ww::runtime
             int32_t flankX = 0;
             int32_t flankY = 0;
             if (!tryStep(fx, fy, fromFlags, dir - 1, plane, kAnyArea, flankX, flankY)
-                || !tryStep(fx, fy, fromFlags, (dir + 1) & 7, plane, kAnyArea, flankX, flankY))
+                || !tryStep(fx, fy, fromFlags, (dir + 1) & 7, plane, kAnyArea, flankX, flankY)
+                || !isCornerOpen(fx, fy, dir, plane))
             {
                 return false;
             }

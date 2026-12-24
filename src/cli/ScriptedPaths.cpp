@@ -42,6 +42,8 @@
 //                      pocket no edge touches plans to a linked stand-in.
 //   intra_area_ride  — the longest same-area edge is ridden, not walked, from
 //                      beside its origin to its landing.
+//   castle_wall_corner - a walled corner in Lumbridge castle is walked round,
+//                      not stepped across diagonally (a named place).
 //   port_sarim_boat  — Port Sarim to Musa Point takes Captain Tobias's boat
 //                      (a named route; skips on an artifact without the row).
 //   paterdomus_passage - with Priest in Peril, the Mausoleum landing reaches
@@ -686,6 +688,31 @@ namespace
         return {"intra_area_ride", Outcome::Fail, "walked the area instead of riding"};
     }
 
+    // Lumbridge castle: (3207,3208) has a wall on its north and its west edge,
+    // so nobody steps between it and (3206,3209) across the corner, and both
+    // ways cost the same long walk round.
+    CaseResult castleWallCorner(ww::runtime::WorldView &view, ww::runtime::TileSearch &search)
+    {
+        constexpr float kLeastWayRound = 10.0f;
+        const std::uint32_t inner = view.clipAt(3207, 3208, 0);
+        if ((inner & ww::format::CLIP_WALL_N) == 0u || (inner & ww::format::CLIP_WALL_W) == 0u)
+        {
+            return {"castle_wall_corner", Outcome::Fail, "the corner's walls are not in the artifact"};
+        }
+        ww::runtime::TilePath in;
+        ww::runtime::TilePath out;
+        if (!search.findPath(3206, 3209, 3207, 3208, 0, ww::runtime::TileSearch::kAnyArea, in)
+            || !search.findPath(3207, 3208, 3206, 3209, 0, ww::runtime::TileSearch::kAnyArea, out))
+        {
+            return {"castle_wall_corner", Outcome::Fail, "no walk round the corner"};
+        }
+        if (in.cost < kLeastWayRound || std::abs(in.cost - out.cost) > 0.01f)
+        {
+            return {"castle_wall_corner", Outcome::Fail, "stepped diagonally through the wall corner"};
+        }
+        return {"castle_wall_corner", Outcome::Pass, nullptr};
+    }
+
     // The Port Sarim -> Musa Point boat: Captain Tobias (NPC 376) on the
     // Port Sarim dock, a ClickNpc origin. The row once named object_id 0 and
     // no NPC, so the bake dropped it and nothing sailed to Karamja but the
@@ -1040,6 +1067,7 @@ int runScriptedPaths(const char *wwaPath)
             capabilityGate(reader, view, assembler),
             sealedPocketGoal(reader, view, assembler),
             intraAreaRide(reader, view, assembler),
+            castleWallCorner(view, tileSearch),
             portSarimBoat(reader, assembler),
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),

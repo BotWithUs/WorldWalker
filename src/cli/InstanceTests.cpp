@@ -5,6 +5,7 @@
 #include "format/ClipFlags.h"
 #include "format/Zlib.h"
 #include "runtime/InstanceMap.h"
+#include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
 #include <cstdint>
@@ -555,6 +556,110 @@ namespace
         return failures;
     }
 
+    // ---- Diagonal steps past a wall corner --------------------------------
+    //
+    // A diagonal is taken only when neither edge the target shares with the two
+    // tiles beside the step is walled. These cases sit in this suite because it
+    // already owns a synthetic artifact.
+
+    // One wall, on the tile (dx, dy) off the step's start.
+    struct CornerWall
+    {
+        int32_t dx;
+        int32_t dy;
+        uint32_t flag;
+    };
+
+    // Step from the middle of an open square to (dx, dy) off it past `walls`,
+    // and hold every search to the same answer: `wantSteps` steps, and one
+    // step only when wantSteps is 1.
+    int checkCorner(const char *label, int32_t dx, int32_t dy, const std::vector<CornerWall> &walls,
+                    int32_t wantSteps)
+    {
+        constexpr int32_t kStart = 20;
+        const std::filesystem::path path =
+            std::filesystem::temp_directory_path() / "wwcli_diagonal_corner.wwa";
+        std::vector<uint32_t> words(ww::format::kClipWordsPerSquare, 0u);
+        for (const CornerWall &wall : walls)
+        {
+            words[clipWordIndex(kStart + wall.dx, kStart + wall.dy, 0)] |= wall.flag;
+        }
+        const std::vector<uint8_t> bytes = buildCollisionArtifact(words);
+        std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+        stream.write(reinterpret_cast<const char *>(bytes.data()),
+                     static_cast<std::streamsize>(bytes.size()));
+        stream.close();
+        if (!stream)
+        {
+            return fail("diagonal corner: could not write the fixture artifact");
+        }
+
+        int32_t planned = -1;
+        int32_t counted = -1;
+        bool isBesideEntered = false;
+        {
+            const ww::format::ArtifactReader reader(path.string());
+            ww::runtime::WorldView view(reader);
+            ww::runtime::TileSearch search(view);
+            const ww::runtime::TilePoint goal{ kStart + dx, kStart + dy };
+            ww::runtime::TilePath walk;
+            if (search.findPath(kStart, kStart, goal.x, goal.y, 0,
+                                ww::runtime::TileSearch::kAnyArea, walk))
+            {
+                planned = static_cast<int32_t>(walk.tiles.size()) - 1;
+            }
+            counted = search.walkStepsWithin(kStart, kStart, goal, 0, 8).value_or(-1);
+            // A least-step walk goes by a tile beside the step exactly when
+            // the step itself is refused.
+            const ww::format::WildernessRegion around[2] = {
+                {.minX = kStart + dx, .minY = kStart, .maxX = kStart + dx, .maxY = kStart},
+                {.minX = kStart, .minY = kStart + dy, .maxX = kStart, .maxY = kStart + dy},
+            };
+            isBesideEntered = search.canShortestWalkEnter(kStart, kStart, goal, 0, around, 8);
+        }
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+
+        if (planned == wantSteps && counted == wantSteps && isBesideEntered == (wantSteps != 1))
+        {
+            return 0;
+        }
+        std::printf("  FAIL: diagonal (%d, %d), %s: planned %d step(s), counted %d, goes round %d;"
+                    " expected %d\n", dx, dy, label, planned, counted, isBesideEntered ? 1 : 0, wantSteps);
+        return 1;
+    }
+
+    int checkDiagonalCorners()
+    {
+        int failures = 0;
+        for (const int32_t dx : {1, -1})
+        {
+            for (const int32_t dy : {1, -1})
+            {
+                // The target's edges facing the step are the ones back towards
+                // the tiles beside it; each is held by the target, by the tile
+                // beside, or by both.
+                const CornerWall targetX{ dx, dy, flagForOffset(-dx, 0) };
+                const CornerWall targetY{ dx, dy, flagForOffset(0, -dy) };
+                const CornerWall besideX{ 0, dy, flagForOffset(dx, 0) };
+                const CornerWall besideY{ dx, 0, flagForOffset(0, dy) };
+                const CornerWall farX{ dx, dy, flagForOffset(dx, 0) };
+                const CornerWall farY{ dx, dy, flagForOffset(0, dy) };
+                failures += checkCorner("open ground", dx, dy, {}, 1);
+                failures += checkCorner("walls on the far edges", dx, dy, { farX, farY }, 1);
+                failures += checkCorner("wall across x on the target", dx, dy, { targetX }, 2);
+                failures += checkCorner("wall across y on the target", dx, dy, { targetY }, 2);
+                failures += checkCorner("wall across x on the tile beside", dx, dy, { besideX }, 2);
+                failures += checkCorner("wall across y on the tile beside", dx, dy, { besideY }, 2);
+                // The Lumbridge castle corner: both edges walled, so the way
+                // round is past the target's far side.
+                failures += checkCorner("both edges walled", dx, dy,
+                                        { targetX, targetY, besideX, besideY }, 4);
+            }
+        }
+        return failures;
+    }
+
     // Write the fixture artifact, open it through the production reader, and run
     // the composition assertions against a WorldView over it.
     int checkWorldViewComposition()
@@ -599,6 +704,7 @@ int runInstanceTests()
     int failures = 0;
     failures += checkRotationGeometry();
     failures += checkRotationInvariants();
+    failures += checkDiagonalCorners();
     failures += checkIdentityResolve();
     failures += checkRotatedResolve();
     failures += checkUnitsTrap();

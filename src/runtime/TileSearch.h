@@ -66,9 +66,10 @@ namespace ww::runtime
     // A* over the directional collision grid — the tile-level refinement that
     // walks within one area of the abstract route (Phase 3 plan). Movement is the
     // eight compass steps; each is gated by the directional wall edges on both the
-    // source and target tile and, for diagonals, an anti-corner-cut rule (a
-    // diagonal is legal only when both flanking cardinal steps are independently
-    // legal), faithfully matching the prior nav stack's canMove. The cost metric
+    // source and target tile and, for diagonals, an anti-corner-cut rule: a
+    // diagonal is legal only when both flanking cardinal steps are, and no wall
+    // stands between either flanking tile and the target (isCornerOpen), which
+    // is when the game takes it. The cost metric
     // and octile heuristic are consistent, so A* returns a least-cost path.
     //
     // One instance per search context (ADR 0007): it borrows a WorldView (whose
@@ -171,8 +172,16 @@ namespace ww::runtime
                      int32_t plane, int32_t areaConstraint,
                      int32_t &outNx, int32_t &outNy);
 
+        // Whether the tile the diagonal `dir` off (fx, fy) steps onto has no
+        // wall on either edge it shares with the two flanking tiles. One wall
+        // is enough to refuse, though the way round the other side is open:
+        // stricter than format::wallBlocksApproach, which asks whether a tile
+        // can be reached at all.
+        bool isCornerOpen(int32_t fx, int32_t fy, int dir, int32_t plane);
+
         // One step `dir` off (fx, fy) with no area or fence, under expand()'s
-        // corner rule: a diagonal only when both flanking cardinals are legal.
+        // corner rule: a diagonal only when both flanking cardinals are legal
+        // and isCornerOpen.
         bool canStep(int32_t fx, int32_t fy, int dir, int32_t plane, int32_t &outNx,
                      int32_t &outNy);
 
