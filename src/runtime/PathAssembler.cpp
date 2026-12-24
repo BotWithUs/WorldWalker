@@ -74,8 +74,8 @@ namespace ww::runtime
         // reach without crossing a wall edge, nearest first.
         struct ReachField
         {
-            int32_t originX;
-            int32_t originY;
+            int32_t originX{0};
+            int32_t originY{0};
             std::array<uint8_t, kReachTiles> stepsPlusOne{};  // by slot; 0 = not reached
             std::array<std::pair<int32_t, int32_t>, kReachTiles> tiles{};
             std::size_t count{0};
@@ -311,37 +311,48 @@ namespace ww::runtime
             return reach.isReached(x, y) && preferred(x, y);
         };
         GoalTiles out;
-        const auto addNearest = [&](const auto &accept)
+        // Where a route to one tile fails, so does one to any tile that can be
+        // walked to from it: its area, or in an instance, where there are no
+        // areas, what a walk reaches from it nearby. Another area beside the
+        // goal may still be open (a counter with a locked room behind it).
+        std::array<ReachField, GoalTiles::kMaxOwnSide> walkable{};
+        const auto isTried = [&](int32_t x, int32_t y)
         {
-            GoalTile tile{};
-            const bool isFound =
-                findNearestTile(goalX, goalY, kGoalSnapRadius, false, accept, tile.x, tile.y);
-            if (isFound)
+            if (requireArea)
             {
-                tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
-                out.add(tile);
+                return out.holdsArea(view->areaAt(x, y, plane));
             }
-            return isFound;
+            const std::span<const ReachField> tried(walkable.data(), out.count);
+            return std::any_of(tried.begin(), tried.end(),
+                               [&](const ReachField &field) { return field.isReached(x, y); });
         };
-        // One tile per area: where a route to one of an area's tiles fails, one
-        // to the next fails too, but another area beside the goal may be open (a
-        // counter with a locked room behind it).
         const auto addOwnSide = [&](const auto &accept)
         {
             const auto untried = [&](int32_t x, int32_t y)
             {
-                return accept(x, y)
-                    && !out.isCovered({x, y, requireArea ? view->areaAt(x, y, plane) : -1});
+                return accept(x, y) && !isTried(x, y);
             };
-            while (out.count < GoalTiles::kMaxOwnSide && addNearest(untried))
+            GoalTile tile{0, 0, -1};
+            while (out.count < GoalTiles::kMaxOwnSide
+                   && findNearestTile(goalX, goalY, kGoalSnapRadius, false, untried, tile.x, tile.y))
             {
+                tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
+                walkable[out.count] = reachAround(*view, true, tile.x, tile.y, plane);
+                out.add(tile);
             }
         };
         addOwnSide(direct);
         addOwnSide(sameSide);
-        if (!addNearest(preferred))
+        GoalTile nearest{0, 0, -1};
+        const bool isFound =
+            findNearestTile(goalX, goalY, kGoalSnapRadius, false, preferred, nearest.x, nearest.y)
+            || findNearestTile(goalX, goalY, kGoalSnapRadius, false, standIn, nearest.x, nearest.y);
+        // With areas it is tried even in one that failed: the Wilderness rule
+        // goes by the tile, so a route may exist to this one alone.
+        if (isFound && (requireArea || !isTried(nearest.x, nearest.y)))
         {
-            addNearest(standIn);
+            nearest.area = requireArea ? view->areaAt(nearest.x, nearest.y, plane) : -1;
+            out.add(nearest);
         }
         return out;
     }

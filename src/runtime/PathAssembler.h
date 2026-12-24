@@ -8,6 +8,7 @@
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -145,18 +146,11 @@ namespace ww::runtime
             std::array<GoalTile, kMaxOwnSide + 1> tiles{};
             std::size_t count{0};
 
-            // Holds a tile of the same area, or the tile itself without one.
-            bool isCovered(const GoalTile &tile) const
+            bool holdsArea(int32_t area) const
             {
-                for (const GoalTile &known : span())
-                {
-                    if ((known.x == tile.x && known.y == tile.y)
-                        || (tile.area >= 0 && known.area == tile.area))
-                    {
-                        return true;
-                    }
-                }
-                return false;
+                const std::span<const GoalTile> held = span();
+                return std::any_of(held.begin(), held.end(),
+                                   [&](const GoalTile &known) { return known.area == area; });
             }
 
             void add(const GoalTile &tile)
@@ -182,7 +176,8 @@ namespace ww::runtime
         //   1. the nearest with no wall between it and the goal;
         //   2. the nearest on the goal's side of the walls, round a wall's end;
         //   3. the nearest of all, walls or not.
-        // Of 1 and 2, the nearest in each area, up to kMaxOwnSide.
+        // Of 1 and 2, the nearest in each area (in an instance, each patch of
+        // ground that connects nearby), up to kMaxOwnSide.
         // An object against a wall can only be used from its own side, and the
         // tile behind the wall is often just as near: a sink in a Seers' Village
         // house (2699,3472) sent every walk to the grass outside. The last is
