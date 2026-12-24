@@ -7,10 +7,13 @@
 // perpendicular wall loc, or a neighbour's wall reflected onto it — from
 // minting a phantom crossing "through" a wall the door does not open.
 #include "data/DoorEdges.h"
+#include "data/DoorOptions.h"
 #include "data/Transitions.h"
 #include "format/ClipFlags.h"
 
 #include <cstdint>
+#include <cstdio>
+#include <string>
 
 namespace ww::data
 {
@@ -54,11 +57,35 @@ namespace ww::data
             t.destPlane = static_cast<uint8_t>(plane);
             return t;
         }
+
+        // Points `ioLoc` at the option that lets a player through the door.
+        // False, with the door reported, when it has none.
+        bool usePassingOption(const ww::build::Crossing &c, const OpTable &table,
+                              Transition &ioLoc, CrossingReport &ioReport)
+        {
+            const DoorChoice choice = chooseDoorOption(table, c.objectId, ioLoc.optionIndex);
+            if (choice.verdict == DoorVerdict::Impassable)
+            {
+                ++ioReport.impassable;
+                ImpassableDoors &group = ioReport.impassableByText[choice.texts];
+                ++group.doors;
+                group.isUnlisted = group.isUnlisted || choice.isUnlisted;
+                group.rows.push_back("loc " + std::to_string(c.objectId) + " @ "
+                                     + std::to_string(c.worldX) + "," + std::to_string(c.worldY)
+                                     + "," + std::to_string(static_cast<int>(c.plane)));
+                return false;
+            }
+            ioReport.unverified += choice.verdict == DoorVerdict::UnknownDefinition ? 1u : 0u;
+            ioReport.retargeted += choice.slot != ioLoc.optionIndex ? 1u : 0u;
+            ioLoc.optionIndex = choice.slot;
+            return true;
+        }
     }
 
     TransitionModel deriveDoorTransitions(const std::vector<ww::build::Crossing> &crossings,
                                           const ww::build::CollisionLookup &lookup,
                                           const DatasetOrigins &datasetOrigins,
+                                          const OpTable *opTable,
                                           CrossingReport *outReport)
     {
         TransitionModel result;
@@ -79,6 +106,10 @@ namespace ww::data
             if (!stampCrossingLoc(c, loc))
             {
                 ++report.noOption;
+                continue;
+            }
+            if (opTable != nullptr && !usePassingOption(c, *opTable, loc, report))
+            {
                 continue;
             }
 
@@ -157,5 +188,24 @@ namespace ww::data
             *outReport = report;
         }
         return result;
+    }
+
+    void printImpassableDoors(const CrossingReport &report)
+    {
+        std::printf("  door options: %zu doors dropped (no option lets a player through), "
+                    "%zu moved to the option that does, %zu unverified (id not in the export)\n",
+                    report.impassable, report.retargeted, report.unverified);
+        for (const auto &[texts, group] : report.impassableByText)
+        {
+            std::printf("    dropped %4zu  %s%s\n", group.doors, texts.c_str(),
+                        group.isUnlisted ? "  <- UNLISTED: review it in data/DoorOptions.h" : "");
+        }
+        for (const auto &[texts, group] : report.impassableByText)
+        {
+            for (const std::string &row : group.rows)
+            {
+                std::printf("    - %s: %s\n", texts.c_str(), row.c_str());
+            }
+        }
     }
 }

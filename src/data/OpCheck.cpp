@@ -236,6 +236,7 @@ namespace ww::data
                 }
                 const uint8_t bit = static_cast<uint8_t>(1u << slot);
                 current.opMask = static_cast<uint8_t>(current.opMask | bit);
+                current.options.push_back({static_cast<uint8_t>(slot), std::string(text)});
                 const ClimbWord word = climbWordOf(text);
                 if (word == ClimbWord::Up)
                 {
