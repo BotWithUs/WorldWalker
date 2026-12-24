@@ -68,8 +68,8 @@ namespace ww::runtime
     // eight compass steps; each is gated by the directional wall edges on both the
     // source and target tile and, for diagonals, an anti-corner-cut rule: a
     // diagonal is legal only when both flanking cardinal steps are, and no wall
-    // stands between either flanking tile and the target (isCornerOpen), which
-    // is when the game takes it. The cost metric
+    // stands between either flanking tile and the target, which is when the
+    // game takes it. The cost metric
     // and octile heuristic are consistent, so A* returns a least-cost path.
     //
     // One instance per search context (ADR 0007): it borrows a WorldView (whose
@@ -165,23 +165,16 @@ namespace ww::runtime
         // destination clip word exactly once (the source's wall bit is
         // tested off the hoisted fromFlags, and the standable + opposite-
         // side wall bit + stand-blocked all come from the single fetched
-        // toFlags). On success writes outNx/outNy; returns false on any
-        // blocker. The area-constraint check is the only remaining view
+        // toFlags). On success writes outNx/outNy and outToFlags (that
+        // word); returns false on any blocker. The area-constraint check is the only remaining view
         // call beyond clipAt.
         bool tryStep(int32_t fx, int32_t fy, uint32_t fromFlags, int dir,
                      int32_t plane, int32_t areaConstraint,
-                     int32_t &outNx, int32_t &outNy);
-
-        // Whether the tile the diagonal `dir` off (fx, fy) steps onto has no
-        // wall on either edge it shares with the two flanking tiles. One wall
-        // is enough to refuse, though the way round the other side is open:
-        // stricter than format::wallBlocksApproach, which asks whether a tile
-        // can be reached at all.
-        bool isCornerOpen(int32_t fx, int32_t fy, int dir, int32_t plane);
+                     int32_t &outNx, int32_t &outNy, uint32_t &outToFlags);
 
         // One step `dir` off (fx, fy) with no area or fence, under expand()'s
         // corner rule: a diagonal only when both flanking cardinals are legal
-        // and isCornerOpen.
+        // and neither has a wall between it and the tile stepped onto.
         bool canStep(int32_t fx, int32_t fy, int dir, int32_t plane, int32_t &outNx,
                      int32_t &outNy);
 
