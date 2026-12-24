@@ -6984,6 +6984,7 @@ namespace ww::cli
         };
         constexpr exec::WwTile kEastGateNear{ 3273, 3429, 0 };       // a leaf's own near tile
         constexpr exec::WwTile kEastGateTileShort{ 3272, 3429, 0 };  // one tile before it
+        constexpr exec::WwTile kEastGateFar{ 3274, 3429, 0 };        // the leaf's landing tile
         constexpr exec::WwGoal kEastGateGoal{ 3283, 3429, 0, 0 };
 
         // How the gate answers a click.
@@ -7001,13 +7002,15 @@ namespace ww::cli
             GateState     state;
             exec::WwTile  start;
             int           droppedWalkClicks;  // leaves the player a tile short for the click
+            exec::WwTile  clickFrom;          // where the first gate click must come from
         };
 
         // Test 9: the gate shut, half shut or already open, clicked from its own
         // tile and from a tile short of it. A shut leaf is refused, never taken
         // for crossed: the run goes by the other leaf, or the long way round,
         // without a walk stalling at the gate. An open one is walked through
-        // with no re-plan.
+        // with no re-plan. So is a shut one clicked by a player who is already
+        // across, moved onto its landing tile during the approach.
         std::size_t testSameAreaGate(ExecContext &ctx, const GateRun &run)
         {
             const bool isShut = run.state == GateState::OneLeafShut || run.state == GateState::Shut;
@@ -7021,6 +7024,14 @@ namespace ww::cli
                 harness.brokenOrigins = kEastGateOrigins;
             }
             harness.droppedWalkClicks = run.droppedWalkClicks;
+            const bool isAcross = isSameTile(run.clickFrom, kEastGateFar);
+            if (isAcross)
+            {
+                harness.displaceAfterClick = 1;
+                harness.displaceOnRead     = 1;
+                harness.displaceTo         = kEastGateFar;
+            }
+            const bool isReplanDue = isShut && !isAcross;
             // A shut gate's wall holds the walk; an open one lets it through.
             harness.walkView = isShut ? &ctx.view : nullptr;
             exec::Callbacks cb = kCallbackPrototype;
@@ -7031,12 +7042,13 @@ namespace ww::cli
             const bool isGateClicked =
                 harness.hasBrokenLoc
                 && std::find(std::begin(kEastGateLeaves), std::end(kEastGateLeaves),
-                             harness.brokenObjectId) != std::end(kEastGateLeaves);
+                             harness.brokenObjectId) != std::end(kEastGateLeaves)
+                && isSameTile(harness.interactFroms.front(), run.clickFrom);
             std::printf("  exec:   gate %s status=%d (expect 0) gate-clicked=%d (expect 1)"
                         " shut-clicks=%d interacts=%d replans=%d (expect %s) stucks=%d (expect 0)\n",
                         run.name, static_cast<int>(status), isGateClicked ? 1 : 0,
                         harness.brokenInteracts, harness.interactCalls,
-                        harness.replanStartedEvents, isShut ? ">= 1" : "0", harness.stuckEvents);
+                        harness.replanStartedEvents, isReplanDue ? ">= 1" : "0", harness.stuckEvents);
             for (std::size_t c = 0; c < harness.interactFroms.size(); ++c)
             {
                 std::printf("  exec:   gate click %zu from (%d,%d)\n", c,
@@ -7045,19 +7057,21 @@ namespace ww::cli
             printCallPattern("gate ", harness);
             std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
             failures += isGateClicked ? 0u : 1u;
-            failures += (harness.replanStartedEvents >= 1) == isShut ? 0u : 1u;
+            failures += (harness.replanStartedEvents >= 1) == isReplanDue ? 0u : 1u;
             failures += harness.stuckEvents == 0 ? 0u : 1u;
             failures += harness.unexpectedActions == 0 ? 0u : 1u;
             return failures;
         }
 
         constexpr GateRun kGateRuns[] = {
-            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear, 0 },
-            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort, 1 },
-            { "exec/gate-shut", GateState::Shut, kEastGateNear, 0 },
-            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort, 1 },
-            { "exec/gate-open", GateState::Open, kEastGateNear, 0 },
-            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear, 0 },
+            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort, 1,
+              kEastGateTileShort },
+            { "exec/gate-shut", GateState::Shut, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort, 1, kEastGateTileShort },
+            { "exec/gate-shut-from-far-side", GateState::Shut, kEastGateTileShort, 0, kEastGateFar },
+            { "exec/gate-open", GateState::Open, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear, 0, kEastGateNear },
         };
     }
 
