@@ -846,7 +846,8 @@ namespace ww::exec
         //
         // A long local hop (runtime::isLongLocalHop) holds the player still
         // before it moves them; standing still mid-crossing (isMidCrossing)
-        // does not end its wait, and its budget grows by a tick per tile.
+        // does not end its wait, and its budget grows by a tick per tile, up
+        // to a cap (kLandingMaxHopTicks).
         void awaitLanding(const format::TransitionRecord &tx, const WwTile &start,
                           WwTile &ioPosition, runtime::WorldView &view);
 
