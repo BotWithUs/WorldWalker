@@ -122,9 +122,11 @@ namespace ww::runtime
                           // player really stands there
         };
 
-        // Breadth-first over the box around the origin.
-        ReachField reachAround(WorldView &view, ReachRule rule, int32_t originX, int32_t originY,
-                               int32_t plane)
+        // Breadth-first over the box around the origin. `closed` are boxes a walk
+        // may not enter (avoid areas).
+        ReachField reachAround(WorldView &view, ReachRule rule,
+                               std::span<const format::WildernessRegion> closed, int32_t originX,
+                               int32_t originY, int32_t plane)
         {
             const bool isWalk = rule != ReachRule::OverObjects;
             ReachField field{originX, originY};
@@ -143,7 +145,9 @@ namespace ww::runtime
                     if (!field.isInBox(nx, ny) || field.isReached(nx, ny)
                         || (fromClip & step.fromWall) != 0u
                         || (view.clipAt(nx, ny, plane) & step.toWall) != 0u
-                        || (isWalk && !view.isStandable(nx, ny, plane)))
+                        || (isWalk
+                            && (!view.isStandable(nx, ny, plane)
+                                || isInAnyBox(closed, nx, ny, plane))))
                     {
                         continue;
                     }
@@ -302,14 +306,14 @@ namespace ww::runtime
     {
         const auto standIn = [&](int32_t x, int32_t y)
         {
-            return view->isStandable(x, y, plane)
+            return view->isStandable(x, y, plane) && !isInAnyBox(avoidBoxes, x, y, plane)
                 && (!requireArea || view->areaAt(x, y, plane) >= 0);
         };
         const auto preferred = [&](int32_t x, int32_t y)
         {
             return requireArea ? isLinkedStandIn(x, y, plane, startArea) : standIn(x, y);
         };
-        const ReachField reach = reachAround(*view, ReachRule::OverObjects, goalX, goalY, plane);
+        const ReachField reach = reachAround(*view, ReachRule::OverObjects, {}, goalX, goalY, plane);
         const auto direct = [&](int32_t x, int32_t y)
         {
             return reach.isReachedDirectly(x, y) && preferred(x, y);
@@ -321,12 +325,14 @@ namespace ww::runtime
         GoalTiles out;
         // Where a route to one tile fails, so does one to any tile that can be
         // walked to from it: its area, or in an instance, where there are no
-        // areas, what a walk reaches from it nearby. Another area beside the
-        // goal may still be open (a counter with a locked room behind it).
+        // areas, what a walk reaches from it nearby. Avoid areas can cut one area
+        // in two, so with any of them it is the ground nearby as well. Another
+        // area beside the goal may still be open (a counter with a locked room
+        // behind it).
         std::array<ReachField, GoalTiles::kMaxOwnSide> walkable{};
         const auto isTried = [&](int32_t x, int32_t y)
         {
-            if (requireArea)
+            if (requireArea && avoidBoxes.empty())
             {
                 return out.holdsArea(view->areaAt(x, y, plane));
             }
@@ -345,7 +351,8 @@ namespace ww::runtime
                    && findNearestTile(goalX, goalY, kGoalSnapRadius, false, untried, tile.x, tile.y))
             {
                 tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
-                walkable[out.count] = reachAround(*view, ReachRule::Walk, tile.x, tile.y, plane);
+                walkable[out.count] =
+                    reachAround(*view, ReachRule::Walk, avoidBoxes, tile.x, tile.y, plane);
                 out.add(tile);
             }
         };
@@ -369,7 +376,7 @@ namespace ww::runtime
     bool PathAssembler::isLinkedStandIn(int32_t x, int32_t y, int32_t plane,
                                         int32_t startArea) const
     {
-        if (!view->isStandable(x, y, plane))
+        if (!view->isStandable(x, y, plane) || isInAnyBox(avoidBoxes, x, y, plane))
         {
             return false;
         }
@@ -395,7 +402,7 @@ namespace ww::runtime
         const ReachField reach =
             reachAround(*view, origin == ReachOrigin::Player ? ReachRule::Player
                                                              : ReachRule::OverObjects,
-                        originX, originY, plane);
+                        avoidBoxes, originX, originY, plane);
         for (std::size_t i = 0; i < reach.count; ++i)
         {
             const auto [x, y] = reach.tiles[i];
@@ -965,6 +972,7 @@ namespace ww::runtime
         }
         if (!view->isBakedTile(startX, startY, startPlane))
         {
+            decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
             return assembleTeleportOut(startX, startY, startPlane, goalX, goalY, goalPlane,
                                        capabilities, outPlan);
         }
@@ -974,6 +982,7 @@ namespace ww::runtime
         {
             return true;
         }
+        decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
         const int32_t startArea = view->areaAt(startX, startY, startPlane);
         if (startArea >= 0
             && assembleStatic(startX, startY, startPlane, startArea, goalX, goalY, goalPlane,
@@ -1071,7 +1080,6 @@ namespace ww::runtime
         const auto [goalX, goalY, goalArea] = goal;
         decideWilderness(isInWilderness(*artifact, startX, startY, startPlane),
                          goalX, goalY, goalPlane);
-        decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
 
         // Teleport seeds feed both the inter-area backbone search and the
         // goal-area landing optimisation, so build them once up front. In
@@ -1137,7 +1145,6 @@ namespace ww::runtime
         const auto [goalX, goalY, goalArea] = goal;
         // The start is an instance or unbaked ground, never a Wilderness box.
         decideWilderness(false, goalX, goalY, goalPlane);
-        decideAvoidBoxes(capabilities, startX, startY, startPlane, goalX, goalY, goalPlane);
         buildGlobalTeleportSeeds(capabilities);
         if (seedScratch.empty())
         {
