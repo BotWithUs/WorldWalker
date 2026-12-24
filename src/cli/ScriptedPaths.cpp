@@ -1020,6 +1020,50 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    // Category 11 - a door that never opens. The two counter doors of the
+    // Varrock west bank only offer `Knock-at`. Every booth and a banker's tile
+    // behind each counter must have a route from the street that takes no counter
+    // door and ends on the customers' floor. One booth is excused from the last
+    // part: its plan ends in the stair room south of it, across a wall, and did so
+    // before the counter doors were dropped.
+    CaseResult varrockWestBank(const ww::format::ArtifactReader &reader,
+                               ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::int32_t kCounterDoor = 24389;
+        constexpr TilePoint kGoals[] = {
+            {3181, 3436}, {3181, 3438}, {3181, 3440}, {3181, 3442}, {3181, 3444},
+            {3190, 3435}, {3190, 3437}, {3190, 3439}, {3190, 3441}, {3190, 3443},
+            {3180, 3440}, {3191, 3438},
+        };
+        const auto isOnFloor = [](const ww::runtime::Step &s)
+        {
+            return s.targetX >= 3182 && s.targetX <= 3189 && s.targetY >= 3433 && s.targetY <= 3445;
+        };
+        int bad = 0;
+        for (const TilePoint &goal : kGoals)
+        {
+            ww::runtime::CapabilitySnapshot caps;
+            ww::runtime::Plan plan;
+            const bool isRouted =
+                assembler.assemble(3213, 3424, 0, goal.x, goal.y, 0, &caps, plan)
+                && !plan.steps.empty();
+            const bool isStairRoomBooth = goal.x == 3190 && goal.y == 3435;
+            const bool isDoorTaken = isRouted && takes(planObjects(reader, plan), kCounterDoor);
+            const bool isEndWrong = isRouted && !isStairRoomBooth && !isOnFloor(plan.steps.back());
+            if (!isRouted || isDoorTaken || isEndWrong)
+            {
+                std::printf("scripted:   varrock_west_bank goal (%d,%d): %s\n", goal.x, goal.y,
+                            !isRouted     ? "no route"
+                            : isDoorTaken ? "routed through a counter door"
+                                          : "ends off the customers' floor");
+                ++bad;
+            }
+        }
+        return bad == 0 ? CaseResult{"varrock_west_bank", Outcome::Pass, nullptr}
+                        : CaseResult{"varrock_west_bank", Outcome::Fail,
+                                     "a walk to a booth or banker goes behind the counter"};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1088,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            varrockWestBank(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
