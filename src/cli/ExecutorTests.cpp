@@ -365,6 +365,15 @@ namespace ww::cli
             int                     earlyConfirmsLeft;
             int                     warningConfirms;
             int                     closedWarnings;
+            // SimulateTransition, when non-zero: the menu every loc click that
+            // is not dropped opens, menuDelayTicks later. While it is shut no
+            // chain click lands the player. The requirements of the row it
+            // belongs to are read back as met (varbits only).
+            std::int32_t      menuInterface;
+            int               menuDelayTicks;
+            int               menuTicksLeft;
+            bool              isMenuComing;
+            std::span<const format::RequirementRecord> metRequirements;
             // SimulateTransition, with hasContentWarning: every loc click
             // raises the Content Warning System modal (1262) and holds the
             // player (no walk moves them) until a COMPONENT click with option
@@ -568,6 +577,10 @@ namespace ww::cli
                 }
                 if (ids[i] != runtime::kInCombatVarbitId)
                 {
+                    for (const format::RequirementRecord &req : h->metRequirements)
+                    {
+                        out[i] = req.id == ids[i] ? req.amount : out[i];
+                    }
                     hasOtherId = true;
                     continue;
                 }
@@ -680,6 +693,11 @@ namespace ww::cli
             return isItemDialogOpen(*h) ? 1 : 0;
         }
 
+        bool isMenuOpen(const ExecHarness &h)
+        {
+            return h.isMenuComing && h.menuTicksLeft == 0;
+        }
+
         extern "C" std::int32_t harnessIsInterfaceOpen(void *user, std::int32_t interfaceId)
         {
             ExecHarness *h = static_cast<ExecHarness *>(user);
@@ -695,6 +713,10 @@ namespace ww::cli
             if (interfaceId == kContentWarning)
             {
                 return h->isContentWarningOpen ? 1 : 0;
+            }
+            if (h->menuInterface != 0 && interfaceId == h->menuInterface)
+            {
+                return isMenuOpen(*h) ? 1 : 0;
             }
             if (h->mode == ExecHarnessMode::SimulateTransition && h->heldItem != 0
                 && interfaceId == kItemDialog)
@@ -1023,6 +1045,11 @@ namespace ww::cli
                     h->position = h->displaceTo;
                 }
             }
+            else if (h->menuInterface != 0)
+            {
+                h->isMenuComing = true;
+                h->menuTicksLeft = h->menuDelayTicks;
+            }
             else if (h->isInteractWalkingUp && !isSameTile(h->position, origin))
             {
                 h->walkGoal = origin;
@@ -1255,6 +1282,10 @@ namespace ww::cli
             {
                 workHeldItem(h, kind, f);
             }
+            else if (h->menuInterface != 0 && !isMenuOpen(*h))
+            {
+                return;
+            }
             else if (isInertClick(*h, kind, d))
             {
                 ++h->inertClicks;
@@ -1347,6 +1378,7 @@ namespace ww::cli
             {
                 wanderOnePoll(h);
             }
+            h->menuTicksLeft = std::max(0, h->menuTicksLeft - ticks);
             if (h->pendingLandingTicks > 0)
             {
                 h->pendingLandingTicks -= ticks;
@@ -6178,6 +6210,120 @@ namespace ww::cli
             return failures;
         }
 
+        // A loc whose click opens a menu that a component click then picks
+        // from, gated on varbits alone (the harness answers those): a canoe
+        // station, a wilderness obelisk.
+        bool isMenuTransport(const format::ArtifactReader &reader,
+                             const format::TransitionRecord &tx)
+        {
+            const auto chain = reader.chainSteps();
+            const auto reqs = reader.requirements();
+            const std::size_t end = static_cast<std::size_t>(tx.chainStart) + tx.chainCount;
+            if (tx.chainCount < 2 || end > chain.size() || !runtime::isLongLocalHop(tx)
+                || chain[tx.chainStart].kind
+                       != static_cast<std::uint8_t>(data::ChainStepKind::WaitInterface)
+                || chain[tx.chainStart + 1].kind != static_cast<std::uint8_t>(kClickKind)
+                || chain[tx.chainStart + 1].a != kComponentAction)
+            {
+                return false;
+            }
+            for (std::size_t r = tx.requirementStart; r < tx.requirementStart + tx.requirementCount;
+                 ++r)
+            {
+                const auto kind = static_cast<data::RequirementKind>(reqs[r].kind);
+                if (kind != data::RequirementKind::Varbit
+                    && kind != data::RequirementKind::VarbitAtLeast)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // The menu transport that carries the player farthest, so that no walk
+        // is the cheaper way, started from beside its loc.
+        bool pickMenuTransport(ExecContext &ctx, CrossAreaPick &outPick)
+        {
+            const auto edges = ctx.reader.areaEdges();
+            std::int32_t farthest = 0;
+            for (std::size_t i = 0; i < edges.size(); ++i)
+            {
+                const format::TransitionRecord &tx =
+                    ctx.reader.transitions()[edges[i].transitionIndex];
+                const std::int32_t plane = static_cast<std::int32_t>(tx.originPlane);
+                const auto isInArea = [&](std::int32_t x, std::int32_t y)
+                {
+                    return ctx.view.isStandable(x, y, plane)
+                        && ctx.view.areaAt(x, y, plane) == edges[i].fromArea;
+                };
+                runtime::TilePoint start{};
+                if (!isMenuTransport(ctx.reader, tx) || runtime::transitionHop(tx) <= farthest
+                    || !runtime::findNearestTile(tx.originX, tx.originY,
+                                                 data::kTransitionApproachRadius, true, isInArea,
+                                                 tx.originX, tx.originY, start.x, start.y))
+                {
+                    continue;
+                }
+                farthest = runtime::transitionHop(tx);
+                outPick = CrossAreaPick{ start, { tx.destX, tx.destY }, plane,
+                                         static_cast<std::int32_t>(tx.destPlane), i };
+            }
+            return farthest > 0;
+        }
+
+        // The menu opens delayTicks after the first click that is not dropped.
+        struct MenuCase
+        {
+            const char    *label;
+            int            droppedClicks;
+            int            delayTicks;
+            exec::WwStatus status;
+            int            clicks;
+        };
+        constexpr MenuCase kMenuLostClick{ "lost-click", 1, 2, exec::WwStatus::Arrived, 2 };
+        constexpr MenuCase kMenuLate{ "late", 0, 18, exec::WwStatus::Arrived, 1 };
+        constexpr MenuCase kMenuDead{ "dead", std::numeric_limits<int>::max(), 0,
+                                      exec::WwStatus::Failed, 2 };
+        constexpr int kMenuMaxTicks = 60;
+
+        // Test 6b: a click on a menu transport that the game drops is made
+        // once more and the run arrives; a menu that only opens late gets no
+        // second click; and one that never opens fails after two. The old
+        // executor failed the run on the first lost click.
+        std::size_t testMenuTransport(ExecContext &ctx, const MenuCase &c)
+        {
+            CrossAreaPick pick{};
+            if (!pickMenuTransport(ctx, pick))
+            {
+                std::printf("  exec:   menu %s test skipped (no menu transport)\n", c.label);
+                return 0;
+            }
+            const std::uint32_t txIndex = ctx.reader.areaEdges()[pick.edgeIndex].transitionIndex;
+            const format::TransitionRecord &tx = ctx.reader.transitions()[txIndex];
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, pick.start.x,
+                                              pick.start.y, pick.startPlane);
+            harness.transitionDest   = exec::WwTile{ pick.goal.x, pick.goal.y, pick.goalPlane };
+            harness.droppedInteracts = c.droppedClicks;
+            harness.menuInterface    = ctx.reader.chainSteps()[tx.chainStart].a;
+            harness.menuDelayTicks   = c.delayTicks;
+            harness.metRequirements =
+                ctx.reader.requirements().subspan(tx.requirementStart, tx.requirementCount);
+            const exec::WwStatus status = runSeeded(
+                ctx, harness, exec::WwGoal{ pick.goal.x, pick.goal.y, pick.goalPlane, 1 }, 1);
+
+            std::printf("  exec:   menu %s tx%u obj=%d status=%d (expect %d) clicks=%d (expect %d)"
+                        " ticks=%d (expect at most %d)\n",
+                        c.label, txIndex, tx.objectId, static_cast<int>(status),
+                        static_cast<int>(c.status), harness.interactCalls, c.clicks,
+                        harness.ticksSlept, kMenuMaxTicks);
+            printCallPattern("menu ", harness);
+            std::size_t failures = status == c.status ? 0u : 1u;
+            failures += harness.interactCalls == c.clicks ? 0u : 1u;
+            failures += harness.ticksSlept <= kMenuMaxTicks ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
         // Lumbridge alone and ungated, with the ability-book cast beside the
         // map pick, so the harness's zeroed varbits admit both and the cheaper
         // cast leads.
@@ -7412,6 +7558,9 @@ namespace ww::cli
         failures += report.record("exec/range-walk-in", testRangeClickWalkIn(ctx));
         failures += report.record("exec/range-stop-walls", testRangeStopWalls(ctx));
         failures += report.record("exec/ffi", testFfi(ctx, artifactPath));
+        failures += report.record("exec/menu-lost-click", testMenuTransport(ctx, kMenuLostClick));
+        failures += report.record("exec/menu-late", testMenuTransport(ctx, kMenuLate));
+        failures += report.record("exec/menu-dead", testMenuTransport(ctx, kMenuDead));
         failures += report.record("exec/refused-teleport", testRefusedTeleport(artifactPath));
         failures += report.record("exec/dead-chain", testDeadChainTeleport(artifactPath));
         failures += report.record("exec/worn-direct", testWornDirectItem(artifactPath));
