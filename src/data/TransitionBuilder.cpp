@@ -200,13 +200,20 @@ namespace ww::data
         std::unordered_set<EndpointKey, EndpointKeyHash> seen;
         seen.reserve(raw.transitions.size() * 2 + 1);
 
-        for (const Transition &source : raw.transitions)
+        for (std::size_t i = 0; i < raw.transitions.size(); ++i)
         {
+            const Transition &source = raw.transitions[i];
             Transition t = source;
             const Outcome outcome = snapAndCost(t, collision, report);
             if (outcome == Outcome::Dangling)
             {
                 ++report.droppedDangling;
+                const bool isOriginClosed = !source.isGlobalOrigin
+                    && !hasWalkableNeighbor(collision, source.originX, source.originY,
+                                            source.originPlane, kTransitionApproachRadius);
+                const bool isDestClosed = !hasWalkableNeighbor(collision, source.destX, source.destY,
+                                                               source.destPlane, kSnapRadius);
+                report.dangling.push_back({i, isOriginClosed, isDestClosed});
                 continue;
             }
             if (outcome == Outcome::SelfLoop)
