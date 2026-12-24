@@ -6,7 +6,7 @@
     "y": 2952,
     "plane": 0,
     "reason": "The Shilo Village gate asks for a quest, like its other half 2260",
-    "release_when": "rows with the gate of its other half are added to transport_links.json"
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
     "object_id": 1600,
@@ -15,7 +15,7 @@
     "y": 3088,
     "plane": 0,
     "reason": "The Wizards' Guild door asks for Magic 66, like its other half 1601",
-    "release_when": "rows with the gate of its other half are added to transport_links.json"
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
     "object_id": 1600,
@@ -42,7 +42,7 @@
     "y": 3386,
     "plane": 0,
     "reason": "The Fishing Guild gate asks for Fishing 68, like its other half 49016",
-    "release_when": "rows with the gate of its other half are added to transport_links.json"
+    "release_when": "cleared: its rows in transport_links.json carry the gate; keep this entry"
   },
   {
     "object_id": 2786,

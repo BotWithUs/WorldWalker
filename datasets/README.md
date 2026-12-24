@@ -1456,8 +1456,8 @@ skill guide's "Access to the ... Guild" structs agree on the levels:
 | Crafting | door 133375 at 2935,3292, new row | Crafting 40 | achievement 4094; skill guide struct 6085 |
 | Cooks' | door 2712 at 3143,3443, three new rows | Cooking 32 and one of: Chef's hat 1949, Varrock armour 3 (11758), Varrock armour 4 (19757) | achievement 4699; Varrock armour 3 reward "Access the Cooking Guild without a chef's hat" |
 | Mining | ladder 2113 at 3019,3339 and its four adjacent-tile rows; door 2112 at 3046,9757 from the Dwarven Mine | Mining 60 | achievement 683; struct 42965 |
-| Fishing | gate 49016 at 2614,3386, the only land way into the grounds | Fishing 68 | achievement 4587; struct 45992 |
-| Wizards' (Yanille) | door 1601 at 2584,3087 | Magic 66 | achievement 488; skill guide struct 5791 |
+| Fishing | gates 49016 / 49014 at 2614,3386 and 2613,3386, the only land way into the grounds | Fishing 68 | achievement 4587; struct 45992 |
+| Wizards' (Yanille) | doors 1601 / 1600 at 2584,3087 and 2584,3088 | Magic 66 | achievement 488; skill guide struct 5791 |
 | Warriors' | door 15653 at 2877,3542, three new rows | Attack 65 + Strength 65, or Attack 99, or Strength 99 | achievement 4089 lists 65 + 65 |
 | Champions' | door 1805 at 3191,3363, new row | `varp_at_least` 1297 (`qp`) 33 | achievement 955: "Quest Points: 33 (to enter the Champions' Guild)", var 1297 |
 | Heroes' | double door 2624 / 2625 at 2917,3513-3514, new rows | `varp_at_least` 2618 (`heroquest`) 15 | quests.json: Heroes' Quest ends at 15 on varp 2618 |
@@ -1478,6 +1478,14 @@ it, so no row does.
 - **Champions' and Heroes' Guilds are varp gates**, so the live bot refuses
   them until the host adds varps 1297 and 2618 to `REQUIREMENT_VARPS`. Until
   then a walk into either guild has no route.
+- **The other halves (2026-12-24).** Loc 1600 at 2584,3088 is the second leaf
+  of the Wizards' Guild door and 49014 at 2613,3386 the second half of the
+  Fishing Guild gate: same wall, same rotation, same name and option, and in
+  the collision the same areas on either side. Their rows carry their
+  neighbour's gate. So do those of 2259 at 2875,2952, beside the Shilo Village
+  gate 2260 (`varp_at_least` 2793, 15, both ways). The cache decoder the bake
+  uses does not call these three doors yet, so nothing was derived for them;
+  they stay in `held_doors.json` too (see "Held doors").
 - **Left alone:** the Legends' Guild gate 2391 / 2392 and doors 2896 / 2897
   (who may pass depends on the stage of Legends' Quest, and no dump says
   which stage opens which). The Ranging Guild, left alone here because its
