@@ -2136,6 +2136,10 @@ two rows"). They differ only in the gate and in the landing tile:
   quest config, quest 262 `Lost City` has one progress variable, varp 2551
   (`ZANARIS`), running 1..6, and no varbit; no player varbit sits over that
   varp. Hence `varp_at_least` 2551 >= 6.
+  **Neither host reports varp 2551 yet**, so the Cosmic rows are refused live
+  for everybody until they do. The Java host reads a fixed list
+  (`REQUIREMENT_VARPS`) without 2551; the native host reports no varps at all.
+  Air and Water have no varp gate.
 
 **Landings are derived, not measured.** Air and Water: two tiles from the exit
 portal towards the altar (`2848,4824` and `3497,4833`). Cosmic keeps the old
