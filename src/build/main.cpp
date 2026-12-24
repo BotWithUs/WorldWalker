@@ -455,7 +455,7 @@ namespace
                     tr.doors.foreignEdgeSkipped);
         if (tr.climbOps.has_value())
         {
-            ww::data::printImpassableDoors(tr.doors);
+            ww::data::printDoorOptions(tr.doors);
         }
         else
         {
