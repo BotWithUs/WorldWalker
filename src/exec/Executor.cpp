@@ -178,13 +178,19 @@ namespace ww::exec
         constexpr int32_t kFairyDialPollTicks         = 4;
         constexpr int32_t kFairyDialMaxTurns          = 6;
 
-        // Re-plan budget. Each walk-stuck recovery and each teleport-allowed
-        // flip consumes one re-plan; the cap stops a pathological loop (e.g.,
-        // a planner that keeps proposing the same unreachable step) from
-        // running forever. Three is enough for the realistic worst cases (one
-        // stuck recovery + one wilderness-exit teleport re-plan + a margin)
-        // without inviting tail-latency surprises.
+        // Re-plan budget. Each walk-stuck recovery consumes one re-plan; the
+        // cap stops a pathological loop (e.g., a planner that keeps proposing
+        // the same unreachable step) from running forever. Three is enough
+        // for the realistic worst cases without inviting tail-latency
+        // surprises.
         constexpr int32_t kMaxReplans = 3;
+
+        // Re-plans spent on teleports coming back (the end of a fight, the
+        // way out of the Wilderness). A budget of their own: the player got
+        // there by walking, so they say nothing about being stuck, and a walk
+        // past a few aggressive monsters must not fail on its first stall.
+        // Past the limit the run walks on along the plan it has.
+        constexpr int32_t kMaxFlipReplans = 8;
 
         // Interact attempts on a loc the host reports absent before a
         // non-door transition fails. A loc can drop out of the scene snapshot
@@ -2615,9 +2621,10 @@ namespace ww::exec
                 continue;
             }
             const bool isTeleAllowedNow = isTeleAllowedLive(st.position);
-            if (isTeleAllowedNow && !st.isTeleAllowedAtLastPlan && st.replansUsed < kMaxReplans)
+            if (isTeleAllowedNow && !st.isTeleAllowedAtLastPlan
+                && st.flipReplansUsed < kMaxFlipReplans)
             {
-                ++st.replansUsed;
+                ++st.flipReplansUsed;
                 WwStatus terminal = WwStatus::Failed;
                 if (!isRestart(replan(goal, context, stepIndex, st), stepIndex, terminal))
                 {

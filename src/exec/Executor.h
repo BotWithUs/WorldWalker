@@ -221,13 +221,14 @@ namespace ww::exec
         };
 
         // What one run knows between steps: the last sampled position, how
-        // much of the re-plan budget is spent, and whether global teleports
+        // much of each re-plan budget is spent, and whether global teleports
         // were allowed when last checked, by tile and by combat state (so a
         // false→true flip after a step can be detected).
         struct RunState
         {
             WwTile  position{};
             int32_t replansUsed{0};
+            int32_t flipReplansUsed{0};
             int32_t reroutesUsed{0};
             bool    isTeleAllowedAtLastPlan{false};
             // Reroutes spent on global teleports; reroutesUsed counts those
@@ -313,8 +314,9 @@ namespace ww::exec
 
         // Emit ReplanStarted, re-invoke the planner from io.position, and
         // refresh the teleport-allowed anchor. The caller has already spent
-        // the budget the re-plan belongs to (stuck recovery and the teleport
-        // flip share replansUsed; an off-course landing spends reroutesUsed).
+        // the budget the re-plan belongs to (stuck recovery spends
+        // replansUsed, the teleport flip flipReplansUsed, and an off-course
+        // landing a reroute, see spendReroute).
         // The caller restarts its step cursor on Restarted; Arrived has
         // already emitted the Arrived event. On foot (isOnFoot) with no route
         // left, plans once more with teleports.

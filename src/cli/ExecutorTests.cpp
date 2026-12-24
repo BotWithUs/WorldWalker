@@ -139,6 +139,19 @@ namespace ww::cli
             // it. It answers 1 (in combat) for this many reads, then 0.
             int               inCombatReadsLeft;
             int               combatReads;
+            // Fights to come, one step each: the check after a step (a read of
+            // the combat varbit alone, where a plan's read carries every id)
+            // finds the player in combat, and the check after the next step
+            // finds the fight over. When the last fight ends, walk clicks move
+            // no one for stallTicks ticks.
+            int               fightsLeft;
+            bool              isFighting;
+            int               stallTicks;
+            int               stallTicksLeft;
+            // SimulateTransition: a monster interrupts every cast. A chain
+            // click on an inert interface starts a fight, which lasts this
+            // many reads of the combat varbit.
+            int               castFightReads;
             // SimulateTransition: interact answers 0 ("no such loc here") and
             // does not move the player, as the host does for a loc it cannot
             // find near the origin.
@@ -536,6 +549,26 @@ namespace ww::cli
             return 0;
         }
 
+        // The combat varbit while the harness has fights (fightsLeft): a check
+        // after a step starts the next fight or ends the one going on; a
+        // plan's read changes nothing.
+        std::int32_t readFight(ExecHarness *h, bool isStepCheck)
+        {
+            if (!isStepCheck)
+            {
+                return h->isFighting ? 1 : 0;
+            }
+            if (!h->isFighting)
+            {
+                h->isFighting = true;
+                --h->fightsLeft;
+                return 1;
+            }
+            h->isFighting = false;
+            h->stallTicksLeft = h->fightsLeft == 0 ? h->stallTicks : 0;
+            return 0;
+        }
+
         extern "C" void harnessReadVarbits(void *user, const std::int32_t *ids, size_t count,
                                            std::int32_t *out)
         {
@@ -563,6 +596,10 @@ namespace ww::cli
                 {
                     --h->inCombatReadsLeft;
                     out[i] = 1;
+                }
+                else if (h->isFighting || h->fightsLeft > 0)
+                {
+                    out[i] = readFight(h, count == 1u);
                 }
             }
             if (hasOtherId)
@@ -826,6 +863,10 @@ namespace ww::cli
             {
                 h->pendingLandingTicks = 0;
                 ++h->cancelledLandings;
+                return;
+            }
+            if (h->stallTicksLeft > 0)
+            {
                 return;
             }
             if (h->droppedWalkClicks > 0)
@@ -1241,6 +1282,7 @@ namespace ww::cli
             }
             else if (isInertClick(*h, kind, d))
             {
+                h->inCombatReadsLeft = std::max(h->inCombatReadsLeft, h->castFightReads);
                 ++h->inertClicks;
                 h->position.x += h->isRunningOnRefusal ? 1 : 0;
             }
@@ -1324,6 +1366,7 @@ namespace ww::cli
             ExecHarness *h = static_cast<ExecHarness *>(user);
             ++h->sleepTicksCalls;
             h->ticksSlept += ticks;
+            h->stallTicksLeft = std::max(0, h->stallTicksLeft - ticks);
             for (std::int32_t t = 0; t < ticks; ++t)
             {
                 walkOneTick(h);
@@ -6066,6 +6109,67 @@ namespace ww::cli
             return failures;
         }
 
+        // Lumbridge to Falador's bank on foot, no crossing on the way: some
+        // twenty hops, enough for the fights below at two hops each.
+        constexpr exec::WwTile kLumbridgeYard{ 3233, 3222, 0 };
+        constexpr exec::WwGoal kFaladorGoal{ 2965, 3378, 0, 1 };
+
+        // The most re-plans a run may spend on teleports coming back after a
+        // fight, and on being stuck, as specified.
+        constexpr int kMaxFightReplans = 8;
+        constexpr int kMaxStuckReplans = 3;
+
+        struct FightCase
+        {
+            const char    *label;
+            int            fights;
+            int            stallTicks;
+            exec::WwStatus status;
+            int            minReplans;
+            int            maxReplans;
+        };
+        constexpr FightCase kFightsThenStall{ "then-stall", 4, 20, exec::WwStatus::Arrived, 5,
+                                              4 + kMaxStuckReplans };
+        constexpr FightCase kFightsEndless{ "endless", std::numeric_limits<int>::max(), 0,
+                                            exec::WwStatus::Arrived, kMaxFightReplans,
+                                            kMaxFightReplans };
+        constexpr FightCase kFightsThenHeld{ "then-held", 4, std::numeric_limits<int>::max(),
+                                             exec::WwStatus::Failed, 4 + kMaxStuckReplans,
+                                             4 + kMaxStuckReplans };
+
+        // Test 4d: the re-plan at the end of a fight does not come out of the
+        // budget for being stuck. Four fights and then a stall of 20 ticks
+        // arrive; a walk fought all the way stops re-planning at a limit of
+        // its own and still arrives; and a player held for good after four
+        // fights still fails on the stuck budget. The old executor had spent
+        // that budget on the first three fights.
+        std::size_t testFightReplans(ExecContext &ctx, const FightCase &c)
+        {
+            runtime::Plan plan;
+            if (!planLikeExecutor(ctx, kLumbridgeYard, kFaladorGoal, plan))
+            {
+                std::printf("  exec:   fights %s test skipped (no Falador route)\n", c.label);
+                return 0;
+            }
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateInstantWalk,
+                                              kLumbridgeYard.x, kLumbridgeYard.y,
+                                              kLumbridgeYard.plane);
+            harness.fightsLeft = c.fights;
+            harness.stallTicks = c.stallTicks;
+            const exec::WwStatus status = runSeeded(ctx, harness, kFaladorGoal, 1);
+
+            const int replans = harness.replanStartedEvents;
+            std::printf("  exec:   fights %s status=%d (expect %d) replans=%d (expect %d..%d)"
+                        " stucks=%d\n",
+                        c.label, static_cast<int>(status), static_cast<int>(c.status), replans,
+                        c.minReplans, c.maxReplans, harness.stuckEvents);
+            printCallPattern("fights ", harness);
+            std::size_t failures = status == c.status ? 0u : 1u;
+            failures += replans >= c.minReplans && replans <= c.maxReplans ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
         // Test 5: drive the same walk-only goal as Test 2 through the public C
         // ABI (ww_executor_run) instead of constructing the C++ Executor
         // directly. Validates that the artifact / pool handles, the WwCallbacks
@@ -6783,6 +6887,153 @@ namespace ww::cli
             return failures;
         }
 
+        // Six lodestones round Varrock's fountain, by the map pick alone: more
+        // teleports there than a run has reroutes.
+        const char *const kFountainPicksFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Pick 1", "x": 3213, "y": 3428, "plane": 0, "component": 17 },
+              { "name": "Pick 2", "x": 3211, "y": 3428, "plane": 0, "component": 18 },
+              { "name": "Pick 3", "x": 3215, "y": 3428, "plane": 0, "component": 19 },
+              { "name": "Pick 4", "x": 3213, "y": 3426, "plane": 0, "component": 20 },
+              { "name": "Pick 5", "x": 3211, "y": 3426, "plane": 0, "component": 21 },
+              { "name": "Pick 6", "x": 3215, "y": 3426, "plane": 0, "component": 22 }
+            ]
+          }
+        })";
+
+        // A run from `start` in which a monster interrupts every cast; a loc
+        // click lands on its row's destination.
+        ExecHarness makeInterruptedHarness(const format::ArtifactReader &reader,
+                                           const exec::WwTile &start)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, start.x,
+                                              start.y, start.plane);
+            harness.inertInterfaces = { kAbilityBook, kMinimap, kLodestoneMap };
+            harness.castFightReads  = 1;
+            harness.landingRecords  = reader.transitions();
+            return harness;
+        }
+
+        // Test 4e: in combat at the first plan, and every cast interrupted by
+        // the next monster. Each fight's end may plan a teleport, and a cast
+        // lost to a fight counts as refused. The six picks go to six places,
+        // so the second lost cast is the second place refused: the run goes on
+        // foot from there and arrives, however many monsters are still to come.
+        std::size_t testInterruptedCasts(const char *artifactPath)
+        {
+            constexpr std::size_t  kPickCount = 6;
+            constexpr int          kWantTeleports = 2;
+            constexpr exec::WwTile kCourt{ 3234, 3222, 0 };
+            constexpr exec::WwGoal kFountainGoal{ 3213, 3428, 0, 3 };
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   interrupted-casts test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kFountainPicksFixture) != kPickCount)
+            {
+                std::printf("  exec:   interrupted-casts fixture did not append its picks\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFountainGoal.x, kFountainGoal.y, kFountainGoal.plane) < 0
+                || view.areaAt(kCourt.x, kCourt.y, kCourt.plane) < 0)
+            {
+                std::printf("  exec:   interrupted-casts test skipped (no Lumbridge or Varrock)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            ExecHarness harness = makeInterruptedHarness(reader, kCourt);
+            harness.inCombatReadsLeft = 1;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kFountainGoal);
+
+            std::printf("  exec:   interrupted-casts status=%d (expect 0=Arrived) teleports=%d"
+                        " (expect %d) replans=%d\n",
+                        static_cast<int>(status), harness.teleportEvents, kWantTeleports,
+                        harness.replanStartedEvents);
+            printCallPattern("interrupted-casts ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // Three lodestones in the cow field north-east of Lumbridge, the first
+        // by the ability-book cast too: its two rows and one more make three
+        // casts to two places.
+        const char *const kCowFieldFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Field", "x": 3255, "y": 3275, "plane": 0, "component": 17,
+                "routes": [
+                  { "name": "ability book",
+                    "requirements": { "varbit": { "id": 50990, "value": 0 } },
+                    "chain": [ { "click": [1461, 1, 1, 234] }, { "wait": 18 } ] }
+                ] },
+              { "name": "Field north", "x": 3255, "y": 3277, "plane": 0, "component": 18 },
+              { "name": "Field south", "x": 3255, "y": 3273, "plane": 0, "component": 19 }
+            ]
+          }
+        })";
+
+        // Test 4f: three casts interrupted on the way from Varrock to the cow
+        // field, then the leaf of its gate the walk clicks first never opens.
+        // The lost casts must not have spent the reroute the gate needs: the
+        // run goes through the other leaf and arrives.
+        std::size_t testInterruptedCastsDeadGate(const char *artifactPath)
+        {
+            constexpr std::size_t  kFieldTeleportCount = 4;
+            constexpr int          kWantTeleports = 3;
+            constexpr exec::WwTile kVarrockSquare{ 3213, 3428, 0 };
+            constexpr exec::WwGoal kFieldGoal{ 3255, 3275, 0, 3 };
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   interrupted-casts gate test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kCowFieldFixture) != kFieldTeleportCount)
+            {
+                std::printf("  exec:   interrupted-casts gate fixture did not append its rows\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFieldGoal.x, kFieldGoal.y, kFieldGoal.plane) < 0
+                || view.areaAt(kVarrockSquare.x, kVarrockSquare.y, kVarrockSquare.plane) < 0)
+            {
+                std::printf("  exec:   interrupted-casts gate test skipped (no Varrock or field)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            ExecHarness harness = makeInterruptedHarness(reader, kVarrockSquare);
+            harness.brokenLandingsLeft = std::numeric_limits<int>::max();
+            harness.areaWalls          = &view;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kFieldGoal);
+
+            std::printf("  exec:   interrupted-casts gate status=%d (expect 0=Arrived) teleports=%d"
+                        " (expect %d) dead-leaf=%d (expect >= 1) replans=%d\n",
+                        static_cast<int>(status), harness.teleportEvents, kWantTeleports,
+                        harness.brokenInteracts, harness.replanStartedEvents);
+            printCallPattern("interrupted-casts gate ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += harness.teleportEvents == kWantTeleports ? 0u : 1u;
+            failures += harness.brokenInteracts >= 1 ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
         // A book whose carried click opens the 720 chooser, whose pick carries an
         // option text beside the fallback index, as each Dave's-spellbook row
         // does. 65001 is past the last obj id, so no baked row is gated on it.
@@ -7120,6 +7371,12 @@ namespace ww::cli
         failures += report.record("exec/missing-loc-door", testMissingLoc(ctx, acceptUngatedDoor, "door"));
         failures += report.record("exec/missing-loc-non-door", testMissingLoc(ctx, acceptUngatedNonDoor, "non-door"));
         failures += report.record("exec/combat-end", testCombatEndReplan(ctx));
+        failures += report.record("exec/fights-then-stall", testFightReplans(ctx, kFightsThenStall));
+        failures += report.record("exec/fights-endless", testFightReplans(ctx, kFightsEndless));
+        failures += report.record("exec/fights-then-held", testFightReplans(ctx, kFightsThenHeld));
+        failures += report.record("exec/interrupted-casts", testInterruptedCasts(artifactPath));
+        failures += report.record("exec/interrupted-casts-dead-gate",
+                                  testInterruptedCastsDeadGate(artifactPath));
         failures += report.record("exec/dropped-click", testDroppedWalkClick(ctx));
         failures += report.record("exec/off-course-1", testOffCourseLanding(ctx, 1, true));
         failures += report.record("exec/off-course-99", testOffCourseLanding(ctx, 99, false));
