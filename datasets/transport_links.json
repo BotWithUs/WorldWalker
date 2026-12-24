@@ -2172,19 +2172,6 @@
     "dest_plane": 0
   },
   {
-    "name": "Climb-down",
-    "object_id": 23584,
-    "x": 2826,
-    "y": 2998,
-    "plane": 0,
-    "shape": 10,
-    "rotation": 0,
-    "option_index": 0,
-    "dest_x": 2838,
-    "dest_y": 9387,
-    "dest_plane": 0
-  },
-  {
     "name": "Open",
     "object_id": 2261,
     "x": 2867,
@@ -2309,19 +2296,6 @@
     "option_index": 0,
     "dest_x": 3498,
     "dest_y": 3633,
-    "dest_plane": 0
-  },
-  {
-    "name": "Enter",
-    "object_id": 52861,
-    "x": 3498,
-    "y": 3633,
-    "plane": 0,
-    "shape": 10,
-    "rotation": 0,
-    "option_index": 0,
-    "dest_x": 3513,
-    "dest_y": 3666,
     "dest_plane": 0
   },
   {

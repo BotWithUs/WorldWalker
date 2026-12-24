@@ -1986,6 +1986,19 @@ as before.
 **Not verified live:** the dial turn direction (V1: clockwise adds one), the
 six-tick settle, and that the ring lands exactly on its loc tile.
 
+## Unplaced loc rows removed (2026-12-24)
+
+Removed two rows whose Loc definitions exist in cache index 16 (so `--op-defs`
+passes them) but have no matching Loc instance at the row's origin Tile:
+
+- `23584` `Climb-down` at `2826,2998,0` -> `2838,9387,0` (Shilo Village gem
+  mine surface): Loc definition `23584` (`Ladder`) has only op 0 `Climb-up`
+  and is placed underground at `2838,9387,0` (whose `Climb-up` row stays).
+- `52861` `Enter` at `3498,3633,0` -> `3513,3666,0`: Loc `52861` (`Mysterious
+  entrance`) is the surface entry at `3513,3666,0` (which stays). The exit Loc
+  instance inside the dungeon is `52862` at `3496,3635,0`, which is already in
+  `transport_links.json`.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
