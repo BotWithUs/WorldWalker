@@ -4,7 +4,10 @@
 #include "format/ArtifactReader.h"
 #include "format/ClipFlags.h"
 #include "format/Zlib.h"
+#include "runtime/AreaSearch.h"
 #include "runtime/InstanceMap.h"
+#include "runtime/PathAssembler.h"
+#include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
 #include <cstdint>
@@ -591,6 +594,91 @@ namespace
         std::filesystem::remove(path, ignored);
         return failures;
     }
+
+    // ---- Planning to a blocked goal inside an instance --------------------
+    //
+    // Both cases plan to kBlockedInstance, whose south neighbour is kWallInstance
+    // with a wall between the two. That neighbour is the nearest standable tile
+    // by the tie-break, so a planner that ranks by distance alone ends there.
+
+    // Plan from (startX, startY) to the blocked tile through the rotated chunk
+    // and report the tile the route ends on. False when there is no route.
+    bool planToBlockedGoal(const ww::format::ArtifactReader &reader, int32_t startX,
+                           int32_t startY, int32_t &outEndX, int32_t &outEndY)
+    {
+        constexpr int32_t gridW = 2;
+        constexpr int32_t gridH = 2;
+        std::vector<int32_t> grid = makeGrid(gridW, gridH);
+        setCell(grid, gridW, gridH, 0, 0, 0, packDescriptor(0, 0, 0, 1));
+        InstanceMap map;
+        map.assign(0, 0, gridW, gridH, grid.data(), grid.size());
+
+        ww::runtime::WorldView view(reader);
+        ww::runtime::AreaSearch areaSearch(reader);
+        ww::runtime::TileSearch tileSearch(view);
+        ww::runtime::PathAssembler assembler(reader, view, areaSearch, tileSearch);
+        view.setInstance(&map);
+        ww::runtime::Plan plan;
+        if (!assembler.assemble(startX, startY, 0, kBlockedInstanceX, kBlockedInstanceY, 0, plan))
+        {
+            return false;
+        }
+        outEndX = plan.steps.empty() ? startX : plan.steps.back().targetX;
+        outEndY = plan.steps.empty() ? startY : plan.steps.back().targetY;
+        return true;
+    }
+
+    // Write `words` as an artifact, plan over it, and expect the route to end on
+    // (wantX, wantY).
+    int expectGoalTile(const char *label, const std::vector<uint32_t> &words, int32_t startX,
+                       int32_t startY, int32_t wantX, int32_t wantY)
+    {
+        const std::filesystem::path path =
+            std::filesystem::temp_directory_path() / "wwcli_instance_goal.wwa";
+        int32_t endX = -1;
+        int32_t endY = -1;
+        try
+        {
+            const std::vector<uint8_t> bytes = buildCollisionArtifact(words);
+            std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+            stream.write(reinterpret_cast<const char *>(bytes.data()),
+                         static_cast<std::streamsize>(bytes.size()));
+            stream.close();
+            const ww::format::ArtifactReader reader(path.string());
+            planToBlockedGoal(reader, startX, startY, endX, endY);
+        }
+        catch (const std::exception &e)
+        {
+            std::printf("  FAIL: %s: fixture threw: %s\n", label, e.what());
+            return 1;
+        }
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+        const bool isPass = endX == wantX && endY == wantY;
+        std::printf("  %s: %s: route ends on (%d,%d), expected (%d,%d)\n",
+                    isPass ? "ok" : "FAIL", label, endX, endY, wantX, wantY);
+        return isPass ? 0 : 1;
+    }
+
+    int checkBlockedGoalSide()
+    {
+        std::vector<uint32_t> words(ww::format::kClipWordsPerSquare, 0u);
+        words[clipWordIndex(kWallSourceX, kWallSourceY, 0)] = ww::format::CLIP_WALL_E;
+        words[clipWordIndex(kBlockedSourceX, kBlockedSourceY, 0)] = ww::format::CLIP_BLOCKED;
+        int failures = expectGoalTile("blocked goal, wall on its south side", words,
+                                      kBlockedInstanceX, kBlockedInstanceY + 3,
+                                      kBlockedInstanceX - 1, kBlockedInstanceY);
+
+        // The same wall across the whole chunk: from the south no route gets to
+        // the goal's own side, and the tile behind the wall is still the answer.
+        for (int32_t y = 0; y < 8; ++y)
+        {
+            words[clipWordIndex(kWallSourceX, y, 0)] = ww::format::CLIP_WALL_E;
+        }
+        failures += expectGoalTile("blocked goal, its own side cut off", words,
+                                   kWallInstanceX, 0, kWallInstanceX, kWallInstanceY);
+        return failures;
+    }
 }
 
 int runInstanceTests()
@@ -605,6 +693,7 @@ int runInstanceTests()
     failures += checkHolesAndBounds();
     failures += checkCountDiscipline();
     failures += checkWorldViewComposition();
+    failures += checkBlockedGoalSide();
 
     if (failures == 0)
     {
