@@ -35,10 +35,14 @@ namespace ww::runtime
     // When `outNames` is non-null it receives each appended teleport's dataset
     // "name" (replaced, not appended to), element i naming transition
     // bakedTransitions() + i; the artifact itself keeps no names.
+    // When `outMissingFiles` is non-null it receives the name of each of the two
+    // files that could not be opened (replaced, not appended to). `directory` is
+    // UTF-8 (see format::openInputFile).
     std::size_t loadGlobalTeleportsInto(format::ArtifactReader &reader,
                                          const std::string &directory,
                                          std::vector<data::ExcludedRow> *outExcluded = nullptr,
-                                         std::vector<std::string> *outNames = nullptr);
+                                         std::vector<std::string> *outNames = nullptr,
+                                         std::vector<std::string> *outMissingFiles = nullptr);
 
     // At most this many excluded rows are spelled out by describeExcludedRows;
     // the rest are counted. Keeps the ww_last_error text bounded however badly
@@ -52,6 +56,12 @@ namespace ww::runtime
     // Empty when `rows` is empty. ww_artifact_load_teleports publishes it
     // through ww_last_error on a WW_OK result.
     std::string describeExcludedRows(const std::vector<data::ExcludedRow> &rows);
+
+    // The same for files that could not be opened, e.g.
+    //   "2 teleport file(s) could not be opened: spell_teleports.json,
+    //    item_teleports.json"
+    // Empty when `files` is empty.
+    std::string describeMissingFiles(const std::vector<std::string> &files);
 }
 
 #endif  // WORLDWALKER_RUNTIME_RUNTIMETELEPORTS_H

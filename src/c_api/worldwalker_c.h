@@ -8,6 +8,9 @@
  *    must be released with their matching _close / _destroy. Output buffers from
  *    getters are allocated by the library and released with ww_free.
  *  - Strings: char* outputs are NUL-terminated UTF-8.
+ *  - Paths: char* path arguments are NUL-terminated UTF-8 too, whatever the
+ *    system code page. Text that is not valid UTF-8 is read in the system code
+ *    page instead.
  *  - Errors: functions returning ww_result return WW_OK (0) on success, non-zero
  *    on failure. Call ww_last_error() (thread-local) for a human-readable message.
  *    Functions returning a handle return NULL on failure (also sets last error).
@@ -85,27 +88,33 @@ WW_API void ww_free(void *ptr);
 
 /* ---- Artifact lifecycle ------------------------------------------------- */
 
-/* Open (memory-map) a baked artifact from disk. Returns NULL on failure
-   (call ww_last_error). The handle is immutable and may be shared across
-   threads; release it with ww_artifact_close once no query is using it. */
+/* Open (memory-map) a baked artifact from disk. `path` is UTF-8. Returns
+   NULL on failure (call ww_last_error). The handle is immutable and may be
+   shared across threads; release it with ww_artifact_close once no query is
+   using it. */
 WW_API ww_artifact *ww_artifact_open(const char *path);
 
 /* Release an artifact handle. Safe to pass NULL. */
 WW_API void ww_artifact_close(ww_artifact *artifact);
 
 /* Load (or reload) the scripter-editable global teleports — spell_teleports.json
-   and item_teleports.json in `dir` — and append them onto the artifact's
+   and item_teleports.json in `dir` (UTF-8) — and append them onto the artifact's
    transitions so the planner considers them and the executor can fire them.
    Re-loadable: each call replaces the previously loaded set. Missing files are
-   skipped. Returns WW_OK on success (including zero teleports), an error code
-   on malformed JSON (call ww_last_error).
+   skipped and reported (below). Returns WW_OK on success (including zero
+   teleports), an error code on malformed JSON (call ww_last_error).
 
    A row whose requirements cannot be parsed (an unknown key, an incomplete
    `extra`, ...) does not fail the load: that row alone is left out, so it is
    never planned. On WW_OK, ww_last_error() is therefore a load report rather
-   than an error: "" when every row loaded, otherwise one line beginning
+   than an error: "" when both files were read and every row loaded. With rows
+   left out it is one line beginning
    "ww_artifact_load_teleports: N teleport row(s) excluded: " and naming each
    row by file, JSON path and offending key (the first 16; the rest counted).
+   A file that could not be opened is reported the same way, as
+   "ww_artifact_load_teleports: N teleport file(s) could not be opened: " and
+   the file names, or after "; " at the end of the excluded-rows line when there
+   is one.
    Hosts should log a non-empty report: those teleports are unavailable until
    the file is fixed.
 

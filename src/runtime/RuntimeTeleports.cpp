@@ -98,7 +98,8 @@ namespace ww::runtime
     std::size_t loadGlobalTeleportsInto(format::ArtifactReader &reader,
                                         const std::string &directory,
                                         std::vector<data::ExcludedRow> *outExcluded,
-                                        std::vector<std::string> *outNames)
+                                        std::vector<std::string> *outNames,
+                                        std::vector<std::string> *outMissingFiles)
     {
         // ExcludeRow: on a user's machine a row with an unparseable gate is
         // left out (never planned) and named on stderr, rather than failing the
@@ -147,6 +148,10 @@ namespace ww::runtime
         {
             *outNames = std::move(names);
         }
+        if (outMissingFiles != nullptr)
+        {
+            *outMissingFiles = loaded.missingFiles;
+        }
         return txRecords.size();
     }
 
@@ -167,6 +172,20 @@ namespace ww::runtime
         if (described < rows.size())
         {
             text += "; ... and " + std::to_string(rows.size() - described) + " more";
+        }
+        return text;
+    }
+
+    std::string describeMissingFiles(const std::vector<std::string> &files)
+    {
+        if (files.empty())
+        {
+            return {};
+        }
+        std::string text = std::to_string(files.size()) + " teleport file(s) could not be opened: ";
+        for (std::size_t i = 0; i < files.size(); ++i)
+        {
+            text += (i == 0 ? "" : ", ") + files[i];
         }
         return text;
     }

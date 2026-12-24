@@ -7,21 +7,38 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <ios>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <type_traits>
 #include <vector>
 
 namespace ww::format
 {
+    std::ifstream openInputFile(const std::string &path, std::ios::openmode mode)
+    {
+        std::filesystem::path decoded;
+        try
+        {
+            decoded = std::filesystem::path(std::u8string(path.begin(), path.end()));
+        }
+        catch (const std::system_error &)
+        {
+            // Not UTF-8: a narrow open reads it in the local code page.
+            return std::ifstream(path, mode);
+        }
+        return std::ifstream(decoded, mode);
+    }
+
     namespace
     {
         std::vector<uint8_t> readWholeFile(const std::string &path)
         {
-            std::ifstream stream(path, std::ios::binary | std::ios::ate);
+            std::ifstream stream = openInputFile(path, std::ios::binary | std::ios::ate);
             if (!stream)
             {
                 throw std::runtime_error("ArtifactReader: cannot open " + path);

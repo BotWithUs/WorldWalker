@@ -59,6 +59,8 @@ namespace ww::data
         uint32_t datasetHash{};    // FNV-1a over the bytes of the files that were present
         std::size_t filesFound{};   // dataset files that were present and parsed
         std::size_t filesMissing{}; // dataset files that were not found (warned + skipped)
+        // The names behind filesMissing, in load order.
+        std::vector<std::string> missingFiles;
         // The files behind filesFound, in load order. Same set datasetHash was
         // computed over, itemised so a bake can record what it actually read.
         std::vector<DatasetFileInfo> files;
@@ -66,6 +68,8 @@ namespace ww::data
         std::vector<ExcludedRow> excludedRows;
     };
 
+    // `directory` is UTF-8 in both loaders below (see format::openInputFile).
+    //
     // Parse the four transition datasets in `directory` (transport_links.json,
     // teleport_chains.json, spell_teleports.json, item_teleports.json) into a raw
     // transition model, dialog_zones.json into `dialogZones` and f2p_zones.json
