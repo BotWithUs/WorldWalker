@@ -19,7 +19,8 @@
 //   - the exact search's tile cap being hit, which keeps the plan it had, or
 //     without one is told apart from "no route", in the error text too;
 //   - a goal closed off by avoid areas, refused unless something lands inside.
-// Every plan's steps are also checked to join up.
+// Every plan's steps are also checked to join up. Then costs are compared with
+// a plain search over every tile (cli/RouteAgreementTests.h).
 //
 // Layer 2, with an artifact: long walks people reported, each held to a cost
 // a shorter route is known to reach; a closed-off goal that must be refused

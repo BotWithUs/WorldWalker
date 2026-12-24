@@ -1,6 +1,7 @@
 #include "cli/RouteChoiceTests.h"
 
 #include "c_api/worldwalker_c.h"
+#include "cli/RouteAgreementTests.h"
 #include "cli/SyntheticMap.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
@@ -776,6 +777,7 @@ int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
         failures += checkTileCapWithoutPlan();
         failures += checkShutInGoal();
         failures += checkGaveUpText();
+        failures += runRouteAgreementTests();
         if (wwaPath != nullptr)
         {
             failures += checkReportedWalks(wwaPath, teleportDir);
