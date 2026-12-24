@@ -236,9 +236,9 @@ namespace ww::runtime
         // Pre-compute the four cardinal verdicts up front WITHOUT emitting
         // them yet. A diagonal step is legal only when both flanking
         // cardinals are independently legal (and isCornerOpen holds for the
-        // tile stepped onto); caching here means each
-        // cardinal pays its tryStep cost once instead of being re-resolved
-        // (twice) as a flank check during diagonal handling.
+        // tile stepped onto); caching here means each cardinal pays its
+        // tryStep cost once instead of being re-resolved (twice) as a flank
+        // check during diagonal handling.
         bool cardOpen[4] = {false, false, false, false};
         int32_t cardNx[4] = {0, 0, 0, 0};
         int32_t cardNy[4] = {0, 0, 0, 0};
