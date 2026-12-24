@@ -285,8 +285,8 @@ namespace ww::runtime
         // step onto the nearest water, which the game rows the boat to; a goal
         // ashore is taken as the water tile nearest it within kShoreReachTiles.
         // Needs decideAvoidBoxes first: neither tile lies in an avoid box, and
-        // no step enters one. Unless Rowed, the view is out of boat mode and
-        // outPlan untouched.
+        // no shortest way from one step to the next enters one. Unless Rowed,
+        // the view is out of boat mode and outPlan untouched.
         BoatRoute assembleBoatRoute(int32_t startX, int32_t startY, int32_t startPlane,
                                     int32_t goalX, int32_t goalY, int32_t goalPlane,
                                     Plan &outPlan);

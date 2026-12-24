@@ -727,10 +727,22 @@ namespace ww::runtime
         // case) does not trigger geometric grows on outPlan.steps mid-emit.
         const std::size_t stepCount = (n - 1u + kWalkStepTiles - 1u) / kWalkStepTiles;
         outPlan.steps.reserve(outPlan.steps.size() + stepCount);
+        const bool isBoxedWater = view->isBoatMode() && !fence.boxes.empty();
         std::size_t cursor = 0;
         while (cursor < n - 1)
         {
-            const std::size_t next = std::min(cursor + kWalkStepTiles, n - 1);
+            std::size_t next = std::min(cursor + kWalkStepTiles, n - 1);
+            // The search's margin off a box goes by baked areas, which water
+            // has none of, so a rowed route can hug a box. Its steps are cut
+            // short instead, until the way the game takes to one stays out.
+            const TilePoint &at = tilePath.tiles[cursor];
+            while (isBoxedWater && next > cursor + 1
+                   && tileSearch->canShortestWalkEnter(at.x, at.y, tilePath.tiles[next], plane,
+                                                       fence.boxes,
+                                                       static_cast<int32_t>(kWalkStepTiles)))
+            {
+                --next;
+            }
             const TilePoint &tp = tilePath.tiles[next];
             if (!pushWalk(outPlan, tp.x, tp.y, plane))
             {
