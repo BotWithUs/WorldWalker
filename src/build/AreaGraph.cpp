@@ -1,5 +1,6 @@
 #include "build/AreaGraph.h"
 
+#include "data/DoorOptions.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ClipFlags.h"
@@ -9,7 +10,10 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstdint>
+#include <iterator>
 #include <set>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -322,38 +326,90 @@ namespace ww::build
             return t.originPlane == t.destPlane && span > kMinIntraAreaHopTiles;
         }
 
-        // Whether a hop whose two sides share an area is worth an edge: it is
-        // long, or walking round it is. A blocked origin (the object's own
-        // tile) is clicked from whichever side the player stands on, so it
-        // has no near side to measure from and stays dropped.
-        bool isWorthTaking(const CollisionLookup &lookup, const Transition &t)
+        // Whether `text`, as normalizedOption writes it, is what an obstacle
+        // offers rather than a door or gate.
+        bool isObstacleOption(const std::string &text)
+        {
+            constexpr std::string_view kVerbs[] = {
+                "jump", "squeeze", "climb", "crawl", "traverse", "cross", "step", "swing",
+                "balance", "vault", "scale", "leap",
+            };
+            return std::any_of(std::begin(kVerbs), std::end(kVerbs),
+                               [&](std::string_view verb) { return text.starts_with(verb); });
+        }
+
+        // A hop one tile across whose option, on the loc or anything it morphs
+        // into, is not an obstacle's.
+        bool isPlainDoor(const Transition &t, const ww::data::OpTable *opTable)
+        {
+            if (std::max(std::abs(t.destX - t.originX), std::abs(t.destY - t.originY)) > 1)
+            {
+                return false;
+            }
+            const auto offersObstacle = [&](int32_t locId)
+            {
+                const auto it = opTable->locs.find(locId);
+                return it != opTable->locs.end()
+                    && std::any_of(it->second.options.begin(), it->second.options.end(),
+                                   [&](const ww::data::OptionText &option)
+                                   {
+                                       return option.slot == t.optionIndex
+                                           && isObstacleOption(ww::data::normalizedOption(option.text));
+                                   });
+            };
+            if (opTable == nullptr)
+            {
+                return true;
+            }
+            const auto def = opTable->locs.find(t.objectId);
+            return !offersObstacle(t.objectId)
+                && (def == opTable->locs.end()
+                    || std::none_of(def->second.morphs.begin(), def->second.morphs.end(), offersObstacle));
+        }
+
+        enum class HopWorth : uint8_t
+        {
+            Edge,
+            WalkSuffices,
+            UngatedObstacle,
+        };
+
+        // What a hop whose two sides share an area is worth: an edge when it is
+        // long, or when walking round it is and the hop can be trusted. A
+        // blocked origin (the object's own tile) is clicked from whichever side
+        // the player stands on, so it has no near side to measure from and
+        // stays dropped.
+        HopWorth judgeHop(const CollisionLookup &lookup, const Transition &t,
+                          const ww::data::OpTable *opTable)
         {
             const int plane = static_cast<int>(t.originPlane);
             if (isLongHop(t))
             {
-                return true;
-            }
-            if (!lookup.isWalkable(t.originX, t.originY, plane))
-            {
-                return false;
+                return HopWorth::Edge;
             }
             // A walk no dearer than the hop is never worth an edge either.
             const float limit = std::max(kMaxWalkRoundTiles, t.cost);
-            return !format::isWalkWithin(clipAccessor(lookup), t.originX, t.originY,
-                                         t.destX, t.destY, plane, limit);
+            if (!lookup.isWalkable(t.originX, t.originY, plane)
+                || format::isWalkWithin(clipAccessor(lookup), t.originX, t.originY,
+                                        t.destX, t.destY, plane, limit))
+            {
+                return HopWorth::WalkSuffices;
+            }
+            const bool isTrusted = !t.requirements.empty() || isPlainDoor(t, opTable);
+            return isTrusted ? HopWorth::Edge : HopWorth::UngatedObstacle;
         }
 
-        bool emitEdges(const CollisionLookup &lookup, const std::set<int32_t> &fromAreas,
-                       int32_t destArea,
+        bool emitEdges(const std::set<int32_t> &fromAreas, int32_t destArea, HopWorth intraWorth,
                        std::size_t transitionIndex, const Transition &t,
                        std::vector<AreaEdge> &outEdges, AreaGraphReport &report)
         {
             bool emitted = false;
             for (int32_t fromArea : fromAreas)
             {
-                if (fromArea == destArea && !isWorthTaking(lookup, t))
+                if (fromArea == destArea && intraWorth != HopWorth::Edge)
                 {
                     ++report.intraAreaSkipped;
+                    report.intraAreaUngated += intraWorth == HopWorth::UngatedObstacle ? 1u : 0u;
                     continue;
                 }
                 if (fromArea == destArea)
@@ -373,6 +429,7 @@ namespace ww::build
 
         void resolveAdjacency(const TransitionModel &transitions, const AreaMap &map,
                               const CollisionLookup &lookup,
+                              const ww::data::OpTable *opTable,
                               std::vector<AreaEdge> &outEdges,
                               AreaGraphReport &report)
         {
@@ -425,7 +482,10 @@ namespace ww::build
                     }
                 }
 
-                if (emitEdges(lookup, fromAreas, destArea, i, t, outEdges, report))
+                // Only looked at for an edge from the destination area itself.
+                const HopWorth intraWorth = fromAreas.contains(destArea)
+                    ? judgeHop(lookup, t, opTable) : HopWorth::Edge;
+                if (emitEdges(fromAreas, destArea, intraWorth, i, t, outEdges, report))
                 {
                     ++report.resolvedTransitions;
                 }
@@ -481,6 +541,7 @@ namespace ww::build
 
     AreaGraphModel buildAreaGraph(const CollisionModel &collision, const CollisionLookup &lookup,
                                   const ww::data::TransitionModel &transitions,
+                                  const ww::data::OpTable *opTable,
                                   AreaGraphReport *outReport)
     {
         AreaMap map;
@@ -488,7 +549,7 @@ namespace ww::build
         AreaGraphReport report;
 
         labelAreas(collision, lookup, map, model.nodes);
-        resolveAdjacency(transitions, map, lookup, model.edges, report);
+        resolveAdjacency(transitions, map, lookup, opTable, model.edges, report);
         std::sort(model.edges.begin(), model.edges.end(), edgeLess);
 
         model.grids = map.takeGrids();

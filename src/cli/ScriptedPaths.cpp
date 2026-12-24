@@ -3,9 +3,11 @@
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
+#include "format/MoveCategory.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
 #include "runtime/PathAssembler.h"
+#include "runtime/TeleportPolicy.h"
 #include "runtime/TileScan.h"
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
@@ -15,8 +17,15 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <random>
 #include <span>
+#include <string>
+#include <system_error>
 #include <vector>
 
 // Phase 6c — Scripted path correctness.
@@ -60,6 +69,9 @@
 //   gate_short_cuts  - six named walks past a gate whose two sides are also
 //                      joined a long way round go through the gate. Never
 //                      skips: a missing gate row is a failure.
+//   gate_rules       - a gate inside a walk obeys exclusions, disabled moves,
+//                      avoid areas, the Wilderness rule, the free-to-play
+//                      limit and requirements. Never skips.
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1171,6 +1183,203 @@ namespace
         }
         return {"gate_short_cuts", Outcome::Pass, nullptr};
     }
+
+    // Both leaves of Varrock's east gate, as gateShortCuts names them.
+    bool isVarrockGate(const ww::format::TransitionRecord &tx)
+    {
+        return tx.objectId == 45853 || tx.objectId == 45855;
+    }
+
+    // Whether a tile walk across Varrock's east gate, under what `search` was
+    // last told to admit, goes through the gate.
+    bool walksThroughEastGate(ww::runtime::WorldView &view, ww::runtime::TileSearch &search,
+                              const ww::runtime::WalkFence &fence)
+    {
+        ww::runtime::TilePath path;
+        const int area = view.areaAt(3270, 3428, 0);
+        return search.findPath(3270, 3428, 3277, 3428, 0, area, fence, path) && !path.hops.empty();
+    }
+
+    // A copy of the map at `wwaPath` in which both leaves of every Varrock
+    // gate carry the first lone skill requirement the map holds. Reports that
+    // requirement; false when the map has none or the copy cannot be written.
+    bool writeGatedCopy(const ww::format::ArtifactReader &reader, const char *wwaPath,
+                        const std::filesystem::path &copy, ww::format::RequirementRecord &outSkill)
+    {
+        std::ifstream in(wwaPath, std::ios::binary);
+        std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const auto txs = reader.transitions().first(reader.bakedTransitions());
+        const auto donor = std::find_if(txs.begin(), txs.end(), [&](const auto &tx)
+        {
+            return tx.requirementCount == 1u
+                && reader.requirements()[tx.requirementStart].kind
+                       == static_cast<std::uint8_t>(ww::data::RequirementKind::Skill);
+        });
+        ww::format::ArtifactHeader header{};
+        if (donor == txs.end() || bytes.size() < sizeof(header))
+        {
+            return false;
+        }
+        outSkill = reader.requirements()[donor->requirementStart];
+        std::memcpy(&header, bytes.data(), sizeof(header));
+        for (std::uint32_t s = 0; s < header.sectionCount; ++s)
+        {
+            ww::format::SectionEntry entry{};
+            std::memcpy(&entry, bytes.data() + sizeof(header) + s * sizeof(entry), sizeof(entry));
+            if (entry.id != static_cast<std::uint32_t>(ww::format::SectionId::Transitions))
+            {
+                continue;
+            }
+            char *records = bytes.data() + entry.offset + sizeof(ww::format::TransitionSectionHeader);
+            for (std::size_t i = 0; i < txs.size(); ++i)
+            {
+                if (isVarrockGate(txs[i]))
+                {
+                    ww::format::TransitionRecord tx = txs[i];
+                    tx.requirementStart = donor->requirementStart;
+                    tx.requirementCount = 1u;
+                    std::memcpy(records + i * sizeof(tx), &tx, sizeof(tx));
+                }
+            }
+        }
+        std::ofstream out(copy, std::ios::binary);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        return out.good();
+    }
+
+    const char *checkGateRequirement(const ww::format::ArtifactReader &reader, const char *wwaPath)
+    {
+        const std::filesystem::path copy = std::filesystem::temp_directory_path()
+            / ("wwcli-gate-" + std::to_string(std::random_device{}()) + ".wwa");
+        ww::format::RequirementRecord skill{};
+        const char *failure = nullptr;
+        if (!writeGatedCopy(reader, wwaPath, copy, skill))
+        {
+            failure = "could not write a map with a gated gate";
+        }
+        else
+        {
+            const ww::format::ArtifactReader gated(copy.string().c_str());
+            ww::runtime::WorldView view(gated);
+            ww::runtime::TileSearch search(view);
+            const ww::runtime::WalkFence fence{{}, nullptr, true};
+            const auto isThroughAt = [&](std::int32_t level)
+            {
+                ww::runtime::CapabilitySnapshot caps;
+                caps.setSkillLevel(skill.id, level);
+                search.admitGates(&caps, {});
+                return walksThroughEastGate(view, search, fence);
+            };
+            const bool isLowIn = isThroughAt(skill.amount - 1);
+            const bool isAbleIn = isThroughAt(skill.amount);
+            failure = isLowIn ? "gate used one level below its requirement"
+                              : isAbleIn ? nullptr : "gate refused with its requirement met";
+        }
+        std::error_code ignored;
+        std::filesystem::remove(copy, ignored);
+        return failure;
+    }
+
+    // Whether a short hop with no requirement is an obstacle rather than a
+    // door: more than a tile across, or Varrock's fence (9300) or Draynor's
+    // broken railing (37703), which are one tile across and need Agility.
+    bool isUngatedObstacle(const ww::format::TransitionRecord &tx)
+    {
+        constexpr std::int32_t kLongHopTiles = 32;
+        const std::int32_t span = std::max(std::abs(tx.destX - tx.originX),
+                                           std::abs(tx.destY - tx.originY));
+        return tx.requirementCount == 0u && span <= kLongHopTiles
+            && (span > 1 || tx.objectId == 9300 || tx.objectId == 37703);
+    }
+
+    // Category 13 - a gate inside a walk obeys what every crossing does. On
+    // Varrock's east gate: excluded transitions, disabled moves, avoid areas
+    // and a requirement each refuse it, and a walk that does not ask for gates
+    // (an instance's) takes none. Over every gate: the ones in the Wilderness
+    // go when it is avoided, the members-only ones on a free-to-play query, and
+    // none is an obstacle whose requirement the data lacks.
+    CaseResult gateRules(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                         const char *wwaPath)
+    {
+        const auto fail = [](const char *why) { return CaseResult{"gate_rules", Outcome::Fail, why}; };
+        const auto txs = reader.transitions();
+        ww::runtime::TileSearch search(view);
+        const ww::runtime::WalkFence fence{{}, nullptr, true};
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate used before any was admitted");
+        }
+        search.admitGates(nullptr, {});
+        const std::vector<std::uint32_t> all = search.admittedGates();
+        if (!walksThroughEastGate(view, search, fence))
+        {
+            return fail("no snapshot: Varrock's east gate not used");
+        }
+        if (std::any_of(all.begin(), all.end(),
+                        [&](std::uint32_t i) { return isUngatedObstacle(txs[i]); }))
+        {
+            return fail("an obstacle with no requirement counts as a gate");
+        }
+        if (walksThroughEastGate(view, search, ww::runtime::WalkFence{}))
+        {
+            return fail("a walk that takes no gates took one");
+        }
+        ww::runtime::CapabilitySnapshot excluding;
+        for (const std::uint32_t i : all)
+        {
+            if (isVarrockGate(txs[i]))
+            {
+                excluding.excludeTransition(i);
+            }
+        }
+        search.admitGates(&excluding, {});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("excluded gate used");
+        }
+        ww::runtime::CapabilitySnapshot doorless;
+        doorless.disableMoves(1u << static_cast<unsigned>(ww::format::MoveCategory::Doors),
+                              reader.moveCategories(), reader.membersOnly());
+        search.admitGates(&doorless, {});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate used with doors switched off");
+        }
+        // The avoid area is the far side's gate tiles only: the near side stays
+        // open, so nothing but the gate's own rule keeps the walk out of it.
+        ww::format::WildernessRegion box{};
+        box.minX = box.maxX = 3274;
+        box.minY = 3428;
+        box.maxY = 3429;
+        search.admitGates(nullptr, {&box, 1u});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate landing in an avoid area used");
+        }
+        const auto countIf = [&](const std::vector<std::uint32_t> &gates, auto &&test)
+        {
+            return std::count_if(gates.begin(), gates.end(), test);
+        };
+        const auto isWild = [&](std::uint32_t i) { return ww::runtime::touchesWilderness(reader, txs[i]); };
+        const auto isMembers = [&](std::uint32_t i) { return reader.membersOnly()[i] != 0u; };
+        search.admitGates(nullptr, reader.wildernessRegions());
+        if (countIf(all, isWild) == 0 || countIf(search.admittedGates(), isWild) != 0)
+        {
+            return fail("Wilderness avoided: a gate there admitted, or the map has none");
+        }
+        ww::runtime::CapabilitySnapshot freeToPlay;
+        freeToPlay.disableMoves(ww::format::kRestrictFreeToPlay, reader.moveCategories(),
+                                reader.membersOnly());
+        search.admitGates(&freeToPlay, {});
+        if (countIf(all, isMembers) == 0 || countIf(search.admittedGates(), isMembers) != 0
+            || !walksThroughEastGate(view, search, fence))
+        {
+            return fail("free to play: a members' gate admitted, or Varrock's refused");
+        }
+        const char *requirementFailure = checkGateRequirement(reader, wwaPath);
+        return requirementFailure != nullptr ? fail(requirementFailure)
+                                             : CaseResult{"gate_rules", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1198,6 +1407,7 @@ int runScriptedPaths(const char *wwaPath)
             goalSameSide(view, assembler),
             varrockWestBank(reader, assembler),
             gateShortCuts(reader, assembler),
+            gateRules(reader, view, wwaPath),
         };
         int passed  = 0;
         int failed  = 0;

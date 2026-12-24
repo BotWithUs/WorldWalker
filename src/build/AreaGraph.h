@@ -3,6 +3,7 @@
 
 #include "build/CollisionBuilder.h"
 #include "build/CollisionLookup.h"
+#include "data/OpCheck.h"
 #include "data/Transitions.h"
 
 #include <cstddef>
@@ -65,6 +66,12 @@ namespace ww::build
     // cost joins its two sides. The fill puts both sides of a gate in one area
     // whenever some way round exists, however long: Varrock's east gate is one
     // tile across and over 200 round, and dropping it sent every walk that way.
+    //
+    // With no requirement it must also be a plain door or gate: one tile
+    // across, and its option no obstacle's (Jump, Squeeze, Climb, ...). The
+    // game asks for an Agility level at nearly every obstacle, so one the data
+    // leaves ungated is a missing gate, and an edge would send players to a
+    // shortcut they cannot use. Give the row its requirement and it counts.
     inline constexpr float kMaxWalkRoundTiles = 10.0f;
 
     // Build-log accounting for buildAreaGraph.
@@ -81,6 +88,7 @@ namespace ww::build
         std::size_t intraAreaKept{};        // from == to edges kept: the hop, or the walk round it, is long
 
         std::size_t intraAreaOnly{};        // local transitions whose EVERY origin area was the dest area
+        std::size_t intraAreaUngated{};     // edges dropped though the walk round is long: an ungated obstacle
         std::size_t globalSkipped{};        // global-origin transitions (seeded at the frontier)
         std::size_t verticalApproachPinned{}; // stairs/ladders pinned to the room beneath the landing
     };
@@ -88,9 +96,12 @@ namespace ww::build
     // Flood-fill the collision grid into per-plane areas and derive coarse edges
     // from `transitions` (which must be the finalized list serialized into the
     // artifact, so edge transitionIndex values line up). *outReport (nullable)
-    // receives the counts.
+    // receives the counts. `opTable` (nullable) names the options, for telling
+    // an obstacle one tile across from a door; without it such a one counts as
+    // a door.
     AreaGraphModel buildAreaGraph(const CollisionModel &collision, const CollisionLookup &lookup,
                                   const ww::data::TransitionModel &transitions,
+                                  const ww::data::OpTable *opTable,
                                   AreaGraphReport *outReport);
 }
 

@@ -465,9 +465,10 @@ namespace
         std::printf("  areas: %zu nodes, %zu edges, %zu grids (largest %zu tiles)\n",
                     ag.areaCount, ag.edgeCount, ag.gridCount, ag.largestArea);
         std::printf("  adjacency: %zu transitions linked | unresolved origin=%zu dest=%zu | "
-                    "intra-only=%zu intra-edges=%zu intra-kept=%zu global=%zu\n",
+                    "intra-only=%zu intra-edges=%zu intra-kept=%zu intra-ungated=%zu global=%zu\n",
                     ag.resolvedTransitions, ag.unresolvedOrigin, ag.unresolvedDest,
-                    ag.intraAreaOnly, ag.intraAreaSkipped, ag.intraAreaKept, ag.globalSkipped);
+                    ag.intraAreaOnly, ag.intraAreaSkipped, ag.intraAreaKept,
+                    ag.intraAreaUngated, ag.globalSkipped);
         std::printf("  landmarks: %zu chosen from %zu candidate areas | reachable entries=%zu\n",
                     alt.landmarkCount, alt.candidateAreas, alt.reachablePairs);
         std::printf("  teleport zones: %zu wilderness regions, %zu no-tele zones (cutoff=%u)\n",
@@ -682,7 +683,7 @@ namespace
 
             ww::build::AreaGraphReport ag;
             const ww::build::AreaGraphModel abstraction =
-                ww::build::buildAreaGraph(collision, lookup, tr.transitions, &ag);
+                ww::build::buildAreaGraph(collision, lookup, tr.transitions, opTablePtr, &ag);
 
             ww::build::AltLandmarksReport alt;
             const ww::build::AltLandmarksModel landmarks =

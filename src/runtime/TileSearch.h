@@ -3,6 +3,7 @@
 
 #include "format/Artifact.h"
 #include "format/F2pLand.h"
+#include "runtime/CapabilitySnapshot.h"
 #include "runtime/WorldView.h"
 
 #include <cstddef>
@@ -26,9 +27,20 @@ namespace ww::runtime
     // (front) to goal (back), each adjacent pair a single legal 8-direction step,
     // plus the total movement cost (cardinal 1.0, diagonal ~1.414). tiles is empty
     // when no path was found.
+    // `hops` are the gates it goes through, in order: each leaves
+    // tiles[tileIndex] and lands on tiles[tileIndex + 1], and its cost is in
+    // the total. Only a walk that asks for gates (WalkFence::isTakingGates)
+    // has any.
+    struct TileHopStep
+    {
+        std::size_t tileIndex;
+        uint32_t transitionIndex;
+    };
+
     struct TilePath
     {
         std::vector<TilePoint> tiles;
+        std::vector<TileHopStep> hops;
         float cost{};
     };
 
@@ -44,10 +56,14 @@ namespace ww::runtime
     //               only, so a start the land does not cover can still walk
     //               onto it; and the goal must be on it unless the start is
     //               off it too.
+    //   isTakingGates  go through the gates admitGates admitted. Off, a walk is
+    //               only steps, as it must be in an instance (the baked gates
+    //               are elsewhere) or for a caller that clicks tiles.
     struct WalkFence
     {
         std::span<const format::WildernessRegion> boxes;
         const format::F2pLand *freeToPlay{nullptr};
+        bool isTakingGates{false};
 
         bool isEmpty() const
         {
@@ -88,6 +104,20 @@ namespace ww::runtime
         TileSearch &operator=(const TileSearch &) = delete;
         TileSearch(TileSearch &&) = default;
         TileSearch &operator=(TileSearch &&) = default;
+
+        // The gates a walk may go through until the next call: every same-area
+        // edge the bake kept that is no cheaper than the straight walk between
+        // its ends (a cheaper one is a ride, AreaSearch's business), under the
+        // rules any crossing obeys. `capabilities` refuses excluded transitions,
+        // disabled moves, members-only ones on a free-to-play query, and unmet
+        // requirements; null admits all. `refusedBoxes` (the Wilderness while it
+        // is avoided, the query's avoid areas) refuses a gate that starts or
+        // lands in one. None is admitted before the first call.
+        void admitGates(const CapabilitySnapshot *capabilities,
+                        std::span<const format::WildernessRegion> refusedBoxes);
+
+        // The transitions admitGates admitted, for tests.
+        std::vector<uint32_t> admittedGates() const;
 
         // Least-cost walkable path from (startX,startY) to (goalX,goalY) on one
         // plane. When areaConstraint >= 0 the search stays within that area id (the
@@ -147,8 +177,23 @@ namespace ww::runtime
             int32_t y;
             float g;
             int32_t parent;
+            int32_t viaGate;   // gates index this node was reached through, or -1
         };
 
+        // A same-area edge as a step from its origin tile.
+        struct Gate
+        {
+            uint64_t originKey;
+            int32_t destX;
+            int32_t destY;
+            float cost;
+            uint32_t transitionIndex;
+            bool isAdmitted;
+        };
+
+        void indexGates();
+        // Offer the admitted gates that start on the node's tile.
+        void enqueueGates(int32_t curIndex, int32_t goalX, int32_t goalY, int32_t plane);
 
         bool acceptsEndpoints(int32_t startX, int32_t startY, int32_t goalX, int32_t goalY,
                               int32_t plane, int32_t areaConstraint);
@@ -203,12 +248,15 @@ namespace ww::runtime
         // settled. Used by expand() to share the heap-push body between
         // cardinals and diagonals.
         void enqueueNeighbor(int32_t curIndex, float curG, int32_t nx, int32_t ny,
-                             float stepCost, int32_t goalX, int32_t goalY, int32_t plane);
+                             float stepCost, int32_t goalX, int32_t goalY, int32_t plane,
+                             int32_t viaGate = -1);
 
         void expand(int32_t curIndex, int32_t goalX, int32_t goalY, int32_t plane, int32_t areaConstraint);
         void reconstruct(int32_t endIndex, TilePath &outPath) const;
 
         WorldView *view;
+        std::vector<Gate> gates;                 // sorted by originKey
+        std::vector<uint64_t> gateFilter;        // one bit per tile modulo 256: clear = no gate starts there
         std::vector<Node> nodes;                 // node arena (scratch)
         std::vector<OpenTile> openHeap;          // binary min-heap of open node indices (scratch)
         bool isReachExhausted{false};            // the last findPath failed with nothing left to visit

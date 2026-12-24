@@ -73,6 +73,12 @@ namespace ww::runtime
 
         explicit WorldView(const format::ArtifactReader &reader);
 
+        // The artifact this view reads.
+        const format::ArtifactReader &reader() const
+        {
+            return *artifact;
+        }
+
         WorldView(const WorldView &) = delete;
         WorldView &operator=(const WorldView &) = delete;
         // Moving carries the borrowed `instance` pointer to the new object,
