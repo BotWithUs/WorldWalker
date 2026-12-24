@@ -1349,6 +1349,12 @@ namespace
         {
             return "planner: gate landing in an avoid area used, or no way round";
         }
+        // Gates are not picked for a plan in an instance, so the last plan's stay
+        // admitted: make that one which uses the gate, or the check proves nothing.
+        if (!plansThroughEastGate(reader, assembler, plain, isPlanned))
+        {
+            return "planner: Varrock's east gate not used again once nothing refuses it";
+        }
         // 40 by 40 chunks from (3072,3264): Varrock and the way round the gate.
         constexpr std::int32_t kChunks = 40;
         constexpr std::int32_t kBaseX = 3072 / 8;
