@@ -90,19 +90,6 @@
     "dest_plane": 0
   },
   {
-    "name": "Board",
-    "object_id": 114172,
-    "x": 2873,
-    "y": 3407,
-    "plane": 0,
-    "shape": 10,
-    "rotation": 0,
-    "option_index": 0,
-    "dest_x": 3237,
-    "dest_y": 3215,
-    "dest_plane": 0
-  },
-  {
     "name": "Cross",
     "object_id": 65084,
     "x": 3073,
