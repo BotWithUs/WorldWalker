@@ -8,6 +8,7 @@
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -125,16 +126,56 @@ namespace ww::runtime
                                  int32_t area, int32_t nearX, int32_t nearY,
                                  int32_t &outX, int32_t &outY) const;
 
-        // When the requested goal tile is blocked (off-area), find the nearest
-        // standable tile within kGoalSnapRadius and report it (and its area) as
-        // the effective goal. Returns false when the goal is buried too deep in
-        // blocked terrain for any walkable stand-in to be found.
+        // A tile a route to the goal may end on. area is -1 inside a dynamic
+        // region, where nothing has a baked area.
+        struct GoalTile
+        {
+            int32_t x;
+            int32_t y;
+            int32_t area;
+        };
+
+        // The tiles to end on for one goal, best first, none twice. The first
+        // one a route is found to is used.
+        struct GoalTiles
+        {
+            std::array<GoalTile, 3> tiles{};
+            std::size_t count{0};
+
+            void add(const GoalTile &tile)
+            {
+                for (const GoalTile &known : span())
+                {
+                    if (known.x == tile.x && known.y == tile.y)
+                    {
+                        return;
+                    }
+                }
+                tiles[count++] = tile;
+            }
+
+            std::span<const GoalTile> span() const
+            {
+                return {tiles.data(), count};
+            }
+        };
+
+        // When the requested goal tile is blocked (off-area), the standable
+        // tiles within kGoalSnapRadius to end on instead, best first:
+        //   1. the nearest with no wall between it and the goal;
+        //   2. the nearest on the goal's side of the walls, round a wall's end;
+        //   3. the nearest of all, walls or not.
+        // An object against a wall can only be used from its own side, and the
+        // tile behind the wall is often just as near: a sink in a Seers' Village
+        // house (2699,3472) sent every walk to the grass outside. The last is
+        // there because the goal's own side can be out of reach (a locked door),
+        // and a route that ends behind the wall beats none. Empty when the goal
+        // is buried too deep in blocked terrain for any walkable stand-in.
         //
-        // `requireArea` demands the stand-in also belong to a baked area, and
-        // reports it through outArea — the static-world case, where a tile with
-        // no area is unreachable by definition. Inside a dynamic region nothing
-        // has a baked area, so the instance path passes false and outArea is
-        // left untouched.
+        // `requireArea` demands the stand-in also belong to a baked area — the
+        // static-world case, where a tile with no area is unreachable by
+        // definition. Inside a dynamic region nothing has a baked area, so the
+        // instance path passes false.
         //
         // With requireArea, a stand-in in `startArea` or in an area any baked
         // edge touches is preferred to a nearer one in a sealed pocket: an NPC
@@ -142,9 +183,19 @@ namespace ww::runtime
         // the tiles beside him closed off by the counter, and snapping into
         // them left no route at all. The nearest tile of any area is the
         // fallback when nothing within reach is linked.
-        bool resolveGoalTile(int32_t goalX, int32_t goalY, int32_t plane, bool requireArea,
-                             int32_t startArea, int32_t &outX, int32_t &outY,
-                             int32_t &outArea) const;
+        GoalTiles resolveGoalTiles(int32_t goalX, int32_t goalY, int32_t plane, bool requireArea,
+                                   int32_t startArea) const;
+
+        // The tiles to end on for a goal in the static world: resolveGoalTiles
+        // for a blocked one, else the goal itself, moved by snapOutOfPocket.
+        GoalTiles standableGoals(int32_t goalX, int32_t goalY, int32_t plane,
+                                 int32_t startArea) const;
+
+        // assembleTeleportOut to one resolved goal tile, with any instance set
+        // aside. False, outPlan untouched, when no teleport routes there.
+        bool teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+                                const GoalTile &goal, int32_t goalPlane,
+                                const CapabilitySnapshot *capabilities, Plan &outPlan);
 
         // Standable, in a baked area, and that area is the start's or one some
         // baked edge touches, so a route can get there.
@@ -187,6 +238,12 @@ namespace ww::runtime
         bool assembleStatic(int32_t startX, int32_t startY, int32_t startPlane,
                             int32_t startArea, int32_t goalX, int32_t goalY, int32_t goalPlane,
                             const CapabilitySnapshot *capabilities, Plan &outPlan);
+
+        // assembleStatic to one resolved goal tile. False, outPlan untouched,
+        // when no route ends there.
+        bool assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+                                int32_t startArea, const GoalTile &goal, int32_t goalPlane,
+                                const CapabilitySnapshot *capabilities, Plan &outPlan);
 
         // The player stands where the baked graph has no way out: on a blocked
         // tile (the Wendlewick mine's cave exit drops them on 3517,1694, inside
