@@ -172,9 +172,9 @@ namespace ww::cli
             // interact on it answers 0, as the host does for a loc it cannot
             // find near the origin (Shantay Pass's gate, 2 tiles from the row).
             bool              isBrokenLocAbsent;
-            // With landingRecords: every loc with one of these ids is broken as
-            // well, for a gate whose two leaves are both shut.
-            std::span<const std::int32_t> brokenLocIds;
+            // With landingRecords: every loc clicked from one of these origins
+            // is broken as well, for a gate whose two leaves are both shut.
+            std::span<const exec::WwTile> brokenOrigins;
             // SimulateTransition: every interact walks the player onto the
             // origin tile it names and never takes them across, as a door's
             // Open does (Amberfell bank, 2026-09-30). With
@@ -907,8 +907,8 @@ namespace ww::cli
             }
             const bool isBroken =
                 (objectId == h->brokenObjectId && isSameTile(origin, h->brokenOrigin))
-                || std::find(h->brokenLocIds.begin(), h->brokenLocIds.end(), objectId)
-                       != h->brokenLocIds.end();
+                || std::any_of(h->brokenOrigins.begin(), h->brokenOrigins.end(),
+                               [&](const exec::WwTile &shut) { return isSameTile(origin, shut); });
             if (isBroken)
             {
                 ++h->brokenInteracts;
@@ -2312,8 +2312,9 @@ namespace ww::cli
                 && a.originY == b.originY && a.originPlane == b.originPlane;
         }
 
-        // Two edges between the same pair of areas through different locs, both
-        // accepted by `filter`: a route with a spare. The pick starts on the
+        // Two edges from one area to another through different locs, both
+        // accepted by `filter`: a route with a spare. Not a gate inside one
+        // area: areaWalls has no wall there to hold a refused player back. The pick starts on the
         // first edge's interact tile and ends on its destination.
         bool pickParallelPair(const format::ArtifactReader &reader, runtime::WorldView &view,
                               TransitionFilter filter, CrossAreaPick &outPick)
@@ -2323,7 +2324,7 @@ namespace ww::cli
             for (std::size_t i = 0; i < edges.size(); ++i)
             {
                 const format::TransitionRecord &a = txs[edges[i].transitionIndex];
-                if (!filter(a))
+                if (edges[i].fromArea == edges[i].toArea || !filter(a))
                 {
                     continue;
                 }
@@ -3749,7 +3750,8 @@ namespace ww::cli
         // A door the executor's plan crosses from beside it, and which it can
         // also walk round when doors are disabled: the masked plan exists and
         // starts with a walk (so a dropped click can stall it). Searches the
-        // first kMaxDetourTries door edges.
+        // first kMaxDetourTries door edges between two areas: beside a gate
+        // inside one area the way round is often its other leaf, with no walk.
         constexpr std::size_t kMaxDetourTries = 5000;
 
         bool pickDetouredDoor(ExecContext &ctx, exec::WwTile &outStart, exec::WwGoal &outGoal)
@@ -3762,7 +3764,7 @@ namespace ww::cli
             {
                 const std::uint32_t t = edges[i].transitionIndex;
                 if (t >= txs.size() || ctx.reader.moveCategories()[t] != kDoors
-                    || !isShortCrossing(txs[t]))
+                    || edges[i].fromArea == edges[i].toArea || !isShortCrossing(txs[t]))
                 {
                     continue;
                 }
@@ -6975,6 +6977,11 @@ namespace ww::cli
         // both its sides lie in one area and the executor cannot tell by area
         // which side the player is on.
         constexpr std::int32_t kEastGateLeaves[] = { 45853, 45855 };
+        // Every tile the leaves are clicked from. Varrock's north gate has the
+        // same ids and is on the way round, so ids would shut that one too.
+        constexpr exec::WwTile kEastGateOrigins[] = {
+            { 3273, 3428, 0 }, { 3273, 3429, 0 }, { 3274, 3428, 0 }, { 3274, 3429, 0 },
+        };
         constexpr exec::WwTile kEastGateNear{ 3273, 3429, 0 };       // a leaf's own near tile
         constexpr exec::WwTile kEastGateTileShort{ 3272, 3429, 0 };  // one tile before it
         constexpr exec::WwGoal kEastGateGoal{ 3283, 3429, 0, 0 };
@@ -6993,6 +7000,7 @@ namespace ww::cli
             const char   *name;
             GateState     state;
             exec::WwTile  start;
+            int           droppedWalkClicks;  // leaves the player a tile short for the click
         };
 
         // Test 9: the gate shut, half shut or already open, clicked from its own
@@ -7010,8 +7018,9 @@ namespace ww::cli
             harness.isBrokenLocAbsent  = run.state == GateState::Open;
             if (run.state == GateState::Shut)
             {
-                harness.brokenLocIds = kEastGateLeaves;
+                harness.brokenOrigins = kEastGateOrigins;
             }
+            harness.droppedWalkClicks = run.droppedWalkClicks;
             // A shut gate's wall holds the walk; an open one lets it through.
             harness.walkView = isShut ? &ctx.view : nullptr;
             exec::Callbacks cb = kCallbackPrototype;
@@ -7028,6 +7037,11 @@ namespace ww::cli
                         run.name, static_cast<int>(status), isGateClicked ? 1 : 0,
                         harness.brokenInteracts, harness.interactCalls,
                         harness.replanStartedEvents, isShut ? ">= 1" : "0", harness.stuckEvents);
+            for (std::size_t c = 0; c < harness.interactFroms.size(); ++c)
+            {
+                std::printf("  exec:   gate click %zu from (%d,%d)\n", c,
+                            harness.interactFroms[c].x, harness.interactFroms[c].y);
+            }
             printCallPattern("gate ", harness);
             std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
             failures += isGateClicked ? 0u : 1u;
@@ -7038,12 +7052,12 @@ namespace ww::cli
         }
 
         constexpr GateRun kGateRuns[] = {
-            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear },
-            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort },
-            { "exec/gate-shut", GateState::Shut, kEastGateNear },
-            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort },
-            { "exec/gate-open", GateState::Open, kEastGateNear },
-            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear },
+            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear, 0 },
+            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort, 1 },
+            { "exec/gate-shut", GateState::Shut, kEastGateNear, 0 },
+            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort, 1 },
+            { "exec/gate-open", GateState::Open, kEastGateNear, 0 },
+            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear, 0 },
         };
     }
 
