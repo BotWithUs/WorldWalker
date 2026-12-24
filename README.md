@@ -172,7 +172,7 @@ Options for closing the gap properly are laid out in
 - [`CONTEXT.md`](CONTEXT.md) — the domain vocabulary. Read this first.
 - [`docs/artifact-delivery.md`](docs/artifact-delivery.md) — baking, provenance,
   which `.wwa` is canonical, and how one gets published.
-- [`docs/adr/`](docs/adr/) — eleven architecture decision records covering every
+- [`docs/adr/`](docs/adr/) — twelve architecture decision records covering every
   load-bearing choice and what it cost.
 - [`datasets/README.md`](datasets/README.md) — the transition data.
 

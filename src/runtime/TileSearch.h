@@ -5,6 +5,7 @@
 #include "format/F2pLand.h"
 #include "runtime/WorldView.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -55,6 +56,22 @@ namespace ww::runtime
         }
     };
 
+    // One legal step off a tile, and all it costs: the step itself, plus the
+    // margin a fenced walk pays beside the ground it must keep off.
+    struct TileStep
+    {
+        int32_t x;
+        int32_t y;
+        int32_t dir;  // compass direction 0..7, clockwise from north
+        float cost;
+    };
+
+    struct TileSteps
+    {
+        std::array<TileStep, 8> list;
+        std::size_t count;
+    };
+
     // A priority-queue entry: an open node index keyed by its A* f-score.
     // Namespace-scope so the .cpp's heap comparator can name it.
     struct OpenTile
@@ -82,6 +99,18 @@ namespace ww::runtime
         // being searched, which is the case inside a dynamic region (instance).
         static constexpr int32_t kAnyArea = -1;
 
+        // Compass step deltas and bare costs, indexed N, NE, E, SE, S, SW, W,
+        // NW. Diagonals are the odd indices. (North is +Y, East is +X.)
+        static constexpr float kDiagCost = 1.41421356f;
+        static constexpr int32_t kDx[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+        static constexpr int32_t kDy[8] = {1, 1, 0, -1, -1, -1, 0, 1};
+        static constexpr float kStepCost[8] = {1.0f, kDiagCost, 1.0f, kDiagCost,
+                                               1.0f, kDiagCost, 1.0f, kDiagCost};
+
+        // How far off a fence box (Chebyshev) a step can still cost more for
+        // being near it.
+        static constexpr int32_t kFenceReach = 2;
+
         explicit TileSearch(WorldView &view);
 
         TileSearch(const TileSearch &) = delete;
@@ -103,6 +132,11 @@ namespace ww::runtime
         bool findPath(int32_t startX, int32_t startY, int32_t goalX, int32_t goalY,
                       int32_t plane, int32_t areaConstraint, const WalkFence &fence,
                       TilePath &outPath);
+
+        // Every step findPath would take off (x, y) under the same
+        // constraint and fence, in direction order.
+        void stepsFrom(int32_t x, int32_t y, int32_t plane, int32_t areaConstraint,
+                       const WalkFence &fence, TileSteps &outSteps);
 
         // Whether some least-step walk from start to `goal` on one plane
         // steps onto a tile inside one of `boxes`, `goal` itself included.
@@ -192,10 +226,14 @@ namespace ww::runtime
                                              std::span<const format::WildernessRegion> boxes,
                                              int32_t reach, const std::vector<int32_t> &fromStart);
 
+        // The legal steps off (fx, fy) under currentFence, in direction order,
+        // each at its bare step cost (no margin).
+        void collectSteps(int32_t fx, int32_t fy, int32_t plane, int32_t areaConstraint,
+                          TileSteps &outSteps);
+
         // Try to enqueue (nx, ny) as a new open node parented at curIndex
         // with g-cost curG + stepCost. No-op when the tile is already
-        // settled. Used by expand() to share the heap-push body between
-        // cardinals and diagonals.
+        // settled.
         void enqueueNeighbor(int32_t curIndex, float curG, int32_t nx, int32_t ny,
                              float stepCost, int32_t goalX, int32_t goalY, int32_t plane);
 

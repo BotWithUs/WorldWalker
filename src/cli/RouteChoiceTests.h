@@ -15,7 +15,8 @@
 //   - a first leg that is cut off while another way in exists;
 //   - a start off the map, which teleports in first;
 //   - a crossing between two tiles of one area;
-//   - an instance, whose plan stays a plain walk.
+//   - an instance, whose plan stays a plain walk;
+//   - the exact search's tile cap being hit, which keeps the plan it had.
 // Every plan's steps are also checked to join up.
 //
 // Layer 2, with an artifact: long walks people reported, each held to a cost

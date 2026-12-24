@@ -2,7 +2,11 @@
 
 #include "c_api/worldwalker_c.h"
 #include "cli/SyntheticMap.h"
+#include "format/ArtifactReader.h"
 #include "runtime/InstanceMap.h"
+#include "runtime/PathAssembler.h"
+#include "runtime/RouteSearch.h"
+#include "runtime/SearchContext.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -205,6 +209,11 @@ namespace
         {
             Planned ignored;
             return expectCost(name, q, low, high, ignored);
+        }
+
+        std::string file() const
+        {
+            return path.string();
         }
 
         CHandles &abi()
@@ -418,6 +427,33 @@ namespace
         return failures;
     }
 
+    // The search gives up at its cap and the plan is the one the area graph
+    // led to, whole; with the cap back the same context finds the short way.
+    int checkTileCap()
+    {
+        constexpr std::size_t kTinyCap = 10;
+        OpenedMap map(foldedCorridor(), "wwcli_routes_cap.wwa");
+        const ww::format::ArtifactReader reader(map.file());
+        ww::runtime::SearchContext context(reader);
+        ww::runtime::RouteSearch &search = context.assembler.exactSearch();
+        const auto costUnder = [&](std::size_t cap)
+        {
+            search.setTileCap(cap);
+            ww::runtime::Plan planned;
+            const bool isOk = context.assembler.assemble(kFoldStart.x, kFoldStart.y, 0, kFoldGoal.x,
+                                                         kFoldGoal.y, 0, planned);
+            return isOk ? planned.cost : -1.0f;
+        };
+        const float capped = costUnder(kTinyCap);
+        const std::size_t cappedTiles = search.settledTiles();
+        const float open = costUnder(ww::runtime::RouteSearch::kTileCap);
+        const std::string detail = "capped " + std::to_string(capped) + " after "
+            + std::to_string(cappedTiles) + " tiles, open " + std::to_string(open);
+        return report(capped >= kFoldWalkLow && capped <= kFoldWalkHigh && cappedTiles == kTinyCap,
+                      "cap hit keeps the plan", detail)
+            + report(open >= kHallTripLow && open <= kHallTripHigh, "search works after a cap", detail);
+    }
+
     // ---- The other maps -----------------------------------------------------
 
     // Of two doors to the goal's room, the one five tiles off as the crow
@@ -549,6 +585,7 @@ int runRouteChoiceTests(const char *wwaPath, const char *teleportDir)
         failures += checkTeleportIn();
         failures += checkSameAreaCrossing();
         failures += checkInstance();
+        failures += checkTileCap();
         if (wwaPath != nullptr)
         {
             failures += checkReportedWalks(wwaPath, teleportDir);

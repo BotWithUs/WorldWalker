@@ -520,10 +520,9 @@ typedef struct WwArea
    ended up inside an area walks out of it by the cheapest way.
    A route that needs to cross an area fails with no route
    (WW_ERR_NOT_FOUND / WW_STATUS_FAILED); it is never quietly taken through
-   it. KNOWN LIMIT: the area-level search does not know which part of a
-   baked area an avoid area cuts off, so when an avoid area severs one
-   baked area in two and the route it picks needs the far side, the plan
-   fails with no route even if a longer detour through other areas exists.
+   it. When an avoid area severs one baked area in two and the first route
+   chosen needs the far side, the planner searches for a way round through
+   other areas; it gives up (no route) only past the search's size limit.
    An area is refused when its plane is not 0..3 or WW_AREA_ALL_PLANES,
    when minX > maxX or minY > maxY, or when there are more than
    WW_MAX_AVOID_AREAS of them.

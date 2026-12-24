@@ -101,6 +101,34 @@ namespace ww::runtime
         return false;
     }
 
+    // Every tile findNearestTile could answer with, whatever it ranks by: the
+    // centre alone when it is accepted, otherwise all accepted tiles of the
+    // innermost ring that has one.
+    template <typename AcceptFn, typename VisitFn>
+    void forEachNearestRingTile(int32_t x, int32_t y, int32_t radius, AcceptFn accept, VisitFn visit)
+    {
+        if (accept(x, y))
+        {
+            visit(x, y);
+            return;
+        }
+        bool isFound = false;
+        for (int32_t r = 1; r <= radius && !isFound; ++r)
+        {
+            for (int32_t dy = -r; dy <= r; ++dy)
+            {
+                for (int32_t dx = -r; dx <= r; ++dx)
+                {
+                    if (std::max(std::abs(dx), std::abs(dy)) == r && accept(x + dx, y + dy))
+                    {
+                        visit(x + dx, y + dy);
+                        isFound = true;
+                    }
+                }
+            }
+        }
+    }
+
     // findNearestTile ranked from the centre itself: the plain "closest
     // standable tile to (x, y)" question.
     template <typename AcceptFn>
