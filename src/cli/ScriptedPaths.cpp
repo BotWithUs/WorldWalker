@@ -1,5 +1,6 @@
 #include "cli/ScriptedPaths.h"
 
+#include "data/TransitionCost.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
@@ -17,6 +18,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iterator>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -55,6 +57,12 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
+//   named_ways_out   - every row of kNamedCrossings, which used to name no
+//                      object: baked with its object, option, origin, landing
+//                      and exact cost, with no condition and no click chain
+//                      (an NPC's is one), used by the route from beside the
+//                      object, and landing on the right side of the walls
+//                      (named rows; fails on an artifact without them).
 //   elemental_altars - the Fire ruins lead to a tile beside the altar, and the
 //                      exit portals of the Fire, Air, Water and Earth altars
 //                      sit on their real tiles and lead back out, for members
@@ -1146,6 +1154,136 @@ namespace
         }
         return {"elemental_altars", Outcome::Pass, nullptr};
     }
+
+    struct Spot
+    {
+        std::int32_t x, y, plane;
+    };
+
+    // One row that used to name no object, as the bake must carry it.
+    struct NamedCrossing
+    {
+        int          row;         // in datasets/transport_links.json
+        std::int32_t object;
+        std::uint8_t option;
+        Spot         origin;
+        Spot         start;       // where the player stands to use the object
+        Spot         landing;     // after the bake snapped it to a standable tile
+        Spot         side;        // a short walk from the landing, same side of every wall
+        float        extraCost;
+    };
+
+    constexpr NamedCrossing kNamedCrossings[] = {
+#include "cli/NamedCrossings.inc"
+    };
+
+    constexpr float kLongestSideWalk = 12.0F;   // the side tiles are a few steps away
+
+    bool isAt(std::int32_t x, std::int32_t y, std::uint8_t plane, const Spot &spot)
+    {
+        return x == spot.x && y == spot.y && plane == spot.plane;
+    }
+
+    // The baked transition of `c` with its object, option, origin and landing all
+    // as listed, or nullopt.
+    std::optional<std::uint32_t> findCrossing(const ww::format::ArtifactReader &reader,
+                                              const NamedCrossing &c)
+    {
+        const auto txs = reader.transitions();
+        for (std::uint32_t i = 0; i < reader.bakedTransitions(); ++i)
+        {
+            const ww::format::TransitionRecord &tx = txs[i];
+            if (tx.objectId == c.object && tx.optionIndex == c.option
+                && isAt(tx.originX, tx.originY, tx.originPlane, c.origin)
+                && isAt(tx.destX, tx.destY, tx.destPlane, c.landing))
+            {
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // True when the plan from beside the object to the landing rides `crossing`.
+    bool ridesCrossing(ww::runtime::PathAssembler &assembler, const NamedCrossing &c,
+                       std::uint32_t crossing)
+    {
+        ww::runtime::Plan plan;
+        return assembler.assemble(c.start.x, c.start.y, c.start.plane,
+                                  c.landing.x, c.landing.y, c.landing.plane, plan)
+            && std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &s) {
+                   return s.kind == ww::runtime::StepKind::Transition && s.transitionIndex == crossing;
+               });
+    }
+
+    // True when the landing reaches the row's side tile by walking alone. A
+    // landing behind a wall needs a door, a ladder or a long way round.
+    bool landsOnItsSide(ww::runtime::PathAssembler &assembler, const NamedCrossing &c)
+    {
+        ww::runtime::Plan plan;
+        return assembler.assemble(c.landing.x, c.landing.y, c.landing.plane,
+                                  c.side.x, c.side.y, c.side.plane, plan)
+            && plan.cost <= kLongestSideWalk
+            && std::all_of(plan.steps.begin(), plan.steps.end(), [](const ww::runtime::Step &s) {
+                   return s.kind == ww::runtime::StepKind::Walk;
+               });
+    }
+
+    // What the baked record carries beyond a plain use of the object: another
+    // cost than its base ticks and extra cost, a condition, or a click chain,
+    // which is how a row is baked that uses an NPC. Null when there is nothing.
+    const char *recordFault(const ww::format::TransitionRecord &tx, const NamedCrossing &c)
+    {
+        if (tx.cost != ww::data::kTransportTicks + c.extraCost)
+        {
+            return "its cost is not the listed one";
+        }
+        if (tx.requirementCount != 0)
+        {
+            return "it carries a condition";
+        }
+        return tx.chainCount == 0 ? nullptr : "it is a click chain or an NPC, not the object alone";
+    }
+
+    const char *crossingFault(const ww::format::ArtifactReader &reader,
+                              ww::runtime::PathAssembler &assembler, const NamedCrossing &c)
+    {
+        const std::optional<std::uint32_t> crossing = findCrossing(reader, c);
+        if (!crossing)
+        {
+            return "not baked with this object, option, origin and landing";
+        }
+        if (const char *fault = recordFault(reader.transitions()[*crossing], c))
+        {
+            return fault;
+        }
+        if (!ridesCrossing(assembler, c, *crossing))
+        {
+            return "no route from beside the object takes it";
+        }
+        return landsOnItsSide(assembler, c) ? nullptr : "the landing is on the wrong side of a wall";
+    }
+
+    // Category 10 - places that had no way out, or no way in, because the row
+    // named no object and the bake dropped it. Checks every such row. There is
+    // no skip: an artifact without the rows is exactly the fault this looks for.
+    CaseResult namedWaysOut(const ww::format::ArtifactReader &reader,
+                            ww::runtime::PathAssembler &assembler)
+    {
+        int faults = 0;
+        for (const NamedCrossing &c : kNamedCrossings)
+        {
+            if (const char *fault = crossingFault(reader, assembler, c))
+            {
+                std::printf("scripted:   row %d, object %d: %s\n", c.row, c.object, fault);
+                ++faults;
+            }
+        }
+        if (faults > 0)
+        {
+            return {"named_ways_out", Outcome::Fail, "see the rows above"};
+        }
+        return {"named_ways_out", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1171,6 +1309,7 @@ int runScriptedPaths(const char *wwaPath)
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
             elementalAltars(reader, view, assembler),
+            namedWaysOut(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;

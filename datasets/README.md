@@ -2094,6 +2094,177 @@ Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
 **Not verified live:** the six-tick wait on Goomah and whether Goomah opens an
 introductory dialogue on a character's first visit.
 
+## Rows without an object: ways out and in (2026-12-24)
+
+658 rows named `object_id` 0 and no NPC (55 more are global teleports), so the
+bake dropped them as no-loc and many underground places could be entered but
+not left. 49 of those rows now name their object. Row numbers do not move.
+
+**Evidence per row.** The object and its option come from the cache, at the
+tile in the table; it has no state-dependent form. The landing was already in
+the row (2362 excepted, below). What supports it:
+
+- *Matching object at the landing*: an object in the cache, beside the landing,
+  that leads the other way. This is the independent source.
+- *Way-back row*: a row of this same dataset that leads back in. It is **not**
+  an independent source; it only shows that the dataset agrees with itself.
+
+**Getting in, places without a quest.** Read on the wiki, place by place. No quest
+is named for getting into any of these 26, with one exception, 2377:
+
+| row | place | the wiki on getting in |
+|--|--|--|
+| 1360, 1541, 1540 | Lava Maze Dungeon and its ladder at 3069,10256 | no quest named |
+| 2290, 2291 | Exiled Kalphite Hive | no quest named |
+| 2316, 2456 | Keldagrim entrance tunnel | no quest named |
+| 2335 | Karamja Volcano | no quest named; only the far part belongs to Dragon Slayer |
+| 2338 | Pothole Dungeon | no quest named |
+| 2351 | Gnome Village Dungeon | no quest for the part the ladder leads to |
+| 2354 | Wizards' Guild cellar | 66 Magic, on the guild door |
+| 2362 | cellar of the Carnillean house | no quest found |
+| 2363 | Chaos Druid Tower | 46 Thieving to pick the door; no quest |
+| 2364 | Temple of Ikov, main entrance | the quest need not be started |
+| 2377 | Phoenix Gang Hideout | for gang members (Shield of Arrav); the ladder down has no condition in the map |
+| 2378 | cellar at 3231,3401, Varrock | nothing found |
+| 2380 | stone ring, zone 3 of the Clock Tower Dungeon | used in Monk's Friend; no quest named for entry |
+| 2396 | cellar of Lumbridge Castle | nothing found |
+| 2398 | brewery under the Green Ghost, Port Phasmatys | no quest; the town asks a toll before Ghosts Ahoy |
+| 2414 to 2419 | Barrows crypts | no quest; Morytania can also be reached past the ghoul |
+| 2430 | desert eagles' eyrie | no quest; for a player who flew in, a boulder blocks the exit until it is pushed from outside with 45 Strength |
+
+The way in 2584, for 2380, carries varbit 11094. The wiki says that ladder shows
+only while the player stands inside the ring, so the varbit may mean just that.
+
+**Keldagrim.** 2316 lets a walk into the hall at 2838,10124. On foot nothing leads
+on or out to the surface from there until 2455 names its object too; with
+teleports the player gets out. The tunnel before the hall has the same gap
+without these rows.
+
+**Exits of quest places.** These 23 rows leave a place that needs a quest, or a
+stage of one. The exits carry no condition, because only a player who is already
+inside can use them. The ways in still have none, with one exception, 2236; they are older
+than these rows and are not changed here. A walk can therefore still send a
+player without the quest to a way in, as before.
+
+| row | place | needs | ways in, no condition |
+|--|--|--|--|
+| 1410 | Prifddinas Waterfall | Plague's End, varbit 23198 at least 400 | 1202 |
+| 1536 | Mage Arena chamber | the Mage Arena finished; no quest record found | 1353, behind lever 1352 |
+| 1630 | Underground Pass | Underground Pass, varp 2426 at least 10; how far it must be to get in is not clear | none in the map |
+| 2211 | Skavid cave | a skavid map (Watchtower, varp 2397 at least 13) | none in the map (2210 starts on a closed-off tile) |
+| 2218 | Skavid cave | as 2211 | 2217, 2391 |
+| 2286 | Ullek | Dealing with Scabaras, varbit 13430 at least 700 | 2285 |
+| 2288 | Ullek | as 2286 | none in the map |
+| 2339 | Jadinko Lair | Legends' Quest for the Kharazi Jungle, varp 2265 at least 75 | 2165, 2166 |
+| 2341 | gemstone cavern under Shilo Village | Shilo Village, varp 2793 at least 15, and the hard Karamja tasks, not proven | none in the map (2167 names no object) |
+| 2347 | Uzer Mastaba | Missing My Mummy started, varbit 11167 at least 60 | 2173 |
+| 2353 | Miscellania and Etceteria dungeon | Royal Trouble, varbit 12425 at least 30 | 2180 |
+| 2355 to 2360 | Clock Tower Dungeon, zones 1 and 2 | Clock Tower started, varp 2197 at least 8 | 2182 to 2187 |
+| 2395 | Jiggig | Zogre Flesh Eaters, varbit 10448 at least 14 | none in the map |
+| 2401 | Werewolf Agility Course | the ring of charos, Creature of Fenkenstrain, varp 2615 at least 8 | 2235 |
+| 2402 | Meiyerditch tunnels | In Search of the Myreque, varp 2696 at least 105 | none: 2236 carries the condition |
+| 2429 | back door of the Kalphite Hive | Do No Evil; the rockslide 56886 depends on varbit 9358, whose open value is not known | 2275 |
+| 2442 | Enakhra's Temple | Enakhra's Lament started, varbit 9740 at least 70 | 2297 |
+| 2444 | Pollnivneach Slayer Dungeon | Smoking Kills, varbit 9054 at least 250 | 2299 |
+
+The value is the last one in the quest's cache record; an earlier stage may
+already let a player in. Not one of these exits makes a walk between two outside
+places go through its place. Two exits that did, 2259 and 2309, and two that
+connect a closed-off pocket at their own entrance, 2213 and 2410, are not in this
+table. Nor is 1304: it leads out of the Goblin Mine into the Lumbridge Swamp
+Caves, past the wall beasts.
+2339 keeps `extra_cost` 500, so that the lair does not replace a walk that exists.
+It is a preference, not a gate.
+
+Row 2286 has only the way-back row. For the Skavid caves (2211, 2218) a cave
+entrance stands beside each landing, but which of the entrances belongs to which
+cave is known from the way-back rows alone.
+
+**Kalphite ledge.** From 2948,1662 to 2949,1659 the planner used to report arrival
+after zero steps. With 2290 it refuses that walk on foot and gets there with
+teleports.
+
+Where the old origin tile was more than a tile from the object's anchor it
+moved to a tile that touches the object.
+
+| row | object | option | at | origin | landing | matching object at the landing | way-back row |
+|--|--|--|--|--|--|--|--|
+| 1360 | 101305 `Boulder` | `Climb-over` | 3069,10251 | 3069,10252 | 3069,10250 | 101305 at 3069,10251 | 1541 |
+| 1410 | 99398 `Handholds` | `Climb` | 2282,3394,1 | 2285,3394,1 | 2281,3394,1 | 99398 at 2282,3394,1 | 1202 |
+| 1536 | 2879 `Sparkling pool` | `Step-into` | 2508,4686 | 2508,4687 | 2542,4718 | 2878 at 2541,4719 | 1353 |
+| 1540 | 32015 `Ladder` | `Climb-up` | 3069,10256 | 3069,10257 | 3017,3850 | 1765 at 3017,3849 | 1359 |
+| 1541 | 101305 `Boulder` | `Climb-over` | 3069,10251 | 3069,10250 | 3069,10252 | 101305 at 3069,10251 | 1360 |
+| 1630 | 3214 `Underground pass exit` | `Leave` | 2497,9714 | 2496,9715 | 2438,3315 | 36000 at 2433,3313 | none |
+| 2211 | 2818 `Cave exit` | `Leave` | 2532,9470 | 2532,9469 | 2523,3070 | 2806 at 2522,3068 | 2210 |
+| 2218 | 2821 `Cave exit` | `Leave` | 2504,9442 | 2504,9441 | 2552,3034 | 2809 at 2553,3033 | 2217 |
+| 2286 | 31319 `Exit` | `Leave through` | 3487,9234 | 3487,9235 | 3405,2839,1 | none within 3 tiles | 2285 |
+| 2288 | 28401 `Exit` | `Leave through` | 3449,9252,1 | 3448,9252,1 | 3412,2848,1 | 28481 at 3408,2847,1 | none |
+| 2290 | 82019 `Kalphite entrance` | `Enter` | 3236,2858 | 3235,2858 | 2949,1659 | 82021 at 2944,1657 | 2291 |
+| 2291 | 82021 `Exit` | `Climb-up` | 2944,1657 | 2945,1657 | 3235,2858 | 82019 at 3236,2858,1 | 2290 |
+| 2316 | 5973 `Cave entrance` | `Go-through` | 2781,10161 | 2780,10161 | 2838,10124 | 5998 at 2838,10123 | 2456 |
+| 2335 | 1764 `Climbing rope` | `Climb` | 2856,9569 | 2856,9568 | 2856,3167 | 492 at 2856,3168 | 2160 |
+| 2338 | 2585 `Hand holds` | `Climb` | 2827,9522 | 2828,9521 | 2823,3120 | 2584 at 2824,3118 | 2164 |
+| 2339 | 12327 `Cave exit` | `Exit` | 3011,9276 | 3012,9276 | 2948,2955 | 12328 at 2946,2955 | 2165 |
+| 2341 | 106645 `Exit` | `Climb up` | 2971,8976 | 2971,8977 | 2838,9397 | 106646 at 2838,9398 | none |
+| 2347 | 33303 `Stairs` | `Enter` | 1499,4935 | 1500,4938 | 3491,3025 | 43014 at 3492,3023 | 2173 |
+| 2351 | 5251 `Ladder` | `Climb-up` | 2533,9555 | 2533,9555 | 2533,3155 | 5250 at 2533,3155 | 2178 |
+| 2353 | 15115 `Ladder` | `Climb-up` | 2509,10246 | 2509,10246 | 2509,3846 | 15116 at 2509,3846 | 2180 |
+| 2354 | 1757 `Ladder` | `Climb up` | 2594,9485 | 2594,9485 | 2594,3085 | 1754 at 2594,3085 | 2181 |
+| 2355 | 32015 `Ladder` | `Climb-up` | 2566,9627 | 2566,9627 | 2566,3227 | 1754 at 2566,3227 | 2182 |
+| 2356 | 32015 `Ladder` | `Climb-up` | 2566,9631 | 2566,9631 | 2566,3231 | 1754 at 2566,3231 | 2183 |
+| 2357 | 32015 `Ladder` | `Climb-up` | 2566,9642 | 2566,9642 | 2566,3242 | 1754 at 2566,3242 | 2184 |
+| 2358 | 32015 `Ladder` | `Climb-up` | 2569,9627 | 2569,9627 | 2569,3227 | 1754 at 2569,3227 | 2185 |
+| 2359 | 32015 `Ladder` | `Climb-up` | 2572,9627 | 2572,9627 | 2572,3227 | 1754 at 2572,3227 | 2186 |
+| 2360 | 32015 `Ladder` | `Climb-up` | 2621,9661 | 2621,9661 | 2621,3261 | 1754 at 2621,3261 | 2187 |
+| 2362 | 34829 `Ladder` | `Climb-up` | 2569,9667 | 2569,9667 | 2569,3268 | 36703 at 2569,3267 | 2189 |
+| 2363 | 32015 `Ladder` | `Climb-up` | 2562,9756 | 2562,9756 | 2562,3356 | 1759 at 2562,3356 | 2190 |
+| 2364 | 32015 `Ladder` | `Climb-up` | 2677,9805 | 2677,9805 | 2677,3405 | 116271 at 2677,3406 | 2191 |
+| 2377 | 2405 `Ladder` | `Climb-up` | 3244,9783 | 3244,9783 | 3244,3383 | 24363 at 3244,3383 | 2204 |
+| 2378 | 24364 `Ladder` | `Climb-up` | 3231,9801 | 3231,9801 | 3231,3401 | 24363 at 3231,3401 | 2205 |
+| 2380 | 32015 `Ladder` | `Climb-up` | 2561,9622 | 2561,9621 | 2561,3221 | 42 at 2561,3222 | 2584 |
+| 2395 | 6842 `Stairs` | `Climb-up` | 2478,9437,2 | 2477,9437,2 | 2485,3045 | 6841 at 2485,3042 | none |
+| 2396 | 29355 `Ladder` | `Climb-up` | 3209,9616 | 3208,9616 | 3210,3216 | 36687 at 3209,3216 | 2226 |
+| 2398 | 7433 `Ladder` | `Climb-up` | 3682,9962 | 3682,9961 | 3681,3497 | 7434 at 3681,3498 | none |
+| 2401 | 5130 `Ladder` | `Climb-up` | 3549,9864 | 3549,9865 | 3543,3463 | 5131 at 3543,3462 | 2235 |
+| 2402 | 5054 `Ladder` | `Climb-up` | 3477,9846 | 3477,9845 | 3494,3465 | 5055 at 3495,3465 | 2236 |
+| 2414 | 6707 `Staircase` | `Climb-up` | 4077,5707 | 4077,5708 | 3558,3298 | 66115 at 3557,3298 | 2248 |
+| 2415 | 6703 `Staircase` | `Climb-up` | 3557,9655 | 3556,9655 | 3575,3298 | 66116 at 3575,3298 | 2249 |
+| 2416 | 6702 `Staircase` | `Climb-up` | 3547,9590 | 3546,9590 | 3566,3288 | 66116 at 3567,3288 | 2250 |
+| 2417 | 6706 `Staircase` | `Climb-up` | 3563,9610 | 3564,9610 | 3555,3282 | 66116 at 3554,3282 | 2251 |
+| 2418 | 6705 `Staircase` | `Climb-up` | 3530,9617 | 3530,9616 | 3564,3278 | 66115 at 3564,3277 | 2252 |
+| 2419 | 6704 `Staircase` | `Climb-up` | 3529,9641 | 3529,9640 | 3575,3281 | 66115 at 3576,3281 | 2253 |
+| 2429 | 56867 `Hole` | `Climb-Up` | 3567,9500 | 3566,9500 | 3235,3066 | 56886 at 3236,3065 | 2275 |
+| 2430 | 19791 `Cave` | `Exit` | 3419,9560 | 3419,9561 | 3424,3141 | 19425 at 3423,3142 | 2276 |
+| 2442 | 10950 `Sand pile` | `Climb` | 3124,9329,1 | 3124,9328,1 | 3194,2926 | 11046 at 3194,2925 | 2297 |
+| 2444 | 77225 `Rope and bucket` | `Climb up` | 3358,9352 | 3358,9353 | 3359,2973 | 31359 at 3358,2971 | 2299 |
+| 2456 | 5998 `Entrance` | `Go-through` | 2838,10123 | 2838,10124 | 2780,10161 | 5973 at 2781,10161 | 2316 |
+
+**2362 is inferred.** Ladder 36703 at 2569,3267 can be used only from inside
+the house, so the player should come up inside, at 2569,3268, the tile that
+mirrors the stand tile below. The row used to land on the ladder's own tile,
+which the bake moved to 2569,3266, out in the street: a way through the wall.
+
+**Left out on purpose:** exits that open a walk through a cave between two outside
+places, or replace one;
+2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
+the enclave a way through from the Gu'Tanoth market, and its way in, row 2222,
+does not carry the Watchtower condition it needs), 1371 (sewer mud pile 2533;
+it pulled walks out of West Ardougne through the sewers), 2361 (ladder 1755 at
+2569,9631; the way in, ladder 1756, lands on a walled-off tile beside the room,
+so linking the room loses the route to it), 2340 (needs varbit 16396, whose
+open value is not known), the King Black Dragon's lair (its exit returns the
+player to the artefact they came by, which a row cannot say) and rows whose
+place needs a fee or an item we could not prove from the cache. Two rows that
+stay do have a level near them, 2363 and 2430 in the table above; the exit itself
+asks for none.
+
+`wwcli scripted` case `named_ways_out` reads `src/cli/NamedCrossings.inc`, one
+line per row above, and fails, not skips, on an artifact that lacks one or has
+another object, option, origin, landing or cost for it, adds a condition or an
+NPC to it, or whose landing is cut off from its side of the walls.
+
+**Not verified live:** every landing in the table.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
