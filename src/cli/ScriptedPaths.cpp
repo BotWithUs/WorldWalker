@@ -984,8 +984,8 @@ namespace
     }
 
     // One way through a gate that stands on its own tiles: from the tile in
-    // front of it to the tile behind it. A fence gate has a row for each of
-    // its two halves, since the click may bring the player to either.
+    // front of it to the tile behind it. Every gate has a row for each of its
+    // two halves, since the click may bring the player to either.
     struct GateCrossing
     {
         const char  *place;
@@ -1015,14 +1015,18 @@ namespace
         {"east fence gate, west half, south",   kFenceGate, 3336, 3897, 3336, 3895},
         {"east fence gate, east half, north",   kFenceGate, 3337, 3895, 3337, 3897},
         {"east fence gate, east half, south",   kFenceGate, 3337, 3897, 3337, 3895},
-        {"fortress west gate, in",      kFortressGate, 3020, 3631, 3022, 3631},
-        {"fortress west gate, out",     kFortressGate, 3022, 3631, 3020, 3631},
-        {"fortress courtyard gate, out", kFortressGate, 3032, 3631, 3034, 3631},
-        {"fortress courtyard gate, in", kFortressGate, 3034, 3631, 3032, 3631},
+        {"fortress west gate, south half, in",  kFortressGate, 3020, 3631, 3022, 3631},
+        {"fortress west gate, south half, out", kFortressGate, 3022, 3631, 3020, 3631},
+        {"fortress west gate, north half, in",  kFortressGate, 3020, 3632, 3022, 3632},
+        {"fortress west gate, north half, out", kFortressGate, 3022, 3632, 3020, 3632},
+        {"fortress courtyard gate, south half, out", kFortressGate, 3032, 3631, 3034, 3631},
+        {"fortress courtyard gate, south half, in",  kFortressGate, 3034, 3631, 3032, 3631},
+        {"fortress courtyard gate, north half, out", kFortressGate, 3032, 3632, 3034, 3632},
+        {"fortress courtyard gate, north half, in",  kFortressGate, 3034, 3632, 3032, 3632},
     };
 
     // What is wrong with the rows of the standing gates in the artifact, or
-    // null: a cost other than the gate's own, so that both halves of a fence
+    // null: a cost other than the gate's own, so that both halves of a
     // gate cost the same, or a `members` flag (the land decides who may pass).
     const char *standingGateRowFault(const ww::format::ArtifactReader &reader)
     {

@@ -118533,5 +118533,57 @@
     "dest_y": 3895,
     "dest_plane": 0,
     "extra_cost": 100
+  },
+  {
+    "name": "Gate of the Dark Warriors' Fortress",
+    "object_id": 64833,
+    "x": 3020,
+    "y": 3632,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3022,
+    "dest_y": 3632,
+    "dest_plane": 0
+  },
+  {
+    "name": "Gate of the Dark Warriors' Fortress",
+    "object_id": 64833,
+    "x": 3022,
+    "y": 3632,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3020,
+    "dest_y": 3632,
+    "dest_plane": 0
+  },
+  {
+    "name": "Gate of the Dark Warriors' Fortress",
+    "object_id": 64833,
+    "x": 3032,
+    "y": 3632,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3034,
+    "dest_y": 3632,
+    "dest_plane": 0
+  },
+  {
+    "name": "Gate of the Dark Warriors' Fortress",
+    "object_id": 64833,
+    "x": 3034,
+    "y": 3632,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3032,
+    "dest_y": 3632,
+    "dest_plane": 0
   }
 ]

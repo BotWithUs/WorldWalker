@@ -2082,16 +2082,16 @@ exists in-game.
 The bake makes a door of a wall. A gate placed as scenery (shape 10) blocks the
 tiles it stands on, is no `Door` record in the cache library, and so gets no
 crossing and does not show in the bake's `blocked-origin` count either. Two
-kinds had no row, five gates in all; each now has one row per direction, and a
-fence gate one per direction for each of its two halves:
+kinds had no row, five gates in all; each now has one row per direction for
+each of its two halves:
 
 | object | at | from / to | before |
 |--|--|--|--|
 | 65386 `Gate`, `Open` | 2974,3904 (2 x 1) | 2974,3903 / 2974,3905, and one tile east | about 395, round the fence |
 | 65386 | 3224,3904 (2 x 1) | 3224,3903 / 3224,3905, and one tile east | about 278 |
 | 65386 | 3336,3896 (2 x 1) | 3336,3895 / 3336,3897, and one tile east | about 364 |
-| 64833 `Gate`, `Open` | 3021,3631 (1 x 2) | 3020,3631 / 3022,3631 | no way in at all |
-| 64833 | 3033,3631 (1 x 2) | 3032,3631 / 3034,3631 | no way in at all |
+| 64833 `Gate`, `Open` | 3021,3631 (1 x 2) | 3020,3631 / 3022,3631, and one tile north | no way in at all |
+| 64833 | 3033,3631 (1 x 2) | 3032,3631 / 3034,3631, and one tile north | no way in at all |
 
 **They open in place.** The opened forms, 65387 and 64834, offer `Close`, have
 the same size and do not block walking (`blockwalk` false), so the click leaves
@@ -2115,21 +2115,23 @@ more than about 100, as a walk with an end in the strip mostly does. It makes
 such shortcuts rarer; it does not rule them out. The fortress gates have no
 surcharge, since they are the only way in on foot.
 
-**Both halves of a fence gate have a row** because the click may bring the
-player to either half. In front of the half without a row, the executor takes
-the opened gate for a missed crossing, and goes on through it only if the way
-round costs more than four times as much. The surcharge spoils that comparison:
-in simulated walks about three in ten opened the gate and then took the long
-way round. With a row for each half none did. A fortress gate needs only one:
-in the same simulation no walk turned away there.
+**Both halves of a gate have a row** because the click may bring the player to
+either half. In front of a half without a row, the executor takes the opened
+gate for a missed crossing, and goes on through it only if the way round costs
+more than four times as much. Two things went wrong with one row per direction,
+in simulated walks. At the fence, where the surcharge spoils that comparison,
+about three in ten near goals opened the gate and then took the long way round.
+At the fortress, a few walks out opened the west gate and then teleported away,
+and some with the row's landing tile as their goal failed in front of the open
+gate. With a row for each half none of this was left.
 
 **Left out:** gate 68977 (2380,3425 and 2383,3433, beside the terrorbird pen in
 the Tree Gnome Stronghold) has a free opened form too, 68978, but no source
 says that it opens for everybody.
 
 `wwcli scripted` case `standing_gates` crosses all five both ways, checks the
-surcharge on the twelve fence rows and none on the fortress four, and that no row
-carries a `members` flag. It fails, not skips, on an artifact without the rows.
+surcharge on the twelve fence rows and none on the eight fortress rows, and that
+no row carries a `members` flag. It fails, not skips, on an artifact without the rows.
 
 **Not verified live:** the five gates.
 
