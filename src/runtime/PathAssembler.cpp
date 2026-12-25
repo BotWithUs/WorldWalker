@@ -340,25 +340,30 @@ namespace ww::runtime
             return std::any_of(tried.begin(), tried.end(),
                                [&](const ReachField &field) { return field.isReached(x, y); });
         };
-        const auto addOwnSide = [&](const auto &accept)
+        const auto distanceSq = [&](const GoalTile &tile)
+        {
+            return (tile.x - goalX) * (tile.x - goalX) + (tile.y - goalY) * (tile.y - goalY);
+        };
+        const auto addOwnSide = [&](const auto &accept, int32_t step)
         {
             const auto untried = [&](int32_t x, int32_t y)
             {
                 return accept(x, y) && !isTried(x, y);
             };
-            GoalTile tile{0, 0, -1};
+            GoalTile tile{0, 0, -1, step};
             while (out.count < GoalTiles::kMaxOwnSide
                    && findNearestTile(goalX, goalY, kGoalSnapRadius, false, untried, tile.x, tile.y))
             {
                 tile.area = requireArea ? view->areaAt(tile.x, tile.y, plane) : -1;
+                tile.distanceSq = distanceSq(tile);
                 walkable[out.count] =
                     reachAround(*view, ReachRule::Walk, avoidBoxes, tile.x, tile.y, plane);
                 out.add(tile);
             }
         };
-        addOwnSide(direct);
-        addOwnSide(sameSide);
-        GoalTile nearest{0, 0, -1};
+        addOwnSide(direct, 1);
+        addOwnSide(sameSide, 2);
+        GoalTile nearest{0, 0, -1, 3};
         const bool isFound =
             findNearestTile(goalX, goalY, kGoalSnapRadius, false, preferred, nearest.x, nearest.y)
             || findNearestTile(goalX, goalY, kGoalSnapRadius, false, standIn, nearest.x, nearest.y);
@@ -368,6 +373,7 @@ namespace ww::runtime
         if (isFound)
         {
             nearest.area = requireArea ? view->areaAt(nearest.x, nearest.y, plane) : -1;
+            nearest.distanceSq = distanceSq(nearest);
             out.add(nearest);
         }
         return out;
@@ -1046,16 +1052,49 @@ namespace ww::runtime
         {
             return false;
         }
-        const GoalTiles goals = standableGoals(goalX, goalY, goalPlane, startArea);
+        const auto improveTo = [&](const GoalTile &goal, Plan &ioBest, bool &ioHaveBest)
+        {
+            assembleToGoalTile(startX, startY, startPlane, startArea, goal, goalPlane,
+                               capabilities, ioBest, ioHaveBest);
+        };
+        return planToBestTile(standableGoals(goalX, goalY, goalPlane, startArea), goalPlane,
+                              improveTo, outPlan);
+    }
+
+    template <typename ImproveFn>
+    bool PathAssembler::planToBestTile(const GoalTiles &goals, int32_t goalPlane,
+                                       const ImproveFn &improveTo, Plan &outPlan)
+    {
+        const GoalTile *first = nullptr;
+        // A tile across the Wilderness line is not equally good: a goal inside
+        // lifts the rule that keeps the walk out, so fewer steps could buy a way
+        // through it.
+        const auto isAsGood = [&](const GoalTile &goal)
+        {
+            return goal.step == first->step && goal.distanceSq == first->distanceSq
+                && isInWilderness(*artifact, goal.x, goal.y, goalPlane)
+                       == isInWilderness(*artifact, first->x, first->y, goalPlane);
+        };
+        Plan best;
+        bool haveBest = false;
         for (const GoalTile &goal : goals.span())
         {
-            if (assembleToGoalTile(startX, startY, startPlane, startArea, goal, goalPlane,
-                                   capabilities, outPlan))
+            if (first != nullptr && !isAsGood(goal))
             {
-                return true;
+                continue;
+            }
+            improveTo(goal, best, haveBest);
+            if (haveBest && first == nullptr)
+            {
+                first = &goal;
             }
         }
-        return false;
+        if (!haveBest)
+        {
+            return false;
+        }
+        outPlan = std::move(best);
+        return true;
     }
 
     PathAssembler::GoalTiles PathAssembler::standableGoals(int32_t goalX, int32_t goalY,
@@ -1072,12 +1111,13 @@ namespace ww::runtime
         return out;
     }
 
-    bool PathAssembler::assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+    void PathAssembler::assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
                                            int32_t startArea, const GoalTile &goal,
                                            int32_t goalPlane,
-                                           const CapabilitySnapshot *capabilities, Plan &outPlan)
+                                           const CapabilitySnapshot *capabilities,
+                                           Plan &ioBest, bool &ioHaveBest)
     {
-        const auto [goalX, goalY, goalArea] = goal;
+        const auto [goalX, goalY, goalArea, step, distanceSq] = goal;
         decideWilderness(isInWilderness(*artifact, startX, startY, startPlane),
                          goalX, goalY, goalPlane);
 
@@ -1094,20 +1134,17 @@ namespace ww::runtime
         }
         scanNearGoalExits(goalX, goalY, goalPlane);
 
-        Plan best;
-        bool haveBest = assembleBaseline(startX, startY, startPlane, startArea,
-                                         goalX, goalY, goalArea, capabilities, best);
+        Plan baseline;
+        if (assembleBaseline(startX, startY, startPlane, startArea,
+                             goalX, goalY, goalArea, capabilities, baseline))
+        {
+            keepIfCheaper(baseline, ioBest, ioHaveBest);
+        }
         if (teleportAllowed)
         {
             improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
-                                 capabilities, best, haveBest);
+                                 capabilities, ioBest, ioHaveBest);
         }
-        if (!haveBest)
-        {
-            return false;
-        }
-        outPlan = std::move(best);
-        return true;
     }
 
     bool PathAssembler::assembleTeleportOut(int32_t startX, int32_t startY, int32_t startPlane,
@@ -1126,41 +1163,31 @@ namespace ww::runtime
             return false;
         }
         const InstanceSuspension suspension(*view);
-        const GoalTiles goals = standableGoals(goalX, goalY, goalPlane, -1);
-        for (const GoalTile &goal : goals.span())
+        const auto improveTo = [&](const GoalTile &goal, Plan &ioBest, bool &ioHaveBest)
         {
-            if (teleportToGoalTile(startX, startY, startPlane, goal, goalPlane, capabilities,
-                                   outPlan))
-            {
-                return true;
-            }
-        }
-        return false;
+            teleportToGoalTile(startX, startY, startPlane, goal, goalPlane, capabilities,
+                               ioBest, ioHaveBest);
+        };
+        return planToBestTile(standableGoals(goalX, goalY, goalPlane, -1), goalPlane,
+                              improveTo, outPlan);
     }
 
-    bool PathAssembler::teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+    void PathAssembler::teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
                                            const GoalTile &goal, int32_t goalPlane,
-                                           const CapabilitySnapshot *capabilities, Plan &outPlan)
+                                           const CapabilitySnapshot *capabilities,
+                                           Plan &ioBest, bool &ioHaveBest)
     {
-        const auto [goalX, goalY, goalArea] = goal;
+        const auto [goalX, goalY, goalArea, step, distanceSq] = goal;
         // The start is an instance or unbaked ground, never a Wilderness box.
         decideWilderness(false, goalX, goalY, goalPlane);
         buildGlobalTeleportSeeds(capabilities);
         if (seedScratch.empty())
         {
-            return false;
+            return;
         }
         scanNearGoalExits(goalX, goalY, goalPlane);
-        Plan best;
-        bool haveBest = false;
         improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
-                             capabilities, best, haveBest);
-        if (!haveBest)
-        {
-            return false;
-        }
-        outPlan = std::move(best);
-        return true;
+                             capabilities, ioBest, ioHaveBest);
     }
 
     // Baseline route: a same-area query is a pure tile-level walk; otherwise
