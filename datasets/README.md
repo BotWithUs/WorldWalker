@@ -2104,12 +2104,23 @@ and both forms, `quest = No` and members `No`; the first says the deep
 Wilderness has been open to free players since 9 October 2017. The rows carry
 no `members` flag: the land decides.
 
+**The fence rows carry `extra_cost: 100`** (103 against 3 for a fortress gate).
+It is not a fare: the gates are free. The fence runs through level 48+
+Wilderness, and levers and webs already lead into the strip north of it. At
+the plain cost of 3 the gates made that strip a shortcut between places far
+below, now and then to save a handful of tiles. The planner has no notion of
+danger, so the surcharge stands in for it: a walk uses a gate when that saves
+more than about 100, as a walk with an end in the strip mostly does. It makes
+such shortcuts rarer; it does not rule them out. The fortress gates have no
+surcharge, since they are the only way in on foot.
+
 **Left out:** gate 68977 (2380,3425 and 2383,3433, beside the terrorbird pen in
 the Tree Gnome Stronghold) has a free opened form too, 68978, but no source
 says that it opens for everybody.
 
-`wwcli scripted` case `standing_gates` crosses all five both ways and fails, not
-skips, on an artifact without the rows.
+`wwcli scripted` case `standing_gates` crosses all five both ways, checks the
+surcharge on the six fence rows and none on the other four, and that no row
+carries a `members` flag. It fails, not skips, on an artifact without the rows.
 
 **Not verified live:** the five gates.
 

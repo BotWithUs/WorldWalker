@@ -118325,7 +118325,8 @@
     "option_index": 0,
     "dest_x": 2974,
     "dest_y": 3905,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate in the deep Wilderness fence",
@@ -118338,7 +118339,8 @@
     "option_index": 0,
     "dest_x": 2974,
     "dest_y": 3903,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate in the deep Wilderness fence",
@@ -118351,7 +118353,8 @@
     "option_index": 0,
     "dest_x": 3224,
     "dest_y": 3905,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate in the deep Wilderness fence",
@@ -118364,7 +118367,8 @@
     "option_index": 0,
     "dest_x": 3224,
     "dest_y": 3903,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate in the deep Wilderness fence",
@@ -118377,7 +118381,8 @@
     "option_index": 0,
     "dest_x": 3336,
     "dest_y": 3897,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate in the deep Wilderness fence",
@@ -118390,7 +118395,8 @@
     "option_index": 0,
     "dest_x": 3336,
     "dest_y": 3895,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 100
   },
   {
     "name": "Gate of the Dark Warriors' Fortress",

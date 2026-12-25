@@ -1,5 +1,6 @@
 #include "cli/ScriptedPaths.h"
 
+#include "data/TransitionCost.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
@@ -51,8 +52,9 @@
 //                      artifact without the gate rows).
 //   standing_gates   - the gates that stand on their own tiles (the deep
 //                      Wilderness fence, the Dark Warriors' Fortress) are
-//                      crossed both ways (named routes; fails on an artifact
-//                      without the rows).
+//                      crossed both ways, the fence at its surcharge, and no
+//                      row is pinned members or free (named routes; fails
+//                      on an artifact without the rows).
 //   ranging_guild_door - Ranged 40 walks into the Ranging Guild through door
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
@@ -994,6 +996,11 @@ namespace
     constexpr std::int32_t kFenceGate = 65386;
     constexpr std::int32_t kFortressGate = 64833;
 
+    // A gate row costs the transport base; the fence rows add `extra_cost`
+    // 100, so that the level 48+ strip is no shortcut between shallower places.
+    constexpr float kFortressGateCost = ww::data::kTransportTicks;
+    constexpr float kFenceGateCost = ww::data::kTransportTicks + 100.0f;
+
     constexpr GateCrossing kStandingGates[] = {
         {"west fence gate, north",      kFenceGate,    2974, 3903, 2974, 3905},
         {"west fence gate, south",      kFenceGate,    2974, 3905, 2974, 3903},
@@ -1006,6 +1013,32 @@ namespace
         {"fortress courtyard gate, out", kFortressGate, 3032, 3631, 3034, 3631},
         {"fortress courtyard gate, in", kFortressGate, 3034, 3631, 3032, 3631},
     };
+
+    // What is wrong with the rows of the standing gates in the artifact, or
+    // null: a cost other than the gate's own, or a `members` flag (the land
+    // decides who may pass).
+    const char *standingGateRowFault(const ww::format::ArtifactReader &reader)
+    {
+        const auto txs = reader.transitions();
+        const auto overrides = reader.membersOverrides();
+        for (std::size_t i = 0; i < txs.size(); ++i)
+        {
+            const bool isFence = txs[i].objectId == kFenceGate;
+            if (!isFence && txs[i].objectId != kFortressGate)
+            {
+                continue;
+            }
+            if (txs[i].cost != (isFence ? kFenceGateCost : kFortressGateCost))
+            {
+                return isFence ? "fence gate: wrong cost" : "fortress gate: wrong cost";
+            }
+            if (i < overrides.size() && overrides[i] >= 0)
+            {
+                return "a gate row carries a members flag";
+            }
+        }
+        return nullptr;
+    }
 
     // Category 9 - named routes: gates that are scenery (shape 10) on their
     // own blocked tiles, which the bake makes no door of. Each must be crossed
@@ -1029,6 +1062,10 @@ namespace
             {
                 return {"standing_gates", Outcome::Fail, gate.place};
             }
+        }
+        if (const char *fault = standingGateRowFault(reader))
+        {
+            return {"standing_gates", Outcome::Fail, fault};
         }
         return {"standing_gates", Outcome::Pass, nullptr};
     }
