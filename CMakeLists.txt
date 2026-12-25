@@ -293,6 +293,7 @@ set(wwcli_SOURCES
 	"src/cli/SpellbookTests.cpp"
 	"src/cli/WallShapeTests.cpp"
 	"src/cli/main.cpp"
+	"src/data/OpCheck.cpp"
 )
 
 add_executable(wwcli)

@@ -876,8 +876,8 @@ agree on. A loc with no such option keeps the cache's. The bake prints the
 counts as `climb ops:`.
 
 **The Wizards' Tower beam** (3102,3155) is why morphs count. Its three locs
-have no options; each morphs on varbit 16886 into a form that has them (values
-0 and 2) or into 79775, which has none (value 1). From `locations.json`:
+have no options; each morphs on varbit 16886, which is one bit wide: at 0 into a
+form that has them, at 1 into 79775, which has none. From `locations.json`:
 
 | Floors | Loc | Form | Options 0 to 4 |
 |---|---|---|---|
@@ -887,7 +887,8 @@ have no options; each morphs on varbit 16886 into a form that has them (values
 
 The middle menu was also read in game. The hand rows for 79771 had used the
 other floors' numbers, and the derived ones clicked option 1 both ways, so
-"Descend" went up. `wwcli scripted` tests every row and route of the beam.
+"Descend" went up. `wwcli scripted` tests every row and route of the beam, and
+`wwcli lodestones` tests the rule on made-up locs, without a map.
 
 **The flag is now required.** `wwbuild build` refuses to bake without
 `--op-defs` unless `--no-op-defs` says the skip is on purpose (`bake.ps1`

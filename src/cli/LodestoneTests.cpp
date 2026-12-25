@@ -2,6 +2,7 @@
 
 #include "c_api/worldwalker_c.h"
 #include "data/DatasetLoader.h"
+#include "data/OpCheck.h"
 #include "data/TransitionCost.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
@@ -23,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <iterator>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -1534,6 +1536,82 @@ namespace
         }
     }
 
+    // ---- The bake's climb-direction rule --------------------------------------
+
+    // Made-up locs in the layout of the definition export. 1xx are asked about,
+    // 2xx are the forms they morph into. 299 is absent on purpose.
+    const char *const kDirectionLocsFixture = R"([
+        { "id": 100, "actions": ["Climb", "Ascend", "Descend", null, null],
+          "morphs_1": { "ids": [203] } },
+        { "id": 101, "actions": [null, "climb_up", "CLIMB DOWN", null, null] },
+        { "id": 102, "actions": ["Ascend weapons", "Descend into", null, null, null] },
+        { "id": 103, "actions": ["Ascend weapons", "Descend into", "Ascend", "Descend", null] },
+        { "id": 104, "actions": ["Open", null, null, null, null],
+          "morphs_1": { "ids": [201] } },
+        { "id": 105, "morphs_1": { "ids": [201, 202] } },
+        { "id": 106, "morphs_1": { "ids": [201, 203] } },
+        { "id": 107, "morphs_1": { "ids": [203, 201] } },
+        { "id": 108, "morphs_1": { "ids": [200, 201, 200] } },
+        { "id": 109, "morphs_1": { "ids": [299, 201] } },
+        { "id": 110, "morphs_1": { "ids": [201, 204] } },
+        { "id": 111, "morphs_1": { "ids": [200] } },
+        { "id": 112 },
+        { "id": 200, "actions": [null, null, null, null, null] },
+        { "id": 201, "actions": ["Stand-in", "Ascend", "Descend", null, null] },
+        { "id": 202, "actions": [null, "Ascend", "Descend", "Top floor", null] },
+        { "id": 203, "actions": ["Ascend", null, "Descend", null, null] },
+        { "id": 204, "actions": ["Open", null, null, null, null] }
+    ])";
+
+    struct DirectionCase
+    {
+        const char *label;
+        int32_t locId;
+        int32_t wantUp;
+        int32_t wantDown;
+    };
+
+    constexpr DirectionCase kDirectionCases[] = {
+        {"own options, whatever the morph has", 100, 1, 2},
+        {"own options, the climb spellings", 101, 1, 2},
+        {"'Ascend weapons' and 'Descend into' are no directions", 102, -1, -1},
+        {"the plain words behind those two", 103, 2, 3},
+        {"own options without a direction, a morph with one", 104, -1, -1},
+        {"no own options, the morphs agree", 105, 1, 2},
+        {"the morphs disagree on up and agree on down", 106, -1, 2},
+        {"the same morphs in the other order", 107, -1, 2},
+        {"a form without options is skipped", 108, 1, 2},
+        {"a form the export lacks is skipped", 109, 1, 2},
+        {"a form with options but no direction", 110, -1, -1},
+        {"no form has options", 111, -1, -1},
+        {"no options and no morphs", 112, -1, -1},
+        {"unknown object", 999, -1, -1},
+    };
+
+    // directionalLocOp picks the option a baked ladder or stair clicks. Read
+    // through the production loader, so the words are tested with the rule.
+    int checkClimbDirections(const std::filesystem::path &dir)
+    {
+        writeText(dir / "locations.json", kDirectionLocsFixture);
+        writeText(dir / "npcs.json", R"([{ "id": 1 }])");
+        const ww::data::OpTable table = ww::data::loadOpTable(dir.string());
+        int failures = 0;
+        for (const DirectionCase &c : kDirectionCases)
+        {
+            const int32_t up = ww::data::directionalLocOp(table, c.locId, true);
+            const int32_t down = ww::data::directionalLocOp(table, c.locId, false);
+            if (up != c.wantUp || down != c.wantDown)
+            {
+                std::printf("    loc %d: up=%d (expect %d) down=%d (expect %d)\n", c.locId, up,
+                            c.wantUp, down, c.wantDown);
+                failures += fail(c.label);
+            }
+        }
+        std::printf("lodestones: climb directions, %d of %zu cases failed\n", failures,
+                    std::size(kDirectionCases));
+        return failures;
+    }
+
     int runLoaderChecks(const std::filesystem::path &dir)
     {
         try
@@ -1571,6 +1649,7 @@ namespace
                                          kExtraWithBothIdsFixture);
             failures += expectLoadThrows(dir, "items as an object", kItemsAsObjectFixture);
             failures += expectLoadThrows(dir, "a typo inside a gate object", kGateKeyTypoFixture);
+            failures += checkClimbDirections(dir);
             return failures;
         }
         catch (const std::exception &e)
