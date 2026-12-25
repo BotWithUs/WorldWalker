@@ -575,7 +575,7 @@ namespace
                                   { 2514, 3173, 0 }, { 2512, 3173, 0 }, true, kLodestonesOnly);
         }
         failures += expectEnd(h, "nearer, though dearer", { 3238, 3414, 0 }, { 3234, 3411, 0 },
-                              { 3234, 3410, 0 }, { 3236, 3410, 0 }, false, kNoTeleports);
+                              { 3234, 3412, 0 }, { 3236, 3410, 0 }, false, kNoTeleports);
         failures += expectEnd(h, "not behind the wall, though dearer", { 3156, 3459, 0 },
                               { 3148, 3449, 0 }, { 3148, 3450, 0 }, { 3149, 3449, 0 }, false,
                               kNoTeleports);

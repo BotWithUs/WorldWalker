@@ -140,14 +140,15 @@ namespace ww::runtime
             int32_t distanceSq{0};
         };
 
-        // The tiles to end on for one goal, best first, none twice. The first
-        // one a route is found to is used, or one equally good that costs less.
+        // Tiles to end on for one goal, none twice.
         struct GoalTiles
         {
             // Tiles on the goal's own side; one more is kept for the fallback.
             static constexpr std::size_t kMaxOwnSide = 4;
+            // As many as lie equally far from a goal within kGoalSnapRadius.
+            static constexpr std::size_t kMaxTiles = 8;
 
-            std::array<GoalTile, kMaxOwnSide + 1> tiles{};
+            std::array<GoalTile, kMaxTiles> tiles{};
             std::size_t count{0};
 
             bool holdsArea(int32_t area) const
@@ -181,7 +182,8 @@ namespace ww::runtime
         //   2. the nearest on the goal's side of the walls, round a wall's end;
         //   3. the nearest of all, walls or not.
         // Of 1 and 2, the nearest in each area (in an instance, each patch of
-        // ground that connects nearby), up to kMaxOwnSide.
+        // ground that connects nearby), up to kMaxOwnSide. That one tile tells
+        // whether a route gets there at all; equalGoalTiles has the others.
         // An object against a wall can only be used from its own side, and the
         // tile behind the wall is often just as near: a sink in a Seers' Village
         // house (2699,3472) sent every walk to the grass outside. The last is
@@ -209,13 +211,21 @@ namespace ww::runtime
         GoalTiles standableGoals(int32_t goalX, int32_t goalY, int32_t plane,
                                  int32_t startArea) const;
 
-        // Plan to the best tile of `goals` that a route is found to; among tiles
-        // equally good, to the one with the cheapest route (the order between
-        // them is chance, and one can be a long way round). `improveTo(goal,
-        // ioBest, ioHaveBest)` plans to one tile and replaces ioBest only with a
-        // cheaper plan. False, outPlan untouched, when no tile has a route.
+        // The other tiles beside a blocked goal that rank equal to `found`, the
+        // first of resolveGoalTiles' with a route: accepted by the same step, as
+        // far from the goal, on the same side of the Wilderness line. On the same
+        // patch of ground too, but not on that of a tile in `failed`, those tried
+        // before it. Empty for a goal that was not blocked.
+        GoalTiles equalGoalTiles(int32_t goalX, int32_t goalY, int32_t plane, int32_t startArea,
+                                 std::span<const GoalTile> failed, const GoalTile &found) const;
+
+        // Plan to the best of standableGoals that a route is found to, or to one
+        // of its equalGoalTiles with a cheaper route (the order between them is
+        // chance, and one can be a long way round). `improveTo(goal, ioBest,
+        // ioHaveBest)` plans to one tile and replaces ioBest only with a cheaper
+        // plan. False, outPlan untouched, when no tile has a route.
         template <typename ImproveFn>
-        bool planToBestTile(const GoalTiles &goals, int32_t goalPlane,
+        bool planToBestTile(int32_t goalX, int32_t goalY, int32_t goalPlane, int32_t startArea,
                             const ImproveFn &improveTo, Plan &outPlan);
 
         // assembleTeleportOut to one resolved goal tile, with any instance set
