@@ -17,6 +17,7 @@
 #include "format/ArtifactReader.h"
 #include "runtime/RuntimeTeleports.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstddef>
@@ -30,6 +31,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 // wwbuild — WorldWalker's offline artifact builder. Decodes the RS cache and
 // datasets into the baked artifact the runtime planner loads. `collision` bakes
@@ -341,6 +343,28 @@ namespace
         std::optional<ww::data::ClimbOpReport> climbOps;
     };
 
+    // One line per curated dataset row the bake dropped as dangling. The first
+    // `curatedCount` rows of `input` are the dataset's; derived ones follow.
+    void reportDroppedRows(const ww::data::TransitionModel &input, std::size_t curatedCount,
+                           const std::vector<ww::data::DanglingRow> &dangling)
+    {
+        for (const ww::data::DanglingRow &row : dangling)
+        {
+            if (row.index >= curatedCount)
+            {
+                continue;
+            }
+            const ww::data::Transition &t = input.transitions[row.index];
+            const char *closedEnd = !row.isOriginClosed ? "landing"
+                                  : row.isDestClosed    ? "origin and landing"
+                                                        : "origin";
+            std::printf("wwbuild: DROPPED dataset row \"%s\" object %d (%d,%d,%d) -> (%d,%d,%d): "
+                        "no walkable tile at its %s\n",
+                        t.label.c_str(), t.objectId, t.originX, t.originY, t.originPlane,
+                        t.destX, t.destY, t.destPlane, closedEnd);
+        }
+    }
+
     // Given the loaded datasets, derive cache-only vertical ladders/stairs and
     // doors (dataset priority), then finalize the union into the bakeable
     // transition set. `opTable` (nullable, from --op-defs) lets each derived
@@ -402,7 +426,11 @@ namespace
                         "(runtime-loaded via ww_artifact_load_teleports)\n", droppedGlobals);
         }
 
+        const auto curatedCount = static_cast<std::size_t>(std::count_if(
+            datasets.model.transitions.begin(), datasets.model.transitions.end(),
+            [](const ww::data::Transition &t) { return !t.isGlobalOrigin; }));
         out.transitions = ww::data::finalizeTransitions(combined, lookup, &out.finalize);
+        reportDroppedRows(combined, curatedCount, out.finalize.dangling);
         return out;
     }
 
