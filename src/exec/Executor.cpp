@@ -892,6 +892,14 @@ namespace ww::exec
             outReport.isCrossingSkipped = outcome == LocInteract::SkippedOpenCrossing;
         }
 
+        if (hasIssuedAction && !isGlobal && !isNpcOrigin)
+        {
+            const WwStatus menu = awaitFirstMenu(tx, outPosition);
+            if (menu != WwStatus::Arrived)
+            {
+                return menu;
+            }
+        }
         // An NPC clicked from range ran its whole chain already.
         const bool isChainDone = isStarted && isNpcOrigin;
         const WwStatus chainResult = isChainDone ? WwStatus::Arrived : runChain(tx);
@@ -940,6 +948,32 @@ namespace ww::exec
         }
         outReport.isOffCourse = didAct && hasMissedLanding(tx, start, outPosition, view);
         return WwStatus::Arrived;
+    }
+
+    WwStatus Executor::awaitFirstMenu(const format::TransitionRecord &tx, const WwTile &at) const
+    {
+        if (tx.chainCount == 0)
+        {
+            return WwStatus::Arrived;
+        }
+        const format::ChainStepRecord &first = artifact->chainSteps()[tx.chainStart];
+        if (static_cast<data::ChainStepKind>(first.kind) != data::ChainStepKind::WaitInterface)
+        {
+            return WwStatus::Arrived;
+        }
+        const WwStatus opened = waitForInterface(first.a);
+        if (opened != WwStatus::Failed)
+        {
+            return opened;
+        }
+        WwTile now{};
+        callbacks->readPosition(callbacks->user, &now);
+        const bool isStillHere = chebyshev(now, at) <= kRangeNearTiles;
+        if (!isStillHere || interactWithLoc(tx) != LocInteract::Issued)
+        {
+            return WwStatus::Failed;
+        }
+        return waitForInterface(first.a);
     }
 
     WwStatus Executor::clickFromRange(const format::TransitionRecord &tx, bool isNpcOrigin,
