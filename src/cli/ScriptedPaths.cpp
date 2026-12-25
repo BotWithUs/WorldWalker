@@ -1,5 +1,6 @@
 #include "cli/ScriptedPaths.h"
 
+#include "data/TransitionCost.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
@@ -56,9 +57,10 @@
 //                      without the door rows).
 //   named_ways_out   - every row of kNamedCrossings, which used to name no
 //                      object: baked with its object, option, origin, landing
-//                      and cost, used by the route from beside the object, and
-//                      landing on the right side of the walls (named rows;
-//                      fails on an artifact without them).
+//                      and exact cost, with no condition and no click chain
+//                      (an NPC's is one), used by the route from beside the
+//                      object, and landing on the right side of the walls
+//                      (named rows; fails on an artifact without them).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1056,8 +1058,8 @@ namespace
         return x == spot.x && y == spot.y && plane == spot.plane;
     }
 
-    // The baked transition of `c` with its object, option, origin, landing and
-    // cost all as listed, or nullopt.
+    // The baked transition of `c` with its object, option, origin and landing all
+    // as listed, or nullopt.
     std::optional<std::uint32_t> findCrossing(const ww::format::ArtifactReader &reader,
                                               const NamedCrossing &c)
     {
@@ -1065,7 +1067,7 @@ namespace
         for (std::uint32_t i = 0; i < reader.bakedTransitions(); ++i)
         {
             const ww::format::TransitionRecord &tx = txs[i];
-            if (tx.objectId == c.object && tx.optionIndex == c.option && tx.cost >= c.extraCost
+            if (tx.objectId == c.object && tx.optionIndex == c.option
                 && isAt(tx.originX, tx.originY, tx.originPlane, c.origin)
                 && isAt(tx.destX, tx.destY, tx.destPlane, c.landing))
             {
@@ -1100,13 +1102,33 @@ namespace
                });
     }
 
+    // What the baked record carries beyond a plain use of the object: another
+    // cost than its base ticks and extra cost, a condition, or a click chain,
+    // which is how a row is baked that uses an NPC. Null when there is nothing.
+    const char *recordFault(const ww::format::TransitionRecord &tx, const NamedCrossing &c)
+    {
+        if (tx.cost != ww::data::kTransportTicks + c.extraCost)
+        {
+            return "its cost is not the listed one";
+        }
+        if (tx.requirementCount != 0)
+        {
+            return "it carries a condition";
+        }
+        return tx.chainCount == 0 ? nullptr : "it is a click chain or an NPC, not the object alone";
+    }
+
     const char *crossingFault(const ww::format::ArtifactReader &reader,
                               ww::runtime::PathAssembler &assembler, const NamedCrossing &c)
     {
         const std::optional<std::uint32_t> crossing = findCrossing(reader, c);
         if (!crossing)
         {
-            return "not baked with this object, option, origin, landing and cost";
+            return "not baked with this object, option, origin and landing";
+        }
+        if (const char *fault = recordFault(reader.transitions()[*crossing], c))
+        {
+            return fault;
         }
         if (!ridesCrossing(assembler, c, *crossing))
         {
