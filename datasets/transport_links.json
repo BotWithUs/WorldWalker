@@ -28066,8 +28066,8 @@
     "shape": 10,
     "rotation": 0,
     "option_index": 0,
-    "dest_x": 2577,
-    "dest_y": 4846,
+    "dest_x": 2603,
+    "dest_y": 4829,
     "dest_plane": 0
   },
   {
@@ -30683,8 +30683,8 @@
   {
     "name": "Interactive scenery",
     "object_id": 2465,
-    "x": 2841,
-    "y": 4828,
+    "x": 2848,
+    "y": 4822,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
@@ -30710,8 +30710,8 @@
   {
     "name": "Interactive scenery",
     "object_id": 2467,
-    "x": 3495,
-    "y": 4832,
+    "x": 3499,
+    "y": 4833,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
@@ -30723,8 +30723,8 @@
   {
     "name": "Interactive scenery",
     "object_id": 2468,
-    "x": 2655,
-    "y": 4829,
+    "x": 2658,
+    "y": 4825,
     "plane": 0,
     "shape": 10,
     "rotation": 0,
@@ -30736,8 +30736,8 @@
   {
     "name": "Interactive scenery",
     "object_id": 2469,
-    "x": 2575,
-    "y": 4847,
+    "x": 2605,
+    "y": 4829,
     "plane": 0,
     "shape": 10,
     "rotation": 0,

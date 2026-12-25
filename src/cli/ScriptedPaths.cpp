@@ -4,6 +4,7 @@
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
+#include "format/MoveCategory.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
 #include "runtime/PathAssembler.h"
@@ -16,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <vector>
@@ -61,6 +63,11 @@
 //                      (an NPC's is one), used by the route from beside the
 //                      object, and landing on the right side of the walls
 //                      (named rows; fails on an artifact without them).
+//   elemental_altars - the Fire ruins lead to a tile beside the altar, and the
+//                      exit portals of the Fire, Air, Water and Earth altars
+//                      sit on their real tiles and lead back out, for members
+//                      and free players alike (named routes; a missing row is
+//                      a FAIL, not a skip).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1029,6 +1036,125 @@ namespace
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
 
+    // One elemental altar island: its exit portal and that loc's tile, a stand
+    // tile beside the altar, and a tile outside its ruins. Plane 0 throughout.
+    struct AltarIsland
+    {
+        const char  *name;
+        std::int32_t portal;
+        TilePoint    portalTile;
+        TilePoint    besideAltar;
+        TilePoint    outside;
+    };
+
+    constexpr std::int32_t kFireRuins = 2456;
+    constexpr AltarIsland kFireAltar =
+        {"Fire", 2469, {2605, 4829}, {2593, 4827}, {3314, 3250}};
+    constexpr AltarIsland kAltarIslands[] = {
+        kFireAltar,
+        {"Air", 2465, {2848, 4822}, {2849, 4830}, {3128, 3407}},
+        {"Water", 2467, {3499, 4833}, {3488, 4831}, {3165, 3181}},
+        {"Earth", 2468, {2658, 4825}, {2658, 4839}, {3304, 3475}},
+    };
+
+    // True when the map square holding `tile` has any standable ground.
+    bool hasGround(ww::runtime::WorldView &view, const TilePoint &tile)
+    {
+        constexpr std::int32_t kSquareTiles = 64;
+        const std::int32_t baseX = tile.x - tile.x % kSquareTiles;
+        const std::int32_t baseY = tile.y - tile.y % kSquareTiles;
+        for (std::int32_t y = baseY; y < baseY + kSquareTiles; ++y)
+        {
+            for (std::int32_t x = baseX; x < baseX + kSquareTiles; ++x)
+            {
+                if (view.isStandable(x, y, 0))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // True when `objectId` has a baked row and every one starts at `tile`.
+    bool startsOnlyAt(const ww::format::ArtifactReader &reader, std::int32_t objectId,
+                      const TilePoint &tile)
+    {
+        const auto baked = reader.transitions().first(reader.bakedTransitions());
+        bool hasRow = false;
+        for (const ww::format::TransitionRecord &tx : baked)
+        {
+            if (tx.objectId != objectId)
+            {
+                continue;
+            }
+            if (tx.originX != tile.x || tx.originY != tile.y || tx.originPlane != 0)
+            {
+                return false;
+            }
+            hasRow = true;
+        }
+        return hasRow;
+    }
+
+    // True when the plan between two plane-0 tiles takes `objectId`, both for a
+    // member and for a free-to-play account.
+    bool everyoneTakes(const ww::format::ArtifactReader &reader,
+                       ww::runtime::PathAssembler &assembler, const TilePoint &from,
+                       const TilePoint &to, std::int32_t objectId)
+    {
+        ww::runtime::CapabilitySnapshot member;
+        ww::runtime::CapabilitySnapshot freePlayer;
+        freePlayer.disableMoves(ww::format::kRestrictFreeToPlay, reader.moveCategories(),
+                                reader.membersOnly());
+        return takes(routeObjects(reader, assembler, member, from.x, from.y, to.x, to.y), objectId)
+            && takes(routeObjects(reader, assembler, freePlayer, from.x, from.y, to.x, to.y),
+                     objectId);
+    }
+
+    // Category 9 - named routes: the elemental altar islands. When the game
+    // rebuilds an island, a dataset row left on the old layout is dropped by
+    // the bake or starts tiles away from its portal. So a missing or misplaced
+    // row FAILS here; the case skips only on a map without any of the islands.
+    CaseResult elementalAltars(const ww::format::ArtifactReader &reader,
+                               ww::runtime::WorldView &view,
+                               ww::runtime::PathAssembler &assembler)
+    {
+        const bool hasIslands = std::any_of(std::begin(kAltarIslands), std::end(kAltarIslands),
+            [&view](const AltarIsland &island) { return hasGround(view, island.portalTile); });
+        if (!hasIslands)
+        {
+            return {"elemental_altars", Outcome::Skip, "the map has no altar islands"};
+        }
+        int faults = 0;
+        for (const AltarIsland &island : kAltarIslands)
+        {
+            if (!startsOnlyAt(reader, island.portal, island.portalTile))
+            {
+                std::printf("scripted:   %s altar: portal %d has no row at its tile (%d,%d)\n",
+                            island.name, island.portal, island.portalTile.x, island.portalTile.y);
+                ++faults;
+            }
+            if (!everyoneTakes(reader, assembler, island.besideAltar, island.outside, island.portal))
+            {
+                std::printf("scripted:   %s altar: no route out through portal %d\n",
+                            island.name, island.portal);
+                ++faults;
+            }
+        }
+        if (!everyoneTakes(reader, assembler, kFireAltar.outside, kFireAltar.besideAltar,
+                           kFireRuins))
+        {
+            std::printf("scripted:   Fire altar: no route in through ruins %d\n", kFireRuins);
+            ++faults;
+        }
+        if (faults != 0)
+        {
+            return {"elemental_altars", Outcome::Fail, "an altar row is missing or misplaced"};
+        }
+        return {"elemental_altars", Outcome::Pass, nullptr};
+    }
+
     struct Spot
     {
         std::int32_t x, y, plane;
@@ -1182,6 +1308,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            elementalAltars(reader, view, assembler),
             namedWaysOut(reader, assembler),
         };
         int passed  = 0;
