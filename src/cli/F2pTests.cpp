@@ -30,6 +30,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace
@@ -732,6 +733,62 @@ namespace
         return failures;
     }
 
+    // The Falador grapple wall (213, 214): members, with levels and a worn
+    // mithril grapple. The map derives the crossing from the object and gives
+    // it no gate of its own, in the city and in two copies of it.
+    constexpr std::size_t kGrappleWallRows = 12;
+    constexpr int32_t kMithrilGrapple = 9419;
+    constexpr std::array<std::pair<int32_t, int32_t>, 3> kGrappleWallLevels = {{{16, 11}, {4, 19}, {2, 37}}};
+
+    // Whether an account passes every gate of `t`. `missing` is the index of
+    // the one level it is a level short of, or none; `isWearing` the grapple.
+    bool isPassing(const ww::data::Transition &t, std::size_t missing, bool isWearing)
+    {
+        ww::runtime::CapabilitySnapshot s;
+        for (std::size_t i = 0; i < kGrappleWallLevels.size(); ++i)
+        {
+            const auto &[skill, level] = kGrappleWallLevels[i];
+            s.setSkillLevel(skill, i == missing ? level - 1 : level);
+        }
+        s.setItemCount(kMithrilGrapple, 1);
+        s.setItemWorn(kMithrilGrapple, isWearing);
+        return std::all_of(t.requirements.begin(), t.requirements.end(), [&](const ww::data::Requirement &r)
+                           {
+                               ww::format::RequirementRecord rec{};
+                               rec.kind = static_cast<uint8_t>(r.kind);
+                               rec.id = r.id;
+                               rec.amount = r.amount;
+                               return s.meets(rec);
+                           });
+    }
+
+    int checkShippedGrappleWall(const ww::data::LoadedDatasets &bake)
+    {
+        constexpr std::size_t kNone = kGrappleWallLevels.size();
+        std::size_t rows = 0;
+        int failures = 0;
+        for (const ww::data::Transition &t : bake.model.transitions)
+        {
+            if (t.objectId != 213 && t.objectId != 214)
+            {
+                continue;
+            }
+            ++rows;
+            const std::string where = "shipped: grapple wall from " + tileText(t.originX, t.originY, t.originPlane);
+            failures += expect(t.membersOverride == 1, where + " must be flagged members");
+            failures += expect(isPassing(t, kNone, true), where + " must let the levels and a worn grapple pass");
+            failures += expect(!isPassing(t, kNone, false), where + " must refuse a grapple that is not worn");
+            for (std::size_t i = 0; i < kNone; ++i)
+            {
+                failures += expect(!isPassing(t, i, true),
+                                   where + " must refuse one level less in skill "
+                                       + std::to_string(kGrappleWallLevels[i].first));
+            }
+        }
+        return failures + expect(rows == kGrappleWallRows, "shipped: the grapple wall has " + std::to_string(rows)
+                                                               + " rows, expected " + std::to_string(kGrappleWallRows));
+    }
+
     // Lodestones carry the cache enums' verdict, and a free one lands on
     // free land. Spells the cache marks members carry the flag even where
     // they land on free land (the generator's whole reason to exist).
@@ -787,6 +844,7 @@ namespace
             failures += checkTiles(land, kBoxTiles);
             failures += checkShippedMembersObjects(bake);
             failures += checkShippedMembersCrossings(bake);
+            failures += checkShippedGrappleWall(bake);
             failures += checkShippedTeleports(ww::data::loadGlobalTeleports(dir.string()), land);
             std::printf("f2p: shipped datasets %zu zones, %zu holes\n", bake.f2pZones.zones.size(),
                         bake.f2pZones.holes.size());

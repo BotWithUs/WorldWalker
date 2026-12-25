@@ -912,6 +912,34 @@ namespace
         return checkFreeAreas(grid, r);
     }
 
+    // The map derives the Falador grapple wall by itself, open to all. A dataset
+    // row takes a derived crossing's place only with the same two ends, so each
+    // of the map's must have its row, or it stays open.
+    int checkGrappleWallRows(const Fixture &f, const std::filesystem::path &datasetDir)
+    {
+        std::set<std::array<int32_t, 7>> rows;
+        for (const ww::data::Transition &t : ww::data::loadDatasets(datasetDir.string()).model.transitions)
+        {
+            rows.insert({t.objectId, t.originX, t.originY, t.originPlane, t.destX, t.destY, t.destPlane});
+        }
+        std::size_t crossings = 0;
+        int failures = 0;
+        for (const auto &tx : f.reader.transitions().first(f.reader.bakedTransitions()))
+        {
+            if (tx.objectId != 213 && tx.objectId != 214)
+            {
+                continue;
+            }
+            ++crossings;
+            failures += expect(rows.contains({tx.objectId, tx.originX, tx.originY, tx.originPlane, tx.destX,
+                                              tx.destY, tx.destPlane}),
+                               "grapple wall: no dataset row for the map's crossing at "
+                                   + tileText(WwTile{tx.originX, tx.originY, tx.originPlane}));
+        }
+        std::printf("f2p: grapple wall: %zu crossings in the map\n", crossings);
+        return failures + expect(crossings > 0, "grapple wall: the map has no such crossing to check");
+    }
+
     // ---- An artifact without the section ---------------------------------------
 
     // No land: the bit still refuses the members networks, and nothing else
@@ -961,7 +989,7 @@ int runF2pPlannerTests(const char *wwaPath, const std::filesystem::path &dataset
             return fail(std::string("planner: cannot open the artifact or load teleports: ") + ww_last_error());
         }
         const Fixture f(wwaPath, datasetDir.string());
-        const int reachFailures = checkReach(f, datasetDir);
+        const int reachFailures = checkReach(f, datasetDir) + checkGrappleWallRows(f, datasetDir);
         if (!f.reader.hasF2pZones())
         {
             const int failures = reachFailures + checkWithoutLand(f, h);

@@ -9,7 +9,7 @@ Draft of 2026-10-07. Files in this directory:
 ## Check of 2026-12-24 against other sources
 
 This section replaces what the draft below says wherever the two differ. The table now has
-100 zones and 13 holes.
+159 zones and 13 holes.
 
 **Sources the draft did not use:**
 
@@ -56,11 +56,126 @@ members options in the cache), the balloon network, the tunnel under the Grand E
    tiles.
 3. **Crandor, the west beach** (x 2814..2819). "A few tiles" are members; the map draws the whole
    island as free. Left members.
-4. **Varrock Sewers, the moss giant part** (y >= 9877). Only reached through a members pipe. Left
-   members.
-5. **The cellar under the house at 3244,3383**, the **Mage Arena chamber behind the sparkling pool**
-   (2541,4719) and the **dock west of Wendlewick** beside the fish farm. No source either way. Left
-   members.
+4. **Varrock Sewers, the moss giant and red spider part** (x 3153..3225). The sewers are
+   `members = No` and the wiki names no members part, so it is now listed. The pipe that joins it to
+   Edgeville Dungeon is members and is not in the map.
+5. The **dock west of Wendlewick** beside the fish farm. No source either way. Left members.
+6. **Kharid-et, the inside.** The wiki draws it in local coordinates and the map has no crossing into
+   it, so it could not be placed. Not listed.
+
+(The cellar under the house at 3244,3383 stood here as "no source either way". That was wrong: it is
+the Phoenix Gang Hideout, which has a tile and `members = No` on the wiki. It is listed now. The Mage
+Arena chamber behind the sparkling pool (2541,4719) is members on the wiki and stays out.)
+
+### What a missing place costs
+
+With the free-to-play restriction on by default, a free place the table misses is **not** harmless. A
+free player who stands in it may walk off it once but not back, a goal inside it is refused at once, and
+a walk between two points inside it can fail. So a place is left out only for a reason, and the reason
+is written down.
+
+### Every place the wiki lists as free
+
+All 327 wiki pages of a location, dungeon, mine, guild, minigame, activity or dig site with
+`members = No` (in full or for one version) were checked against the table by the tiles they give. Shops
+were left out: they stand in listed places.
+
+| result | pages |
+|---|---|
+| every tile that can be stood on is in the table | 264 |
+| partly in the table, or out, with a reason (below) | 37 |
+| the page gives no tile | 25 |
+| its tile cannot be stood on in the map (White Wolf Mountain) | 1 |
+
+That is as far as "complete" goes: a free place without a page, or whose page gives no tile, was not
+found this way.
+
+**Added in this pass:** Phoenix Gang Hideout; Rune Essence mine; Falador Mole Lair; Runecrafting Guild;
+Crafting Guild Mine; Iron Enclave; Ashdale Caves; Betty's and Hetty's basements; Doric's cave; the five
+rooms of the Old Tower; the Skullery; the Taverley troll cave; Witch's House basement; Zamorakian Crypt;
+Silverlight Crypt; the Broken Home part of Senntisten Asylum; Deep Wilderness Dungeon; the golden egg
+cave of the Asgarnian Ice Dungeon; Fort Forinthry's Grove Cave; Highweald Ruins; Blighted Cave; Heist
+Lobby; Fist of Guthix; Cabbage Facepunch Bonanza; the Tutorial Islands; Central Bank; Violet's house;
+Christmas tree farm; Empyrean Citadel; Blooming Burrow; Sunlight Sands; Harvest Hollow; five Clan Wars
+arenas; the sewers part above; Runespan (below). War's Retreat was made larger, Hollow Hill reaches
+y = 1727, and six boxes that cut a strip off their own room were widened. Nearly all of these have no
+crossing in the map, so what changes there is walking inside them.
+
+**Left out, or only partly in:**
+
+| place | reason |
+|---|---|
+| Combat Academy, Lumbridge mine, Warped chamber, Annakarl | no longer in the game |
+| Diango's Workshop, Land of Holly and Hawthorn, Grim Reaper's Citadel, RuneFest Treasure Island | past or yearly events, closed |
+| Death's mansion, Davendale, Behind the Scenes beyond the Central Bank | shut, mobile tutorial only, no ground to stand on |
+| Varrock Museum basement, Senntisten Asylum apart from Broken Home, New Varrock's Silverlight Crypt, Hollow Hill cave, Grotworm Lair levels 2 and 3 | members on the wiki |
+| Edgeville Dungeon's Wilderness part, Lava Maze Dungeon west, Wilderness Agility Course, beyond the Holy barrier | the page says that part is members |
+| Karamja, Kharidian Desert, White Wolf Mountain, River Salve | the free part is listed, the rest is members |
+| Underground pig pens | `members = No`, but the quest that leads there is members. The page contradicts itself |
+| Thieves' Guild | the trapdoor into it is members |
+| Shooting Star, Evil Tree | events that move about, not places |
+
+**Runespan.** "Free-to-play players only have access to the lower level and part of the middle level."
+The wiki's numbered free-to-play map of the middle level shows ten islands: 1 to 6, 15, 29, 33 and 44.
+The same ten follow from the platforms that take only free runes, counted from the ladder. The page's
+text names eight of them and leaves out 29 and 33. All ten are listed, and nothing else of the middle
+level.
+
+### Every place can be reached and left
+
+`wwcli f2p <map> datasets` walks from the free lodestones over free land and the crossings a free player
+may take, both ways, and fails when the table cuts a place off. It found two mistakes: the column x = 2833
+below Death Plateau was in no box, which cut 356 tiles with Freda's hut off from Burthorpe, and Christmas
+Village was cut in two. Places without any crossing in the map cannot be judged this way.
+
+**Places without a way back.** A free player can get in, and the map has no way out for them:
+
+| place | why |
+|---|---|
+| Wilderness north of the fence (3055,3903) | the map lacks the three gates of the fence (2974,3904; 3224,3904; 3336,3896), for members too. The table is right, the map is not |
+| City of Um, Death's office, Harvest Hollow, Mage Arena bank | left by a portal or a talk the map does not have |
+| the hut at 3082,3572 | its ladder leads to a members dungeon |
+| Burthorpe, upper floor (2826,3522) | the stairs down start one tile outside the listed floor |
+
+### Members crossings, found from the other side
+
+The wiki has 40,240 members objects with a tile. 2,279 stand on free land, and 1,863 of those have an
+option that could be a crossing. For almost all of them (1,811) the map has no crossing there; what is
+left was judged one by one. The wiki's own shortcut list gives the same answer: of its 92 rows, 25 are on
+free land, 5 are crossings in the map, all five are now refused.
+
+**New flags, by object and tile**, because the same object is free elsewhere: the Falador grapple wall
+(213, 214), the Varrock Museum gate (24536), the doors of the Pirates' Hideout (65717) and the magic axe
+hut (2557), the Taverley stepping stones (96784), the fence south of Varrock (9300), the centre gate of
+the Lava Maze (1596, 1597; its west gate is free), the Zanaris shed door (118019) and the Elite Dungeons
+chest (5992). Rows that did not exist repeat the crossing the map derived by itself, so nothing changes
+for a member.
+
+**The one exception is the Falador grapple wall.** Its rows also carry what the wiki asks for: Agility 11,
+Ranged 19, Strength 37 and a worn mithril grapple (9419), in the city and in the two copies of the wall
+the map has elsewhere. Before, the map let every account over it. Three things are not covered: a player
+with the enhanced grappling hook on the tool belt is refused, the crossbow is not asked for, and
+"Grapple" ends on top of the wall, from where a jump (17051, 17052) leads down, so the landing in the map
+is not exact.
+
+**Looked members, but are not flagged:** the trapdoors, ladders and stairs of Draynor Sewers, the
+Asgarnian Ice Dungeon, Dark Wizards' Tower and Edgeville Dungeon (12389), and the gates in the Witch's
+House basement. The object pages say members, the place they lead to is free on its own page. The two
+ladders in Lumbridge Church (118328, 118329) share their page with a members activity: not known, left
+free.
+
+**How complete this is.** Of the about 2,840 crossings between two free tiles, about 1,460 are objects
+the wiki lists as free and about 1,300 have no wiki entry by object id; the rest were judged. By name and
+option the 1,300 are doors, gates, ladders, stairs, portals and the barriers of free minigames, with no
+agility shortcut among them. A members door the wiki does not describe would still be missed.
+
+### Fort Forinthry: free, and what it costs if that is wrong
+
+For free: four of the free players' clue tiles lie inside it, the wiki's free map shows it, and the
+lodestone's page calls it "located in the free-to-play part of the world". Against: the pages of the fort,
+the Grove and its quests say members. If it is members after all, a free player's walk through it stops at
+a gate, as it does today. If it is free and the table said members, the clue tiles would be refused and
+walks through it lost. The first is the smaller harm, so it stays free until someone checks in the game.
 
 ## Method
 
@@ -325,4 +440,6 @@ failures: 1
 - **Runecrafting Guild.** `members = No`, map at mapID 109 coordinates 1697,5469, with no matching area.
 - **The new Tutorial Island.** `members = No`, but the coordinates are unknown.
 
-Missing these fails closed: a free player cannot be routed there, which is safe.
+This list is the draft's. Most of it is boxed now, see the check of 2026-12-24. The draft called a
+missing place safe because a free player is then not routed there. With the restriction on by default that
+is not so: walks inside the missing place fail.

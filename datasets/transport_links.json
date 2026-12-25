@@ -855,6 +855,146 @@
   {
     "name": "Wall (Falador)",
     "object_id": 213,
+    "x": 894,
+    "y": 5442,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 894,
+    "dest_y": 5443,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 894,
+    "y": 5443,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 894,
+    "dest_y": 5442,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 2750,
+    "y": 6346,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2750,
+    "dest_y": 6347,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 2750,
+    "y": 6347,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2750,
+    "dest_y": 6346,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
     "x": 3006,
     "y": 3394,
     "plane": 0,
@@ -864,7 +1004,28 @@
     "dest_x": 3006,
     "dest_y": 3395,
     "dest_plane": 0,
-    "members": true
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
   },
   {
     "name": "Wall (Falador)",
@@ -878,7 +1039,168 @@
     "dest_x": 3006,
     "dest_y": 3394,
     "dest_plane": 0,
-    "members": true
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 893,
+    "y": 5440,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 893,
+    "dest_y": 5441,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 893,
+    "y": 5441,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 893,
+    "dest_y": 5440,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 2749,
+    "y": 6344,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2749,
+    "dest_y": 6345,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 2749,
+    "y": 6345,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2749,
+    "dest_y": 6344,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
   },
   {
     "name": "Wall (Falador)",
@@ -892,7 +1214,28 @@
     "dest_x": 3005,
     "dest_y": 3393,
     "dest_plane": 0,
-    "members": true
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
   },
   {
     "name": "Wall (Falador)",
@@ -906,7 +1249,28 @@
     "dest_x": 3005,
     "dest_y": 3392,
     "dest_plane": 0,
-    "members": true
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
   },
   {
     "name": "Gate (Lava Maze)",
@@ -1143,20 +1507,6 @@
     "option_index": 0,
     "dest_x": 3044,
     "dest_y": 3956,
-    "dest_plane": 0,
-    "members": true
-  },
-  {
-    "name": "Door (Zanaris shed)",
-    "object_id": 118019,
-    "x": 3202,
-    "y": 3168,
-    "plane": 0,
-    "shape": 10,
-    "rotation": 0,
-    "option_index": 1,
-    "dest_x": 2452,
-    "dest_y": 4472,
     "dest_plane": 0,
     "members": true
   },
@@ -27466,7 +27816,8 @@
     "option_index": 1,
     "dest_x": 2452,
     "dest_y": 4473,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Interactive scenery",
