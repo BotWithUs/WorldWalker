@@ -582,6 +582,11 @@ namespace
         failures += expectEnd(h, "not into the Wilderness, though dearer", { 3214, 3477, 0 },
                               { 3199, 3521, 0 }, { 3199, 3520, 0 }, { 3200, 3521, 0 }, false,
                               kNoTeleports);
+        failures += expectEnd(h, "one patch, no wall between", { 2645, 3612, 0 }, { 2677, 3600, 0 },
+                              { 2675, 3601, 0 }, { 2679, 3599, 0 }, true, kNoTeleports);
+        failures += expectEnd(h, "one patch, all behind a wall", { 2958, 3379, 0 },
+                              { 2936, 3349, 0 }, { 2937, 3349, 0 }, { 2935, 3349, 0 }, true,
+                              kNoTeleports);
         return failures;
     }
 
