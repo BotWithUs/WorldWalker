@@ -2212,6 +2212,38 @@ off from its side of the walls.
 
 **Not verified live:** every landing in the table.
 
+### Seven more, live check first
+
+These 7 rows are the same kind and carry walks that already have another way
+today, so a wrong landing would break something that works. Check each in the
+game before merging: stand on the origin tile, use the option once, note the
+arrival tile.
+
+| row | object | option | at | origin | landing | matching object at the landing | way-back row |
+|--|--|--|--|--|--|--|--|
+| 1427 | 105580 `Wooden lift` | `Leave` | 2826,12623,2 | 2826,12624,2 | 3374,3402 | 105579 at 3373,3401 | 1220 |
+| 1448 | 4007 `Cave Exit` | `Exit` | 2310,9622 | 2314,9624 | 2312,3217 | 4006 at 2313,3215 | 1244 |
+| 1501 | 78734 `Tunnel` | `Enter` | 3218,9532,2 | 3219,9532,2 | 3226,9543 | 78721 at 3225,9541 | none |
+| 1749 | 91844 `Stairs` | `Climb up` | 2272,9773 | 2273,9772 | 2315,3325 | 46485 at 2311,3324 | none |
+| 2216 | 2817 `Cave exit` | `Leave` | 2497,9418 | 2498,9418 | 2563,3024 | 2805 at 2560,3022 | 2215 |
+| 2282 | 10434 `Rope` | `Climb` | 3373,9305 | 3374,9305 | 3375,2909 | 10416 at 3373,2909 | 2281 |
+| 2332 | 111373 `Pool` | `Enter` | 2205,9096 | 2207,9102 | 2276,3554 | 111372 at 2270,3551,1 | 294 |
+
+Row 1427 carries `extra_cost` 100, for the reason above.
+
+| row | step | expected tile | right when |
+|--|--|--|--|
+| 1427 | at 2826,12624,2, `Leave` on 105580 | 3374,3402 | the tile is beside the Ancient doors 105579 |
+| 1448 | at 2314,9624, `Exit` on 4007 | 2312,3217 | the tile is outside, beside Cave entrance 4006 |
+| 1501 | at 3219,9532,2, `Enter` on 78734 | 3226,9543 | the tile is beside Tunnel 78721 |
+| 1749 | at 2273,9772, `Climb up` on 91844 | 2315,3325 | the tile is beside the stairs 46485 |
+| 2216 | at 2498,9418, `Leave` on 2817 | 2563,3024 | the tile is beside Cave entrance 2805, not another skavid cave |
+| 2282 | at 3374,9305, `Climb` on 10434 | 3375,2909 | the tile is on the crevice side of the rocks, beside 10416 |
+| 2332 | at 2207,9102, `Enter` on 111373 | 2276,3554 | the tile is beside the pool 111372 |
+
+A tile on the other side of a wall, or more than two tiles away: correct the
+row or take it out.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
