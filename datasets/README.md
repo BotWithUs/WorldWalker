@@ -2098,7 +2098,7 @@ introductory dialogue on a character's first visit.
 
 658 rows named `object_id` 0 and no NPC (55 more are global teleports), so the
 bake dropped them as no-loc and many underground places could be entered but
-not left. 33 of those rows now name their object. Row numbers do not move.
+not left. 26 of those rows now name their object. Row numbers do not move.
 
 **Evidence per row.** The object and its option come from the cache, at the
 tile in the table; it has no state-dependent form. The landing was already in
@@ -2109,10 +2109,36 @@ the row (2362 excepted, below). What supports it:
 - *Way-back row*: a row of this same dataset that leads back in. It is **not**
   an independent source; it only shows that the dataset agrees with itself.
 
-**Gates.** The wiki names no quest for getting into any of these places. For
-the plain ladders it has no page per ladder, so that is "nothing found", not
-"none needed". One way in carries a gate: 2584, varbit 11094, the ladder in the
-stone ring, for 2380. The ladder out has no state.
+**Getting in.** Read on the wiki, place by place. No quest is named for getting
+into any of these, with one exception, 2377:
+
+| row | place | the wiki on getting in |
+|--|--|--|
+| 1360, 1541, 1540 | Lava Maze Dungeon and its ladder at 3069,10256 | no quest named |
+| 2290, 2291 | Exiled Kalphite Hive | no quest named |
+| 2316, 2456 | Keldagrim entrance tunnel | no quest named |
+| 2335 | Karamja Volcano | no quest named; only the far part belongs to Dragon Slayer |
+| 2338 | Pothole Dungeon | no quest named |
+| 2351 | Gnome Village Dungeon | no quest for the part the ladder leads to |
+| 2354 | Wizards' Guild cellar | 66 Magic, on the guild door |
+| 2362 | cellar of the Carnillean house | no quest found |
+| 2363 | Chaos Druid Tower | 46 Thieving to pick the door; no quest |
+| 2364 | Temple of Ikov, main entrance | the quest need not be started |
+| 2377 | Phoenix Gang Hideout | for gang members (Shield of Arrav); the ladder down has no condition in the map |
+| 2378 | cellar at 3231,3401, Varrock | nothing found |
+| 2380 | stone ring, zone 3 of the Clock Tower Dungeon | used in Monk's Friend; no quest named for entry |
+| 2396 | cellar of Lumbridge Castle | nothing found |
+| 2398 | brewery under the Green Ghost, Port Phasmatys | no quest; the town asks a toll before Ghosts Ahoy |
+| 2414 to 2419 | Barrows crypts | no quest; Morytania can also be reached past the ghoul |
+| 2430 | desert eagles' eyrie | no quest; for a player who flew in, a boulder blocks the exit until it is pushed from outside with 45 Strength |
+
+The way in 2584, for 2380, carries varbit 11094. The wiki says that ladder shows
+only while the player stands inside the ring, so the varbit may mean just that.
+
+**Keldagrim.** 2316 lets a walk into the hall at 2838,10124. On foot nothing leads
+on or out to the surface from there until 2455 names its object too; with
+teleports the player gets out. The tunnel before the hall has the same gap
+without these rows.
 
 Where the old origin tile was more than a tile from the object's anchor it
 moved to a tile that touches the object.
@@ -2129,16 +2155,9 @@ moved to a tile that touches the object.
 | 2338 | 2585 `Hand holds` | `Climb` | 2827,9522 | 2828,9521 | 2823,3120 | 2584 at 2824,3118 | 2164 |
 | 2351 | 5251 `Ladder` | `Climb-up` | 2533,9555 | 2533,9555 | 2533,3155 | 5250 at 2533,3155 | 2178 |
 | 2354 | 1757 `Ladder` | `Climb up` | 2594,9485 | 2594,9485 | 2594,3085 | 1754 at 2594,3085 | 2181 |
-| 2355 | 32015 `Ladder` | `Climb-up` | 2566,9627 | 2566,9627 | 2566,3227 | 1754 at 2566,3227 | 2182 |
-| 2356 | 32015 `Ladder` | `Climb-up` | 2566,9631 | 2566,9631 | 2566,3231 | 1754 at 2566,3231 | 2183 |
-| 2357 | 32015 `Ladder` | `Climb-up` | 2566,9642 | 2566,9642 | 2566,3242 | 1754 at 2566,3242 | 2184 |
-| 2358 | 32015 `Ladder` | `Climb-up` | 2569,9627 | 2569,9627 | 2569,3227 | 1754 at 2569,3227 | 2185 |
-| 2359 | 32015 `Ladder` | `Climb-up` | 2572,9627 | 2572,9627 | 2572,3227 | 1754 at 2572,3227 | 2186 |
-| 2360 | 32015 `Ladder` | `Climb-up` | 2621,9661 | 2621,9661 | 2621,3261 | 1754 at 2621,3261 | 2187 |
 | 2362 | 34829 `Ladder` | `Climb-up` | 2569,9667 | 2569,9667 | 2569,3268 | 36703 at 2569,3267 | 2189 |
 | 2363 | 32015 `Ladder` | `Climb-up` | 2562,9756 | 2562,9756 | 2562,3356 | 1759 at 2562,3356 | 2190 |
 | 2364 | 32015 `Ladder` | `Climb-up` | 2677,9805 | 2677,9805 | 2677,3405 | 116271 at 2677,3406 | 2191 |
-| 2365 | 32015 `Ladder` | `Climb-up` | 2659,9892 | 2659,9892 | 2659,3492 | 1759 at 2659,3492 | 2192 |
 | 2377 | 2405 `Ladder` | `Climb-up` | 3244,9783 | 3244,9783 | 3244,3383 | 24363 at 3244,3383 | 2204 |
 | 2378 | 24364 `Ladder` | `Climb-up` | 3231,9801 | 3231,9801 | 3231,3401 | 24363 at 3231,3401 | 2205 |
 | 2380 | 32015 `Ladder` | `Climb-up` | 2561,9622 | 2561,9621 | 2561,3221 | 42 at 2561,3222 | 2584 |
@@ -2159,26 +2178,29 @@ mirrors the stand tile below. The row used to land on the ladder's own tile,
 which the bake moved to 2569,3266, out in the street: a way through the wall.
 
 **Left out on purpose:** exits of places that need a quest or a game stage whose
-condition is not proven; 2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
+condition is not on the way in or not proven;
+2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
 the enclave a way through from the Gu'Tanoth market, and its way in, row 2222,
 does not carry the Watchtower condition it needs), 1371 (sewer mud pile 2533;
 it pulled walks out of West Ardougne through the sewers), 2361 (ladder 1755 at
 2569,9631; the way in, ladder 1756, lands on a walled-off tile beside the room,
 so linking the room loses the route to it), 2340 (needs varbit 16396, whose
 open value is not known), the King Black Dragon's lair (its exit returns the
-player to the artefact they came by, which a row cannot say) and every row
-whose place needs a level, a fee or an item we could not prove from the cache.
+player to the artefact they came by, which a row cannot say) and rows whose
+place needs a fee or an item we could not prove from the cache. Two rows that
+stay do have a level near them, 2363 and 2430 in the table above; the exit itself
+asks for none.
 
 `wwcli scripted` case `named_ways_out` reads `src/cli/NamedCrossings.inc`, one
 line per row above, and fails, not skips, on an artifact that lacks one or has
-another object, option, origin, landing or cost for it, or whose landing is cut
-off from its side of the walls.
+another object, option, origin, landing or cost for it, adds a condition or an
+NPC to it, or whose landing is cut off from its side of the walls.
 
 **Not verified live:** every landing in the table.
 
 ### More rows, a live check or a gate first
 
-These 33 rows are the same kind. They wait because their place needs a quest or
+These 40 rows are the same kind. They wait because their place needs a quest or
 a game stage, because they open a walk through a cave whose ways in carry no
 condition, or because they carry walks that already have another way today.
 
@@ -2209,6 +2231,13 @@ line in `NamedCrossings.inc` stays as it is.
 | 2341 | 106645 `Exit` | `Climb up` | 2971,8976 | 2971,8977 | 2838,9397 | 106646 at 2838,9398 | none | landing. Gemstone cavern under Shilo Village: Shilo Village, varp 2793 at least 15 (quest record), and the hard Karamja tasks, not proven; on 2167, which names no object |
 | 2347 | 33303 `Stairs` | `Enter` | 1499,4935 | 1500,4938 | 3491,3025 | 43014 at 3492,3023 | 2173 | landing. Uzer Mastaba: Missing My Mummy started, varbit 11167 at least 60 (quest record), on 2173 |
 | 2353 | 15115 `Ladder` | `Climb-up` | 2509,10246 | 2509,10246 | 2509,3846 | 15116 at 2509,3846 | 2180 | landing. Same dungeon as 2309, on 2180 |
+| 2355 | 32015 `Ladder` | `Climb-up` | 2566,9627 | 2566,9627 | 2566,3227 | 1754 at 2566,3227 | 2182 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2182 |
+| 2356 | 32015 `Ladder` | `Climb-up` | 2566,9631 | 2566,9631 | 2566,3231 | 1754 at 2566,3231 | 2183 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2183 |
+| 2357 | 32015 `Ladder` | `Climb-up` | 2566,9642 | 2566,9642 | 2566,3242 | 1754 at 2566,3242 | 2184 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2184 |
+| 2358 | 32015 `Ladder` | `Climb-up` | 2569,9627 | 2569,9627 | 2569,3227 | 1754 at 2569,3227 | 2185 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2185 |
+| 2359 | 32015 `Ladder` | `Climb-up` | 2572,9627 | 2572,9627 | 2572,3227 | 1754 at 2572,3227 | 2186 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2186 |
+| 2360 | 32015 `Ladder` | `Climb-up` | 2621,9661 | 2621,9661 | 2621,3261 | 1754 at 2621,3261 | 2187 | landing. Clock Tower Dungeon, zones 1 and 2: Clock Tower started, varp 2197 at least 8 (quest record), on 2187 |
+| 2365 | 32015 `Ladder` | `Climb-up` | 2659,9892 | 2659,9892 | 2659,3492 | 1759 at 2659,3492 | 2192 | live check: does door 99 of the shed at 2657,3496 open from inside without the shiny key? Temple of Ikov, far part: the ladder comes up in a locked shed, and a player without the key gets no further on foot. This row waits for that check, whatever is decided about plain exits of quest places. Then landing |
 | 2381 | 25429 `Stairs` | `Climb up` | 2355,9395 | 2355,9394 | 2458,3185 | 25432 at 2458,3186 | 2208 | live check of the way in, 2382 and 2208 (stairs 25434 and 25432, no state): is Observatory Quest needed? Then landing. `extra_cost` 900 |
 | 2395 | 6842 `Stairs` | `Climb-up` | 2478,9437,2 | 2477,9437,2 | 2485,3045 | 6841 at 2485,3042 | none | landing. Jiggig: Zogre Flesh Eaters, varbit 10448 at least 14 (quest record); no way-in row found |
 | 2401 | 5130 `Ladder` | `Climb-up` | 3549,9864 | 3549,9865 | 3543,3463 | 5131 at 3543,3462 | 2235 | landing. Werewolf Agility Course: ring of charos from Creature of Fenkenstrain, varp 2615 at least 8 (quest record), on 2235 |
