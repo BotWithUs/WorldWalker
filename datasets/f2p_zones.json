@@ -767,7 +767,7 @@
       "max_x": 3067,
       "max_y": 5627,
       "plane_min": 0,
-      "plane_max": 0,
+      "plane_max": 1,
       "source": "https://runescape.wiki/w/Clan_Wars",
       "note": "members=No. Portal 2996,9683 in Mystic's Camp -> 3007,5511."
     },
@@ -778,7 +778,7 @@
       "max_x": 2875,
       "max_y": 5627,
       "plane_min": 0,
-      "plane_max": 0,
+      "plane_max": 1,
       "source": "https://runescape.wiki/w/Clan_Wars",
       "note": "members=No. Portal 2813,5510 -> 2990,9683 in Mystic's Camp."
     },
