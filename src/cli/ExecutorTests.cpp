@@ -7151,7 +7151,7 @@ namespace ww::cli
         {
             std::size_t routes;
             std::size_t exact;     // landed on the baked tile: arrived there
-            std::size_t walkedOn;  // landed two tiles off: walked on to it
+            std::size_t walkedOn;  // landed two tiles off: walked on to a tile as near the goal
             std::size_t held;      // two tiles off and no walk moves: failed
             int         mostReplans;
         };
@@ -7185,9 +7185,20 @@ namespace ww::cli
                 io.mostReplans = std::max(io.mostReplans, harness.replanStartedEvents);
                 return status == wantStatus && isSameTile(harness.position, wantTile);
             };
+            // Walked on from the wrong landing to a tile as near the goal as `tile`:
+            // which of the equally near ones is the planner's choice. `off` can be
+            // one of them, and standing still on it is not walking on.
+            const auto isWalkedOn = [&]()
+            {
+                const exec::WwStatus status = runToLanding(ctx, start, goal, off, false, harness);
+                io.mostReplans = std::max(io.mostReplans, harness.replanStartedEvents);
+                return status == exec::WwStatus::Arrived && !isSameTile(harness.position, off)
+                    && harness.position.plane == tile.plane
+                    && straightSq(harness.position, goal) == straightSq(tile, goal);
+            };
             ++io.routes;
             io.exact    += isEndedOn(tile, false, exec::WwStatus::Arrived, tile) ? 1u : 0u;
-            io.walkedOn += isEndedOn(off, false, exec::WwStatus::Arrived, tile) ? 1u : 0u;
+            io.walkedOn += isWalkedOn() ? 1u : 0u;
             io.held     += isEndedOn(off, true, exec::WwStatus::Failed, off) ? 1u : 0u;
         }
 
@@ -7210,7 +7221,8 @@ namespace ww::cli
         // landing, so the planner's stand-in for it is the landing itself and
         // the plan ends on the climb. Standing there is arrival; the old
         // executor took only a plan that ends on a Walk and failed the run.
-        // Two tiles off is not arrival: the run walks on, or fails if it cannot.
+        // Two tiles off is not arrival: the run walks on to the landing or to a
+        // tile just as near the goal, or fails if it cannot.
         std::size_t testClimbOntoStandIn(ExecContext &ctx)
         {
             LandingTally tally{};
