@@ -43429,7 +43429,7 @@
   },
   {
     "name": "Dungeon entrances",
-    "object_id": 25429,
+    "object_id": 0,
     "x": 2355,
     "y": 9394,
     "plane": 0,
@@ -43438,8 +43438,7 @@
     "option_index": 0,
     "dest_x": 2458,
     "dest_y": 3185,
-    "dest_plane": 0,
-    "extra_cost": 900
+    "dest_plane": 0
   },
   {
     "name": "Dungeon entrances",
@@ -43796,17 +43795,16 @@
   },
   {
     "name": "Dungeon entrances",
-    "object_id": 4921,
+    "object_id": 0,
     "x": 3405,
     "y": 9631,
     "plane": 0,
     "shape": 10,
-    "rotation": 2,
+    "rotation": 0,
     "option_index": 0,
     "dest_x": 3429,
     "dest_y": 3233,
-    "dest_plane": 0,
-    "extra_cost": 500
+    "dest_plane": 0
   },
   {
     "name": "Dungeon entrances",
@@ -43992,17 +43990,16 @@
   },
   {
     "name": "Dungeon entrances",
-    "object_id": 15811,
+    "object_id": 0,
     "x": 3748,
     "y": 9373,
     "plane": 0,
     "shape": 10,
-    "rotation": 3,
+    "rotation": 0,
     "option_index": 0,
     "dest_x": 3749,
     "dest_y": 2973,
-    "dest_plane": 0,
-    "extra_cost": 300
+    "dest_plane": 0
   },
   {
     "name": "Dungeon entrances",
@@ -44403,17 +44400,16 @@
   },
   {
     "name": "Dungeon entrances",
-    "object_id": 5014,
-    "x": 2772,
-    "y": 10161,
+    "object_id": 0,
+    "x": 2773,
+    "y": 10162,
     "plane": 0,
     "shape": 10,
-    "rotation": 3,
+    "rotation": 0,
     "option_index": 0,
     "dest_x": 2730,
     "dest_y": 3713,
-    "dest_plane": 0,
-    "extra_cost": 1000
+    "dest_plane": 0
   },
   {
     "name": "Dungeon entrances",

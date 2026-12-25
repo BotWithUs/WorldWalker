@@ -2098,7 +2098,7 @@ introductory dialogue on a character's first visit.
 
 658 rows named `object_id` 0 and no NPC (55 more are global teleports), so the
 bake dropped them as no-loc and many underground places could be entered but
-not left. 59 of those rows now name their object. Row numbers do not move.
+not left. 55 of those rows now name their object. Row numbers do not move.
 
 **Evidence per row.** The object and its option come from the cache, at the
 tile in the table; it has no state-dependent form. The landing was already in
@@ -2163,13 +2163,11 @@ within a tile (99398, 33303) it stayed.
 | 2377 | 2405 `Ladder` | `Climb-up` | 3244,9783 | 3244,9783 | 3244,3383 | 24363 at 3244,3383 | 2204 |
 | 2378 | 24364 `Ladder` | `Climb-up` | 3231,9801 | 3231,9801 | 3231,3401 | 24363 at 3231,3401 | 2205 |
 | 2380 | 32015 `Ladder` | `Climb-up` | 2561,9622 | 2561,9621 | 2561,3221 | 42 at 2561,3222 | 2584 |
-| 2381 | 25429 `Stairs` | `Climb up` | 2355,9395 | 2355,9394 | 2458,3185 | 25432 at 2458,3186 | 2208 |
 | 2395 | 6842 `Stairs` | `Climb-up` | 2478,9437,2 | 2477,9437,2 | 2485,3045 | 6841 at 2485,3042 | none |
 | 2396 | 29355 `Ladder` | `Climb-up` | 3209,9616 | 3208,9616 | 3210,3216 | 36687 at 3209,3216 | 2226 |
 | 2398 | 7433 `Ladder` | `Climb-up` | 3682,9962 | 3682,9961 | 3681,3497 | 7434 at 3681,3498 | none |
 | 2401 | 5130 `Ladder` | `Climb-up` | 3549,9864 | 3549,9865 | 3543,3463 | 5131 at 3543,3462 | 2235 |
 | 2402 | 5054 `Ladder` | `Climb-up` | 3477,9846 | 3477,9845 | 3494,3465 | 5055 at 3495,3465 | 2236 |
-| 2409 | 4921 `Cart tunnel` | `Crawl-through` | 3404,9631 | 3405,9631 | 3429,3233 | 4914 at 3430,3233 | 2243 |
 | 2410 | 20524 `Cart tunnel` | `Crawl-through` | 3408,9623 | 3409,9623 | 3428,3225 | 4915 at 3429,3225 | 2244 |
 | 2414 | 6707 `Staircase` | `Climb-up` | 4077,5707 | 4077,5708 | 3558,3298 | 66115 at 3557,3298 | 2248 |
 | 2415 | 6703 `Staircase` | `Climb-up` | 3557,9655 | 3556,9655 | 3575,3298 | 66116 at 3575,3298 | 2249 |
@@ -2177,12 +2175,10 @@ within a tile (99398, 33303) it stayed.
 | 2417 | 6706 `Staircase` | `Climb-up` | 3563,9610 | 3564,9610 | 3555,3282 | 66116 at 3554,3282 | 2251 |
 | 2418 | 6705 `Staircase` | `Climb-up` | 3530,9617 | 3530,9616 | 3564,3278 | 66115 at 3564,3277 | 2252 |
 | 2419 | 6704 `Staircase` | `Climb-up` | 3529,9641 | 3529,9640 | 3575,3281 | 66115 at 3576,3281 | 2253 |
-| 2424 | 15811 `Cave` | `Exit` | 3749,9373 | 3748,9373 | 3749,2973 | 15767 at 3748,2973 | 2268 |
 | 2429 | 56867 `Hole` | `Climb-Up` | 3567,9500 | 3566,9500 | 3235,3066 | 56886 at 3236,3065 | 2275 |
 | 2430 | 19791 `Cave` | `Exit` | 3419,9560 | 3419,9561 | 3424,3141 | 19425 at 3423,3142 | 2276 |
 | 2442 | 10950 `Sand pile` | `Climb` | 3124,9329,1 | 3124,9328,1 | 3194,2926 | 11046 at 3194,2925 | 2297 |
 | 2444 | 77225 `Rope and bucket` | `Climb up` | 3358,9352 | 3358,9353 | 3359,2973 | 31359 at 3358,2971 | 2299 |
-| 2455 | 5014 `Tunnel` | `Enter` | 2771,10161 | 2772,10161 | 2730,3713 | 5008 at 2731,3712 | 2315 |
 | 2456 | 5998 `Entrance` | `Go-through` | 2838,10123 | 2838,10124 | 2780,10161 | 5973 at 2781,10161 | 2316 |
 
 **2362 is inferred.** Ladder 36703 at 2569,3267 can be used only from inside
@@ -2190,14 +2186,15 @@ the house, so the player should come up inside, at 2569,3268, the tile that
 mirrors the stand tile below. The row used to land on the ladder's own tile,
 which the bake moved to 2569,3266, out in the street: a way through the wall.
 
-**Extra cost.** Five of the exits are in caves with another way in, and would
-have replaced walks between two outside places by a walk through the cave.
-`extra_cost` keeps them open for a player inside without that: 2339 (500), 2381
-(900), 2409 (500), 2424 (300) and 2455 (1000). It is a preference, not a gate:
-where two outside places had no walk between them at all, one through the cave
-is now found, and the ways into these caves carry no condition of their own.
+**Extra cost.** 2339 carries `extra_cost` 500. Its cave has another way in, and
+without the cost it would replace walks between two outside places by a walk
+through the cave. It is a preference, not a gate.
 
-**Left out on purpose:** 2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
+**Left out on purpose:** 2381, 2409, 2424 and 2455 (exits of the Observatory
+dungeon, the Abandoned Mine, the Mos Le'Harmless caves and the Keldagrim
+tunnel: each opens a walk through its cave between two outside places that had
+none, and the ways in carry no condition),
+2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
 the enclave a way through from the Gu'Tanoth market, and its way in, row 2222,
 does not carry the Watchtower condition it needs), 1371 (sewer mud pile 2533;
 it pulled walks out of West Ardougne through the sewers), 2361 (ladder 1755 at
