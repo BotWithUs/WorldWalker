@@ -60,8 +60,9 @@ namespace ww::data
     //
     // `opTable` (nullable, from --op-defs) holds the option texts. With it, a
     // door whose every option is a known dead end is not derived, and the others
-    // click the option that lets a player through (data/DoorOptions.h). Without it every door with any
-    // option is derived, dead ends included.
+    // click the option that lets a player through (data/DoorOptions.h). Without
+    // it every door with any option is derived, dead ends included. Only a door
+    // that would make a hop is checked and counted.
     TransitionModel deriveDoorTransitions(const std::vector<ww::build::Crossing> &crossings,
                                           const ww::build::CollisionLookup &lookup,
                                           const DatasetOrigins &datasetOrigins,

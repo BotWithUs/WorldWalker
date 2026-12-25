@@ -1101,8 +1101,10 @@ namespace
 
     // Category 11 - a door that never opens. The two counter doors of the
     // Varrock west bank only offer `Knock-at`. Every booth and a banker's tile
-    // behind each counter must have a route from the street, and none may go
-    // through a counter door: the plan then ends on the customers' side.
+    // behind each counter must have a route from the street that takes no counter
+    // door and ends on the customers' floor. One booth is excused from the last
+    // part: its plan ends in the stair room south of it, across a wall, and did so
+    // before the counter doors were dropped.
     CaseResult varrockWestBank(const ww::format::ArtifactReader &reader,
                                ww::runtime::PathAssembler &assembler)
     {
@@ -1112,6 +1114,10 @@ namespace
             {3190, 3435}, {3190, 3437}, {3190, 3439}, {3190, 3441}, {3190, 3443},
             {3180, 3440}, {3191, 3438},
         };
+        const auto isOnFloor = [](const ww::runtime::Step &s)
+        {
+            return s.targetX >= 3182 && s.targetX <= 3189 && s.targetY >= 3433 && s.targetY <= 3445;
+        };
         int bad = 0;
         for (const TilePoint &goal : kGoals)
         {
@@ -1120,10 +1126,15 @@ namespace
             const bool isRouted =
                 assembler.assemble(3213, 3424, 0, goal.x, goal.y, 0, &caps, plan)
                 && !plan.steps.empty();
-            if (!isRouted || takes(planObjects(reader, plan), kCounterDoor))
+            const bool isStairRoomBooth = goal.x == 3190 && goal.y == 3435;
+            const bool isDoorTaken = isRouted && takes(planObjects(reader, plan), kCounterDoor);
+            const bool isEndWrong = isRouted && !isStairRoomBooth && !isOnFloor(plan.steps.back());
+            if (!isRouted || isDoorTaken || isEndWrong)
             {
                 std::printf("scripted:   varrock_west_bank goal (%d,%d): %s\n", goal.x, goal.y,
-                            isRouted ? "routed through a counter door" : "no route");
+                            !isRouted     ? "no route"
+                            : isDoorTaken ? "routed through a counter door"
+                                          : "ends off the customers' floor");
                 ++bad;
             }
         }
