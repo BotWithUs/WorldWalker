@@ -5,6 +5,7 @@
 #include "format/ArtifactReader.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
+#include "runtime/RouteSearch.h"
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
@@ -103,6 +104,21 @@ namespace ww::runtime
                       int32_t goalX, int32_t goalY, int32_t goalPlane,
                       const CapabilitySnapshot *capabilities, Plan &outPlan);
 
+        // After assemble() returned false: whether an exact search stopped at
+        // its tile cap on the way, so a route may exist all the same. False
+        // means that there is none. Speaks of the last assemble() only.
+        bool hasGivenUp() const
+        {
+            return isSearchCut;
+        }
+
+        // The exact search behind improveWithRouteSearch, so a test can lower
+        // its tile cap and read what the last plan settled.
+        RouteSearch &exactSearch()
+        {
+            return routeSearch;
+        }
+
     private:
         // Plan from a start the walker has no map for. The only way on is a
         // global teleport, so the plan is one: every teleport the capability
@@ -183,6 +199,11 @@ namespace ww::runtime
                               int32_t plane, int32_t otherEndArea, int32_t &outX,
                               int32_t &outY) const;
 
+        // Standable, in `area`, and outside this plan's avoid boxes: where a
+        // crossing that leaves `area` can be used from. (The walk to it is
+        // fenced off the boxes' tiles.)
+        bool canInteractFrom(int32_t x, int32_t y, int32_t plane, int32_t area) const;
+
         // assemble for a start in the baked static world whose area is known.
         bool assembleStatic(int32_t startX, int32_t startY, int32_t startPlane,
                             int32_t startArea, int32_t goalX, int32_t goalY, int32_t goalPlane,
@@ -247,6 +268,11 @@ namespace ww::runtime
         // the rule is on, or in one of this plan's avoid boxes.
         bool isTransitionAvoided(uint32_t transitionIndex) const;
 
+        // Whether this plan may take the transition at all: not excluded or
+        // disabled, not avoided, and every requirement met.
+        bool isTransitionUsable(const CapabilitySnapshot *capabilities,
+                                uint32_t transitionIndex) const;
+
         // The boxes a walk inside `area` must not step into (the Wilderness
         // while its rule is on, and this plan's avoid boxes): empty when both
         // are off, or when the area's bounding box misses every box, so most
@@ -275,6 +301,13 @@ namespace ww::runtime
         // A zero-distance refinement appends nothing.
         bool appendWalkSegment(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
                                int32_t plane, int32_t area, Plan &outPlan);
+
+        // The Walk steps along tilePath, whose cost is already in the plan.
+        bool appendTilePath(int32_t plane, Plan &outPlan);
+
+        // The Transition step for taking `edge` from (x, y), and its cost.
+        void appendCrossing(const format::AreaEdgeRecord &edge, int32_t x, int32_t y,
+                            int32_t plane, Plan &outPlan) const;
 
         // Take one baked area edge from the cursor: walk inside edge.fromArea to
         // the underlying transition's interact tile, emit the Transition step,
@@ -312,6 +345,24 @@ namespace ww::runtime
                               int32_t startArea, int32_t goalX, int32_t goalY,
                               int32_t goalArea, const CapabilitySnapshot *capabilities,
                               Plan &outPlan);
+
+        // The cheapest route there is, when it beats the plan the area graph
+        // led to: RouteSearch from the start tile (unless it is off the map)
+        // and from every teleport landing in seedScratch, capped by ioBest's
+        // cost. Replaces ioBest only when it saves at least kMinSaving, so a
+        // plan never gets dearer and a tie keeps the plan it had.
+        //
+        // True when that settles the query: ioBest is the cheapest route,
+        // within kMinSaving, or there is none. False when the search gave up,
+        // which says nothing and sets isSearchCut.
+        bool improveWithRouteSearch(bool isStartOnMap, int32_t startX, int32_t startY,
+                                    int32_t startPlane, int32_t goalX, int32_t goalY,
+                                    int32_t goalPlane, const CapabilitySnapshot *capabilities,
+                                    Plan &ioBest, bool &ioHaveBest);
+
+        // The steps of `route`, from the start tile. A route that begins at a
+        // teleport's landing casts it first.
+        bool appendRoute(int32_t startX, int32_t startY, int32_t startPlane, Plan &outPlan);
 
         // Emit a global-teleport Transition step at the cursor (cast in place)
         // and snap the cursor to the transition's destination. No-op when the
@@ -432,6 +483,11 @@ namespace ww::runtime
         std::vector<format::WildernessRegion> fenceBoxes;  // Wilderness (when avoided) + avoidBoxes
         const format::F2pLand *freeToPlayLand{nullptr};  // the query in flight is held to this land
         std::vector<uint8_t> isAreaLinked;               // per area: some baked edge starts or ends in it
+        RouteSearch routeSearch;
+        std::vector<RouteOrigin> originScratch;          // reusable scratch for routeSearch's origins
+        Route route;                                     // reusable scratch for the route it finds
+        bool isLegBlocked{false};                        // the query in flight had a leg nothing could walk
+        bool isSearchCut{false};                         // an exact search of the last query gave up (hasGivenUp)
     };
 }
 

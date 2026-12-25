@@ -12,7 +12,6 @@ namespace ww::runtime
 {
     namespace
     {
-        constexpr float kDiagCost = 1.41421356f;
         // Expansion budget. PathAssembler runs whole same-plane baseline walks
         // through here (the overworld is a handful of mega-areas), not just
         // within-area refinement — a detour-heavy several-hundred-tile route
@@ -34,15 +33,8 @@ namespace ww::runtime
         // octile heuristic stays admissible and consistent. Margin 1 also
         // passes the leg-corner test, with twice the hops started from a box
         // tile and about twice the crawl clicks near the fence.
-        constexpr int32_t kFenceMargin = 2;
+        constexpr int32_t kFenceMargin = TileSearch::kFenceReach;
         constexpr float kFenceMarginCost = 3.0f;
-
-        // Compass step deltas, indexed N, NE, E, SE, S, SW, W, NW. Diagonals are
-        // the odd indices. (North is +Y, East is +X.)
-        constexpr int32_t kDx[8] = {0, 1, 1, 1, 0, -1, -1, -1};
-        constexpr int32_t kDy[8] = {1, 1, 0, -1, -1, -1, 0, 1};
-        constexpr float kStepCost[8] = {1.0f, kDiagCost, 1.0f, kDiagCost,
-                                         1.0f, kDiagCost, 1.0f, kDiagCost};
 
         // Per-direction wall bits: [dir][0] is the edge bit checked on the source
         // tile, [dir][1] the opposite bit on the target tile. A step is walled off
@@ -77,7 +69,7 @@ namespace ww::runtime
             const int32_t dy = y1 < y2 ? y2 - y1 : y1 - y2;
             const int32_t hi = std::max(dx, dy);
             const int32_t lo = std::min(dx, dy);
-            return static_cast<float>(hi) + (kDiagCost - 1.0f) * static_cast<float>(lo);
+            return static_cast<float>(hi) + (TileSearch::kDiagCost - 1.0f) * static_cast<float>(lo);
         }
     }
 
@@ -205,12 +197,10 @@ namespace ww::runtime
         std::push_heap(openHeap.begin(), openHeap.end(), ByPriority{});
     }
 
-    void TileSearch::expand(int32_t curIndex, int32_t goalX, int32_t goalY, int32_t plane,
-                            int32_t areaConstraint)
+    void TileSearch::collectSteps(int32_t fx, int32_t fy, int32_t plane, int32_t areaConstraint,
+                                  TileSteps &outSteps)
     {
-        const Node cur = nodes[static_cast<std::size_t>(curIndex)];  // by value: push_back may realloc
-        const int32_t fx = cur.x;
-        const int32_t fy = cur.y;
+        outSteps.count = 0;
         // Source clip word is the same for every direction off this tile —
         // hoist it once instead of having each tryStep call refetch.
         const uint32_t fromFlags = view->clipAt(fx, fy, plane);
@@ -239,31 +229,44 @@ namespace ww::runtime
         // tryStep. Diagonal `2di + 1` flanks are card[di] and card[(di+1)&3].
         for (int dir = 0; dir < 8; ++dir)
         {
-            if ((dir & 1) == 0)
+            const int ci = dir >> 1;
+            int32_t nx = cardNx[ci];
+            int32_t ny = cardNy[ci];
+            bool isLegal = cardOpen[ci];
+            if ((dir & 1) != 0)
             {
-                const int ci = dir >> 1;
-                if (!cardOpen[ci])
-                {
-                    continue;
-                }
-                enqueueNeighbor(curIndex, cur.g, cardNx[ci], cardNy[ci],
-                                kStepCost[dir], goalX, goalY, plane);
+                // Without both flanks open the corner-cut would clip a wall.
+                isLegal = isLegal && cardOpen[(ci + 1) & 3]
+                    && tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny);
             }
-            else
+            if (isLegal)
             {
-                const int di = dir >> 1;  // 0,1,2,3 for dirs 1,3,5,7
-                if (!cardOpen[di] || !cardOpen[(di + 1) & 3])
-                {
-                    continue;  // corner-cut would clip a wall
-                }
-                int32_t nx = 0;
-                int32_t ny = 0;
-                if (!tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny))
-                {
-                    continue;
-                }
-                enqueueNeighbor(curIndex, cur.g, nx, ny, kStepCost[dir], goalX, goalY, plane);
+                outSteps.list[outSteps.count++] = {nx, ny, dir, kStepCost[dir]};
             }
+        }
+    }
+
+    void TileSearch::stepsFrom(int32_t x, int32_t y, int32_t plane, int32_t areaConstraint,
+                               const WalkFence &fence, TileSteps &outSteps)
+    {
+        currentFence = fence;
+        collectSteps(x, y, plane, areaConstraint, outSteps);
+        for (std::size_t i = 0; i < outSteps.count; ++i)
+        {
+            outSteps.list[i].cost += fenceMarginCost(outSteps.list[i].x, outSteps.list[i].y, plane);
+        }
+    }
+
+    void TileSearch::expand(int32_t curIndex, int32_t goalX, int32_t goalY, int32_t plane,
+                            int32_t areaConstraint)
+    {
+        const Node cur = nodes[static_cast<std::size_t>(curIndex)];  // by value: push_back may realloc
+        TileSteps steps;
+        collectSteps(cur.x, cur.y, plane, areaConstraint, steps);
+        for (std::size_t i = 0; i < steps.count; ++i)
+        {
+            const TileStep &step = steps.list[i];
+            enqueueNeighbor(curIndex, cur.g, step.x, step.y, step.cost, goalX, goalY, plane);
         }
     }
 

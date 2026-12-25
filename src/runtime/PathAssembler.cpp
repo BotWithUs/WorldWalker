@@ -88,6 +88,9 @@ namespace ww::runtime
         // hugs its own square's edge), so the exit scan visits a 3x3 grid.
         constexpr int kNearGoalSquareRadius = 1;
 
+        // What the route search must save for its route to replace the plan.
+        constexpr float kMinSaving = 0.01f;
+
         constexpr uint32_t kNoTransitionIndex = std::numeric_limits<uint32_t>::max();
 
         // Sets a WorldView's instance aside for a scope and puts it back on
@@ -176,7 +179,8 @@ namespace ww::runtime
           view(&view),
           areaSearch(&areaSearch),
           tileSearch(&tileSearch),
-          isAreaLinked(reader.areaNodes().size(), 0u)
+          isAreaLinked(reader.areaNodes().size(), 0u),
+          routeSearch(reader, view, tileSearch)
     {
         for (const format::AreaEdgeRecord &edge : reader.areaEdges())
         {
@@ -198,14 +202,15 @@ namespace ww::runtime
                                             int32_t area, int32_t nearX, int32_t nearY,
                                             int32_t &outX, int32_t &outY) const
     {
-        // Never inside an avoid box: the walk to it is fenced off box tiles.
-        const auto standableInArea = [&](int32_t x, int32_t y)
-        {
-            return view->isStandable(x, y, plane) && view->areaAt(x, y, plane) == area
-                && !isInAnyBox(avoidBoxes, x, y, plane);
-        };
+        const auto accept = [&](int32_t x, int32_t y) { return canInteractFrom(x, y, plane, area); };
         return findNearestTile(originX, originY, data::kTransitionApproachRadius, true,
-                               standableInArea, nearX, nearY, outX, outY);
+                               accept, nearX, nearY, outX, outY);
+    }
+
+    bool PathAssembler::canInteractFrom(int32_t x, int32_t y, int32_t plane, int32_t area) const
+    {
+        return view->isStandable(x, y, plane) && view->areaAt(x, y, plane) == area
+            && !isInAnyBox(avoidBoxes, x, y, plane);
     }
 
     // Unlike resolveInteractTile this is not pinned to a known area — a blocked
@@ -436,6 +441,24 @@ namespace ww::runtime
             || touchesBoxes(avoidBoxes, tx);
     }
 
+    bool PathAssembler::isTransitionUsable(const CapabilitySnapshot *capabilities,
+                                           uint32_t transitionIndex) const
+    {
+        const std::span<const format::TransitionRecord> transitions = artifact->transitions();
+        const std::span<const format::RequirementRecord> reqs = artifact->requirements();
+        if (transitionIndex >= transitions.size())
+        {
+            return false;
+        }
+        const format::TransitionRecord &tx = transitions[transitionIndex];
+        const uint64_t end = static_cast<uint64_t>(tx.requirementStart) + tx.requirementCount;
+        return end <= reqs.size() && !isExcluded(capabilities, transitionIndex)
+            && !isTransitionAvoided(transitionIndex)
+            && meetsRequirements(capabilities,
+                                 reqs.subspan(tx.requirementStart, tx.requirementCount),
+                                 static_cast<data::TransitionKind>(tx.kind));
+    }
+
     std::span<const format::WildernessRegion> PathAssembler::fenceBoxesFor(int32_t area) const
     {
         if (fenceBoxes.empty())
@@ -545,6 +568,11 @@ namespace ww::runtime
             return false;
         }
         outPlan.cost += tilePath.cost;
+        return appendTilePath(plane, outPlan);
+    }
+
+    bool PathAssembler::appendTilePath(int32_t plane, Plan &outPlan)
+    {
         const std::size_t n = tilePath.tiles.size();
         if (n <= 1)
         {
@@ -568,6 +596,14 @@ namespace ww::runtime
             cursor = next;
         }
         return true;
+    }
+
+    void PathAssembler::appendCrossing(const format::AreaEdgeRecord &edge, int32_t x, int32_t y,
+                                       int32_t plane, Plan &outPlan) const
+    {
+        outPlan.steps.push_back({StepKind::Transition, static_cast<uint8_t>(plane), 0u, x, y,
+                                 edge.transitionIndex});
+        outPlan.cost += edge.cost;
     }
 
     bool PathAssembler::takeEdge(const format::AreaEdgeRecord &edge,
@@ -610,10 +646,7 @@ namespace ww::runtime
         {
             return false;
         }
-        outPlan.steps.push_back({StepKind::Transition,
-                                 static_cast<uint8_t>(originPlane), 0u,
-                                 interactX, interactY, edge.transitionIndex});
-        outPlan.cost += edge.cost;
+        appendCrossing(edge, interactX, interactY, originPlane, outPlan);
         cursorX = tx.destX;
         cursorY = tx.destY;
         cursorPlane = destPlane;
@@ -650,7 +683,6 @@ namespace ww::runtime
     {
         seedScratch.clear();
         const std::span<const format::TransitionRecord> transitions = artifact->transitions();
-        const std::span<const format::RequirementRecord> reqs = artifact->requirements();
         // Walk the pre-indexed global-origin list (built once at artifact
         // load, kept in sync by append/truncate) instead of the full
         // transition span. Cuts a per-query O(transitions) scan — typically
@@ -659,15 +691,7 @@ namespace ww::runtime
         for (uint32_t i : globals)
         {
             const format::TransitionRecord &tx = transitions[i];
-            const uint64_t end = static_cast<uint64_t>(tx.requirementStart) + tx.requirementCount;
-            if (end > reqs.size())
-            {
-                continue;
-            }
-            if (isExcluded(capabilities, i) || isTransitionAvoided(i)
-                || !meetsRequirements(capabilities,
-                                      reqs.subspan(tx.requirementStart, tx.requirementCount),
-                                      static_cast<data::TransitionKind>(tx.kind)))
+            if (!isTransitionUsable(capabilities, i))
             {
                 continue;
             }
@@ -731,26 +755,12 @@ namespace ww::runtime
                                                  const CapabilitySnapshot *capabilities,
                                                  Plan &outAlt)
     {
-        const std::span<const format::TransitionRecord> txs = artifact->transitions();
-        if (edge.transitionIndex >= txs.size())
-        {
-            return false;
-        }
-        const format::TransitionRecord &T = txs[edge.transitionIndex];
-
         // The seed's transition was requirement-gated upstream, but this exit
         // edge's was not: the near-goal scan filters on geometry only. Gate it
         // here like every other crossing — a skill-gated shortcut the snapshot
         // rejects must not ride into the plan via the chained alternative (the
         // executor would fail it, and every re-plan would rebuild it).
-        const std::span<const format::RequirementRecord> reqs = artifact->requirements();
-        const uint64_t reqEnd = static_cast<uint64_t>(T.requirementStart) + T.requirementCount;
-        if (reqEnd > reqs.size()
-            || isExcluded(capabilities, edge.transitionIndex)
-            || isTransitionAvoided(edge.transitionIndex)
-            || !meetsRequirements(capabilities,
-                                  reqs.subspan(T.requirementStart, T.requirementCount),
-                                  static_cast<data::TransitionKind>(T.kind)))
+        if (!isTransitionUsable(capabilities, edge.transitionIndex))
         {
             return false;
         }
@@ -828,6 +838,7 @@ namespace ww::runtime
     {
         outPlan.steps.clear();
         outPlan.cost = 0.0f;
+        isSearchCut = false;
         isWildernessAvoided = false;
         avoidBoxes.clear();
         fenceBoxes.clear();
@@ -961,10 +972,18 @@ namespace ww::runtime
         }
         scanNearGoalExits(goalX, goalY, goalPlane);
 
+        isLegBlocked = false;
         Plan best;
         bool haveBest = assembleBaseline(startX, startY, startPlane, startArea,
                                          goalX, goalY, goalArea, capabilities, best);
-        if (teleportAllowed)
+        // With no teleport to cast, a goal the area graph knows no way to has none.
+        const bool isSearchDue = haveBest || isLegBlocked || !seedScratch.empty();
+        const bool isSettled = isSearchDue
+            && improveWithRouteSearch(true, startX, startY, startPlane, goalX, goalY, goalPlane,
+                                      capabilities, best, haveBest);
+        // The exact search starts from every teleport landing too, so pricing
+        // the teleports one at a time is only for a search that did not finish.
+        if (teleportAllowed && !isSettled)
         {
             improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
                                  capabilities, best, haveBest);
@@ -1013,8 +1032,12 @@ namespace ww::runtime
         scanNearGoalExits(goalX, goalY, goalPlane);
         Plan best;
         bool haveBest = false;
-        improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
-                             capabilities, best, haveBest);
+        if (!improveWithRouteSearch(false, startX, startY, startPlane, goalX, goalY, goalPlane,
+                                    capabilities, best, haveBest))
+        {
+            improveWithTeleports(startX, startY, startPlane, goalX, goalY, goalArea,
+                                 capabilities, best, haveBest);
+        }
         if (!haveBest)
         {
             return false;
@@ -1037,6 +1060,7 @@ namespace ww::runtime
         if (startArea == goalArea)
         {
             ok = appendWalkSegment(startX, startY, goalX, goalY, startPlane, startArea, outPlan);
+            isLegBlocked = isLegBlocked || !ok;
             // A ride across the area (a magic carpet between two desert
             // stations) can beat the walk; the walk-aware search weighs it.
             Plan ride;
@@ -1220,9 +1244,91 @@ namespace ww::runtime
         {
             if (!appendTransitionHop(i, cursorX, cursorY, cursorPlane, outPlan))
             {
+                isLegBlocked = true;
                 return false;
             }
         }
-        return appendWalkSegment(cursorX, cursorY, goalX, goalY, cursorPlane, goalArea, outPlan);
+        const bool isWalked =
+            appendWalkSegment(cursorX, cursorY, goalX, goalY, cursorPlane, goalArea, outPlan);
+        isLegBlocked = isLegBlocked || !isWalked;
+        return isWalked;
+    }
+
+    bool PathAssembler::improveWithRouteSearch(bool isStartOnMap, int32_t startX, int32_t startY,
+                                               int32_t startPlane, int32_t goalX, int32_t goalY,
+                                               int32_t goalPlane,
+                                               const CapabilitySnapshot *capabilities,
+                                               Plan &ioBest, bool &ioHaveBest)
+    {
+        const std::span<const format::TransitionRecord> transitions = artifact->transitions();
+        originScratch.clear();
+        if (isStartOnMap)
+        {
+            originScratch.push_back({startX, startY, startPlane, 0.0f});
+        }
+        for (const FrontierSeed &seed : seedScratch)
+        {
+            const format::TransitionRecord &tx = transitions[seed.transitionIndex];
+            originScratch.push_back({tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane),
+                                     seed.cost, seed.transitionIndex});
+        }
+        const RouteRules rules{
+            fenceBoxes, freeToPlayLand,
+            [&](uint32_t transitionIndex) { return isTransitionUsable(capabilities, transitionIndex); },
+            [&](int32_t x, int32_t y, int32_t plane, int32_t area)
+            { return canInteractFrom(x, y, plane, area); }};
+        const float limit =
+            ioHaveBest ? ioBest.cost - kMinSaving : std::numeric_limits<float>::infinity();
+        const RouteTile goal{goalX, goalY, goalPlane, RouteTile::kWalked};
+        Plan found;
+        const RouteResult result = routeSearch.findRoute(originScratch, goal, rules, limit, route);
+        if (result != RouteResult::Found)
+        {
+            isSearchCut = isSearchCut || result == RouteResult::GaveUp;
+            return result == RouteResult::NothingCheaper;
+        }
+        if (!appendRoute(startX, startY, startPlane, found))
+        {
+            return false;
+        }
+        keepIfCheaper(found, ioBest, ioHaveBest);
+        return true;
+    }
+
+    bool PathAssembler::appendRoute(int32_t startX, int32_t startY, int32_t startPlane,
+                                    Plan &outPlan)
+    {
+        const std::span<const format::AreaEdgeRecord> edges = artifact->areaEdges();
+        const RouteOrigin &origin = originScratch[route.origin];
+        if (origin.transitionIndex != RouteOrigin::kOnFoot)
+        {
+            int32_t x = startX;
+            int32_t y = startY;
+            int32_t plane = startPlane;
+            emitGlobalTeleport(origin.transitionIndex, x, y, plane, outPlan);
+        }
+        tilePath = TilePath{};
+        for (std::size_t i = 0; i < route.tiles.size(); ++i)
+        {
+            const RouteTile &tile = route.tiles[i];
+            if (tile.viaEdge != RouteTile::kWalked)
+            {
+                const RouteTile &from = route.tiles[i - 1u];
+                if (!appendTilePath(from.plane, outPlan))
+                {
+                    return false;
+                }
+                appendCrossing(edges[static_cast<std::size_t>(tile.viaEdge)], from.x, from.y,
+                               from.plane, outPlan);
+                tilePath = TilePath{};
+            }
+            tilePath.tiles.push_back({tile.x, tile.y});
+        }
+        if (!appendTilePath(route.tiles.back().plane, outPlan))
+        {
+            return false;
+        }
+        outPlan.cost = route.cost;
+        return true;
     }
 }

@@ -75,6 +75,13 @@ jobs:
           .\build\Release\wwcli.exe instance
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # Plans over hand-drawn maps on which the cheapest route is known. With
+      # an artifact it also holds reported walks to a cost; not here.
+      - name: wwcli routes (cheapest route, hand-drawn maps)
+        run: |
+          .\build\Release\wwcli.exe routes
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       # Loader and schema layers only: without an artifact the planner layer
       # prints SKIP. The acceptance job runs it against the released .wwa.
       - name: wwcli lodestones (dataset routes, loader layers)

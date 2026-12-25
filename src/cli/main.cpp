@@ -13,6 +13,7 @@
 #include "cli/F2pTests.h"
 #include "cli/MoveTests.h"
 #include "cli/PathExport.h"
+#include "cli/RouteChoiceTests.h"
 #include "cli/ScriptedPaths.h"
 #include "cli/SosTests.h"
 #include "cli/SpellbookTests.h"
@@ -1173,6 +1174,11 @@ namespace
         return runAvoidTests(argv[0], argc > 1 ? argv[1] : nullptr);
     }
 
+    int runRouteChoiceTestsCmd(int argc, char **argv)
+    {
+        return runRouteChoiceTests(argc >= 1 ? argv[0] : nullptr, argc >= 2 ? argv[1] : nullptr);
+    }
+
     struct Subcommand
     {
         const char *name;
@@ -1327,6 +1333,7 @@ namespace
         {"moves",      1, "wwcli moves <artifact.wwa> [<teleport_dir>]", runMoveTestsCmd},
         {"exclude",    1, "wwcli exclude <artifact.wwa> [<teleport_dir>]", runExcludeTestsCmd},
         {"avoid",      1, "wwcli avoid <artifact.wwa> [<teleport_dir>]", runAvoidTestsCmd},
+        {"routes",     0, "wwcli routes [<artifact.wwa> [<teleport_dir>]]", runRouteChoiceTestsCmd},
         {"describe",   2, "wwcli describe <artifact.wwa> <dataset_dir>", runDescribeTestsCmd},
         {"teleports",  2, "wwcli teleports <artifact.wwa> <dataset_dir>"
                           " [<sx> <sy> <sp> <gx> <gy> <gp>]", runTeleports},

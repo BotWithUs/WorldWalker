@@ -520,10 +520,10 @@ typedef struct WwArea
    ended up inside an area walks out of it by the cheapest way.
    A route that needs to cross an area fails with no route
    (WW_ERR_NOT_FOUND / WW_STATUS_FAILED); it is never quietly taken through
-   it. KNOWN LIMIT: the area-level search does not know which part of a
-   baked area an avoid area cuts off, so when an avoid area severs one
-   baked area in two and the route it picks needs the far side, the plan
-   fails with no route even if a longer detour through other areas exists.
+   it. When an avoid area severs one baked area in two and the first route
+   chosen needs the far side, the planner searches for a way round through
+   other areas; it gives up only past the search's size limit, and then
+   ww_last_error says so (see WW_ERR_NOT_FOUND under ww_query).
    An area is refused when its plane is not 0..3 or WW_AREA_ALL_PLANES,
    when minX > maxX or minY > maxY, or when there are more than
    WW_MAX_AVOID_AREAS of them.
@@ -620,8 +620,15 @@ typedef struct WwPath
    are admitted. On WW_OK, *outPath holds a malloc'd steps array (release
    with ww_path_free); on any error, outPath is left zero-initialised.
    Returns WW_OK on success, WW_ERR_INVALID for null/invalid arguments,
-   WW_ERR_NOT_FOUND when no route exists, WW_ERR_INTERNAL on an unexpected
-   exception. */
+   WW_ERR_NOT_FOUND when no route was found, WW_ERR_INTERNAL on an unexpected
+   exception.
+
+   WW_ERR_NOT_FOUND has two meanings, and ww_last_error tells them apart:
+     - "no route from start to goal": there is none under this query's rules;
+     - "gave up looking for a route ...": the search reached its size limit
+       before it could tell, so there may still be one. Only a search across a
+       very large stretch of map gets that far. The same query gives up again;
+       a goal nearer the start may not. */
 WW_API ww_result ww_query(ww_artifact                *artifact,
                            ww_context_pool            *pool,
                            WwTile                      start,
