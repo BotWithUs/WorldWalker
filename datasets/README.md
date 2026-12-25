@@ -2265,6 +2265,50 @@ NPC to it, or whose landing is cut off from its side of the walls.
 
 **Not verified live:** every landing in the table.
 
+### More rows, a live check or a gate first
+
+These 17 rows are the same kind. They wait because they open a walk through a
+cave whose ways in carry no condition, or replace one; because they carry walks
+that already have another way today; or, 2365, because they come up behind a door
+that needs a key; or, 1304, because they lead into a dangerous cave.
+
+To move one up: its line goes to the table above without the last column, its
+line in `NamedCrossings.inc` stays as it is.
+
+| row | object | option | at | origin | landing | matching object at the landing | way-back row | needs first |
+|--|--|--|--|--|--|--|--|--|
+| 1304 | 78443 `Hole` | `Squeeze-through` | 3224,9602 | 3224,9603 | 3224,9599 | 78631 at 3224,9600 | none | the cellar hole first: rows 1499 (object 78450) and 1303 (object 6898) name no object yet; in the cache both holes can be used from varbit 13963 at 4 (The Lost Tribe). 1304 leads from the Goblin Mine into the Lumbridge Swamp Caves, so without the cellar hole every walk out of the mine on foot would go past the wall beasts there. Then landing |
+| 1427 | 105580 `Wooden lift` | `Leave` | 2826,12623,2 | 2826,12624,2 | 3374,3402 | 105579 at 3373,3401 | 1220 | landing. `extra_cost` 100 |
+| 1448 | 4007 `Cave Exit` | `Exit` | 2310,9622 | 2314,9624 | 2312,3217 | 4006 at 2313,3215 | 1244 | landing |
+| 1501 | 78734 `Tunnel` | `Enter` | 3218,9532,2 | 3219,9532,2 | 3226,9543 | 78721 at 3225,9541 | none | landing |
+| 1749 | 91844 `Stairs` | `Climb up` | 2272,9773 | 2273,9772 | 2315,3325 | 46485 at 2311,3324 | none | landing |
+| 2213 | 2819 `Cave exit` | `Leave` | 2518,9456 | 2518,9455 | 2540,3054 | 2807 at 2539,3052 | 2212 | landing. Skavid cave: a skavid map (Watchtower, varp 2397 at least 13), on 2212. That entrance is used from the far side in the map, a pocket of 4 tiles that nothing leads to; with this row a walk from there goes through the cave |
+| 2216 | 2817 `Cave exit` | `Leave` | 2497,9418 | 2498,9418 | 2563,3024 | 2805 at 2560,3022 | 2215 | landing. Skavid cave: as 2213, on 2215 |
+| 2259 | 13999 `Rope` | `Climb-up` | 3297,9823 | 3297,9824 | 3312,3450 | 13978 at 3312,3451 | 2258 | landing. Tolna's rift: opens during A Soul's Bane, varbit 12392 at least 13 (quest record), on 2258. It also makes a short walk round the rift (3309,3453 to 3312,3448) go down and up the rope |
+| 2282 | 10434 `Rope` | `Climb` | 3373,9305 | 3374,9305 | 3375,2909 | 10416 at 3373,2909 | 2281 | landing |
+| 2309 | 44207 `Stairs` | `Climb-up` | 2812,10263 | 2812,10262 | 2839,3854 | 44208 at 2839,3855 | 2308 | landing. Miscellania and Etceteria dungeon: Royal Trouble, varbit 12425 at least 30 (quest record), on 2308. It also makes two short walks round the castle wall (as 2838,3855 to 2840,3852) use the stairs |
+| 2332 | 111373 `Pool` | `Enter` | 2205,9096 | 2207,9102 | 2276,3554 | 111372 at 2270,3551,1 | 294 | landing |
+| 2365 | 32015 `Ladder` | `Climb-up` | 2659,9892 | 2659,9892 | 2659,3492 | 1759 at 2659,3492 | 2192 | live check: does door 99 of the shed at 2657,3496 open from inside without the shiny key? Temple of Ikov, far part: the ladder comes up in a locked shed, and a player without the key gets no further on foot. Then landing |
+| 2381 | 25429 `Stairs` | `Climb up` | 2355,9395 | 2355,9394 | 2458,3185 | 25432 at 2458,3186 | 2208 | live check of the way in, 2382 and 2208 (stairs 25434 and 25432, no state): is Observatory Quest needed? Then landing. `extra_cost` 900 |
+| 2409 | 4921 `Cart tunnel` | `Crawl-through` | 3404,9631 | 3405,9631 | 3429,3233 | 4914 at 3430,3233 | 2243 | live check of the way in, 2242, 2243 and 2244 (cart tunnels, no state): is Haunted Mine (varp 2201 at least 11) needed? Then landing. `extra_cost` 500 |
+| 2410 | 20524 `Cart tunnel` | `Crawl-through` | 3408,9623 | 3409,9623 | 3428,3225 | 4915 at 3429,3225 | 2244 | live check of the way in, as 2409, on 2244. The cart tunnel is used from the far side in the map, a pocket of 15 tiles that nothing leads to; with this row a walk from there to the road goes through the mine. Then landing |
+| 2424 | 15811 `Cave` | `Exit` | 3749,9373 | 3748,9373 | 3749,2973 | 15767 at 3748,2973 | 2268 | landing. Mos Le'Harmless caves: Cabin Fever, varp 2326 at least 140 (quest record), on 2268, 2269 and 2270; a light source is not proven. `extra_cost` 300 |
+| 2455 | 5014 `Tunnel` | `Enter` | 2771,10161 | 2772,10161 | 2730,3713 | 5008 at 2731,3712 | 2315 | landing. Keldagrim tunnel: Troll Romance for the sled, varp 2135 at least 45 (quest record), on 2312, 2313 and 2314. `extra_cost` 1000 |
+
+**needs first.** *landing*: stand on the origin tile, use the option once and
+note the arrival tile. It is right within two tiles of the landing in the table
+and on the same side of every wall, beside the matching object. *A quest, "on"
+a row*: the condition belongs on that way in. The value given is the quest's
+last one, a safe gate; an earlier stage may already let the player in. *Live
+check of the way in*: with an account that has not done the quest, use it once.
+Refused: note the message and gate that row. Let in: no gate is needed.
+
+`extra_cost` keeps a cave from replacing a walk that exists. It is a preference,
+not a gate.
+
+As with 2211 and 2218, only the way-back rows tell which Skavid cave belongs to
+2213 and 2216.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
