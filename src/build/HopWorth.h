@@ -93,13 +93,16 @@ namespace ww::build
         UngatedObstacle,
     };
 
-    // What a hop whose two sides share an area is worth: an edge when it is
-    // long, or when walking round it is and the hop can be trusted. A
-    // blocked origin (the object's own tile) is clicked from whichever side
-    // the player stands on, so it has no near side to measure from and
-    // stays dropped.
-    template <typename ClipAt>
-    HopWorth judgeHop(ClipAt &&clipAt, const ww::data::Transition &t,
+    // What a hop is worth as an edge from its destination's area to itself: an
+    // edge when it is long, or when walking round it is and the hop can be
+    // trusted. `areaAt` gives a tile's area, negative for none.
+    //
+    // A short hop must also start in that area. A door between two areas can be
+    // clicked from either side, but one who stands on the far side already is
+    // where it leads. A blocked origin (the object's own tile) is in no area,
+    // so it has no near side to measure from and stays dropped.
+    template <typename ClipAt, typename AreaAt>
+    HopWorth judgeHop(ClipAt &&clipAt, AreaAt &&areaAt, const ww::data::Transition &t,
                       const ww::data::OpTable *opTable)
     {
         const int plane = static_cast<int>(t.originPlane);
@@ -109,7 +112,7 @@ namespace ww::build
         }
         // A walk no dearer than the hop is never worth an edge either.
         const float limit = std::max(kMaxWalkRoundTiles, t.cost);
-        if ((clipAt(t.originX, t.originY, plane) & format::kClipStandBlockedMask) != 0u
+        if (areaAt(t.originX, t.originY, plane) != areaAt(t.destX, t.destY, plane)
             || format::isWalkWithin(clipAt, t.originX, t.originY,
                                     t.destX, t.destY, plane, limit))
         {

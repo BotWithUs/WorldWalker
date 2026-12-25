@@ -359,7 +359,8 @@ namespace
 
 // The rule that decides which crossings between two tiles of one area the bake
 // keeps (build/HopWorth.h). The map is one north-south wall between x = 0 and
-// x = 1 on open ground, so every case has both its sides in one area.
+// x = 1 on open ground, so both its sides are in one area. In the cases that say
+// so the wall counts as endless, and its sides as two areas.
 namespace
 {
     using ww::build::HopWorth;
@@ -378,6 +379,7 @@ namespace
         bool isOriginBlocked{};
         float cost{3.0f};
         const char *otherOption{};  // of another slot
+        bool isBetweenAreas{};
     };
 
     std::vector<HopCase> hopCases()
@@ -409,6 +411,14 @@ namespace
             {"gate on a morph",               5, kEast, "Open", false, kEdge, true},
             {"obstacle in another slot",      5, kEast, "Open", false, kEdge, false, false, 3.0f,
              "Climb-over"},
+            {"door between areas, east",      5, kEast, "Open", false, kWalk, false, false, 3.0f,
+             nullptr, true},
+            {"door between areas, west",      5, kWest, "Open", false, kWalk, false, false, 3.0f,
+             nullptr, true},
+            {"door between areas, gated",     5, kEast, "Open", true, kWalk, false, false, 3.0f,
+             nullptr, true},
+            {"33 tiles, between areas",       5, {0, 0, 33, 0}, "Open", false, kEdge, false, false,
+             3.0f, nullptr, true},
         };
     }
 
@@ -439,14 +449,23 @@ namespace
         }
         table.locs[c.isOnMorph ? kMorph : kLoc].options.push_back({kClicked, c.option});
 
-        const auto clipAt = [&c](int x, int y, int plane) -> std::uint32_t
+        const auto isBlockedAt = [&c](int x, int y)
         {
-            const bool isBlocked = c.isOriginBlocked && x == c.hop[0] && y == c.hop[1];
+            return c.isOriginBlocked && x == c.hop[0] && y == c.hop[1];
+        };
+        const auto clipAt = [&](int x, int y, int plane) -> std::uint32_t
+        {
+            const bool isBlocked = isBlockedAt(x, y);
             const bool isWalled = x == 0 && y >= -c.halfLength && y <= c.halfLength;
             const std::uint32_t wall = isWalled ? static_cast<std::uint32_t>(CLIP_WALL_E) : 0u;
             return plane != 0 || isBlocked ? wall | ww::format::CLIP_BLOCKED : wall;
         };
-        return ww::build::judgeHop(clipAt, t, hasDefinitions ? &table : nullptr);
+        const auto areaAt = [&](int x, int y, int plane) -> std::int32_t
+        {
+            const std::int32_t side = c.isBetweenAreas && x > 0 ? 1 : 0;
+            return plane != 0 || isBlockedAt(x, y) ? -1 : side;
+        };
+        return ww::build::judgeHop(clipAt, areaAt, t, hasDefinitions ? &table : nullptr);
     }
 
     int checkHopRule()

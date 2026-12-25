@@ -1313,6 +1313,16 @@ namespace
             && (span > 1 || tx.objectId == 9300 || tx.objectId == 37703);
     }
 
+    // Whether a hop of 32 tiles or less leads from one area to another.
+    bool isBetweenAreas(ww::runtime::WorldView &view, const ww::format::TransitionRecord &tx)
+    {
+        constexpr std::int32_t kLongHopTiles = 32;
+        return std::max(std::abs(tx.destX - tx.originX), std::abs(tx.destY - tx.originY))
+                   <= kLongHopTiles
+            && view.areaAt(tx.originX, tx.originY, tx.originPlane)
+                != view.areaAt(tx.destX, tx.destY, tx.destPlane);
+    }
+
     // Whether the planner's route across Varrock's east gate uses it.
     bool plansThroughEastGate(const ww::format::ArtifactReader &reader,
                               ww::runtime::PathAssembler &assembler,
@@ -1394,8 +1404,9 @@ namespace
     // Varrock's east gate: excluded transitions, disabled moves, avoid areas
     // and a requirement each refuse it, and a walk that does not ask for gates
     // (an instance's) takes none. Over every gate: the ones in the Wilderness
-    // go when it is avoided, the members-only ones on a free-to-play query, and
-    // none is an obstacle whose requirement the data lacks.
+    // go when it is avoided, the members-only ones on a free-to-play query,
+    // none is an obstacle whose requirement the data lacks, and no short one
+    // starts in another area than it ends in.
     CaseResult gateRules(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
                          ww::runtime::PathAssembler &assembler, const char *wwaPath)
     {
@@ -1417,6 +1428,11 @@ namespace
                         [&](std::uint32_t i) { return isUngatedObstacle(txs[i]); }))
         {
             return fail("an obstacle with no requirement counts as a gate");
+        }
+        if (std::any_of(all.begin(), all.end(),
+                        [&](std::uint32_t i) { return isBetweenAreas(view, txs[i]); }))
+        {
+            return fail("a door between two areas counts as a gate inside one");
         }
         if (walksThroughEastGate(view, search, ww::runtime::WalkFence{}))
         {

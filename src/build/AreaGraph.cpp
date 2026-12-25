@@ -400,8 +400,9 @@ namespace ww::build
                 }
 
                 // Only looked at for an edge from the destination area itself.
+                const auto areaAt = [&map](int x, int y, int plane) { return map.areaAt(x, y, plane); };
                 const HopWorth intraWorth = fromAreas.contains(destArea)
-                    ? judgeHop(clipAccessor(lookup), t, opTable) : HopWorth::Edge;
+                    ? judgeHop(clipAccessor(lookup), areaAt, t, opTable) : HopWorth::Edge;
                 if (emitEdges(fromAreas, destArea, intraWorth, i, t, outEdges, report))
                 {
                     ++report.resolvedTransitions;
