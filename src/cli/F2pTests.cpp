@@ -453,7 +453,8 @@ namespace
     }};
 
     // Both sides of edges that are easy to get wrong by a few tiles.
-    constexpr std::array<TestTile, 12> kEdgeTiles = {{
+    constexpr std::array<TestTile, 13> kEdgeTiles = {{
+        {"Karamja Volcano", 2856, 3167, 0, true},
         {"Crandor", 2834, 3258, 0, true},
         {"Crandor, south end", 2851, 3240, 0, true},
         {"Edgeville resource dungeon, east part", 1121, 4570, 0, true},
