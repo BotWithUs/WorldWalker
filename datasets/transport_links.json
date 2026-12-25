@@ -43439,7 +43439,8 @@
     "option_index": 0,
     "dest_x": 2458,
     "dest_y": 3185,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 900
   },
   {
     "name": "Dungeon entrances",
@@ -43805,7 +43806,8 @@
     "option_index": 0,
     "dest_x": 3429,
     "dest_y": 3233,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 500
   },
   {
     "name": "Dungeon entrances",
@@ -44000,7 +44002,8 @@
     "option_index": 0,
     "dest_x": 3749,
     "dest_y": 2973,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "extra_cost": 300
   },
   {
     "name": "Dungeon entrances",
@@ -44411,7 +44414,7 @@
     "dest_x": 2730,
     "dest_y": 3713,
     "dest_plane": 0,
-    "extra_cost": 250
+    "extra_cost": 1000
   },
   {
     "name": "Dungeon entrances",

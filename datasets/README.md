@@ -2190,9 +2190,12 @@ the house, so the player should come up inside, at 2569,3268, the tile that
 mirrors the stand tile below. The row used to land on the ladder's own tile,
 which the bake moved to 2569,3266, out in the street: a way through the wall.
 
-**Extra cost.** Two of the exits would have made a cave the shortest walk
-between two other places. `extra_cost` keeps them open for a player inside
-without that: 2339 (500) and 2455 (250).
+**Extra cost.** Five of the exits are in caves with another way in, and would
+have replaced walks between two outside places by a walk through the cave.
+`extra_cost` keeps them open for a player inside without that: 2339 (500), 2381
+(900), 2409 (500), 2424 (300) and 2455 (1000). It is a preference, not a gate:
+where two outside places had no walk between them at all, one through the cave
+is now found, and the ways into these caves carry no condition of their own.
 
 **Left out on purpose:** 2223 (Ogre Enclave exit 32494 at 2598,9470: it makes
 the enclave a way through from the Gu'Tanoth market, and its way in, row 2222,
