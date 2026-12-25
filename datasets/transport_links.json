@@ -118300,5 +118300,43 @@
         "wait": 6
       }
     ]
+  },
+  {
+    "name": "Open",
+    "object_id": 3506,
+    "x": 3444,
+    "y": 3458,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3444,
+    "dest_y": 3457,
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2355,
+        "value": 5
+      }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 3507,
+    "x": 3443,
+    "y": 3458,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3443,
+    "dest_y": 3457,
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2355,
+        "value": 5
+      }
+    }
   }
 ]

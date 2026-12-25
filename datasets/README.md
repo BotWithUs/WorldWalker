@@ -2103,6 +2103,22 @@ door deriver already crosses 3507 both ways and 3506 northward. The row held
 3506's north tile, so the deriver left out the way south; without the row it
 makes that one too.
 
+**The way in needs Nature Spirit started.** The monk beside the gate turns back
+players who have not started the quest. Two rows at the end of
+`transport_links.json`, one per leaf, cross north to south with
+`varp_at_least` 2355 >= 5. The cache's entry for Nature Spirit names varp 2355
+as its one progress variable, from 5 (started) to 110 (done). Each row stands on
+its leaf's north tile and so takes the place of the derived crossing from there.
+
+- **Only north to south is gated.** The monk lets everyone out, so the two
+  crossings south to north stay derived and free.
+- **A host that does not report varp 2355 has the gate shut southward**: the varp
+  reads 0, and walks go round by the way in to the east.
+- The same pair of leaves also stands at 3891-3892,7618. That copy has no rows.
+- **Not verified live:** that the gate opens at exactly 5. The player may first
+  have to speak to the monk; until then the game refuses the click and the walk
+  plans again.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a

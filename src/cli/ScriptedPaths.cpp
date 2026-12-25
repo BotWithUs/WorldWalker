@@ -1021,40 +1021,77 @@ namespace
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
 
+    // Whether a row asks for exactly what the swamp gate's monk does: Nature
+    // Spirit started, varp 2355 at 5 or more, and nothing else.
+    bool needsNatureSpirit(const ww::format::ArtifactReader &reader,
+                           const ww::format::TransitionRecord &tx)
+    {
+        constexpr std::int32_t kNatureSpiritVarp = 2355;
+        constexpr std::int32_t kNatureSpiritStarted = 5;
+        const auto reqs = reader.requirements();
+        if (tx.requirementCount != 1u || tx.requirementStart >= reqs.size())
+        {
+            return false;
+        }
+        const ww::format::RequirementRecord &req = reqs[tx.requirementStart];
+        return static_cast<ww::data::RequirementKind>(req.kind)
+                == ww::data::RequirementKind::VarpAtLeast
+            && req.id == kNatureSpiritVarp && req.amount == kNatureSpiritStarted;
+    }
+
+    // What is wrong with the rows of one swamp gate leaf, nullptr when nothing
+    // is. The leaf's copy at 3891-3892,7618 is another place and not looked at.
+    const char *swampLeafFault(const ww::format::ArtifactReader &reader,
+                               std::int32_t objectId, std::int32_t leafX)
+    {
+        constexpr std::int32_t kNorthY = 3458;
+        constexpr std::int32_t kCopyMinY = 7000;
+        int southward = 0;
+        int northward = 0;
+        for (const ww::format::TransitionRecord &tx :
+             reader.transitions().first(reader.bakedTransitions()))
+        {
+            if (tx.objectId != objectId || tx.originY >= kCopyMinY)
+            {
+                continue;
+            }
+            const bool isSouthward = tx.originY == kNorthY && tx.destY == kNorthY - 1;
+            const bool isNorthward = tx.originY == kNorthY - 1 && tx.destY == kNorthY;
+            if (tx.originX != leafX || tx.destX != leafX || !(isSouthward || isNorthward))
+            {
+                return "a gate row lands away from the gate";
+            }
+            if (isSouthward && !needsNatureSpirit(reader, tx))
+            {
+                return "a way in does not need Nature Spirit started";
+            }
+            if (isNorthward && tx.requirementCount != 0u)
+            {
+                return "a way out has a requirement";
+            }
+            southward += isSouthward ? 1 : 0;
+            northward += isNorthward ? 1 : 0;
+        }
+        return southward == 1 && northward == 1 ? nullptr
+                                                : "a leaf is not crossed once each way";
+    }
+
     // Category 10 - a named route: past the Mort Myre swamp gate. A dataset row
     // once landed its east leaf 3506 at 3431,3328, 130 tiles off, so walks into
     // the swamp were planned as one click on the gate. Both leaves must cross
-    // the gate one tile either way, and a walk to that tile must cost what the
-    // ground between needs. Fails, never skips, when a crossing is missing.
+    // the gate one tile either way, in only with Nature Spirit started and out
+    // freely, and a walk to that tile must cost what the ground between needs.
+    // Fails, never skips, when a crossing is missing.
     CaseResult swampGate(const ww::format::ArtifactReader &reader,
                          ww::runtime::PathAssembler &assembler)
     {
         struct Leaf { std::int32_t objectId; std::int32_t x; };
         constexpr Leaf kLeaves[] = {{3506, 3444}, {3507, 3443}};
-        constexpr std::int32_t kNorthY = 3458;
-        const auto baked = reader.transitions().first(reader.bakedTransitions());
         for (const Leaf &leaf : kLeaves)
         {
-            bool isCrossedSouth = false;
-            bool isCrossedNorth = false;
-            for (const ww::format::TransitionRecord &tx : baked)
+            if (const char *fault = swampLeafFault(reader, leaf.objectId, leaf.x))
             {
-                if (tx.objectId != leaf.objectId || tx.originX != leaf.x)
-                {
-                    continue;
-                }
-                const bool isSouthward = tx.originY == kNorthY && tx.destY == kNorthY - 1;
-                const bool isNorthward = tx.originY == kNorthY - 1 && tx.destY == kNorthY;
-                if (tx.destX != leaf.x || !(isSouthward || isNorthward))
-                {
-                    return {"swamp_gate", Outcome::Fail, "a gate row lands away from the gate"};
-                }
-                isCrossedSouth = isCrossedSouth || isSouthward;
-                isCrossedNorth = isCrossedNorth || isNorthward;
-            }
-            if (!isCrossedSouth || !isCrossedNorth)
-            {
-                return {"swamp_gate", Outcome::Fail, "a leaf is not crossed both ways"};
+                return {"swamp_gate", Outcome::Fail, fault};
             }
         }
         ww::runtime::Plan plan;
