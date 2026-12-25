@@ -451,6 +451,164 @@ namespace
         {"Mage Training Arena", 3363, 3309, 0, false},
     }};
 
+    // Both sides of edges that are easy to get wrong by a few tiles.
+    constexpr std::array<TestTile, 12> kEdgeTiles = {{
+        {"Crandor", 2834, 3258, 0, true},
+        {"Crandor, south end", 2851, 3240, 0, true},
+        {"Edgeville resource dungeon, east part", 1121, 4570, 0, true},
+        {"path below Death Plateau, the way up from Burthorpe", 2833, 3580, 0, true},
+        {"path below Death Plateau, east bend", 2847, 3579, 0, true},
+        {"Hollow Hill, north end", 3470, 1727, 0, true},
+        {"Paterdomus, temple east side", 3425, 3485, 0, true},
+        {"Death Plateau, above the path (west)", 2833, 3594, 0, false},
+        {"Death Plateau, above the path (east)", 2847, 3583, 0, false},
+        {"Hollow Hill cave", 3470, 1728, 0, false},
+        {"Catherby side of White Wolf Mountain", 2862, 3431, 0, false},
+        {"Morytania side of Paterdomus", 3428, 3485, 0, false},
+    }};
+
+    // One standable tile in every other listed box, so that a box that is dropped
+    // or moved away is noticed even where no crossing of the map leads. These are
+    // tiles the wiki gives on the page of a place it lists as free.
+    constexpr std::array<TestTile, 68> kWikiPlaceTiles = {{
+        {"Paterdomus and Silvarea east end", 3406, 3483, 2, true},
+        {"Asgarnia and Misthalin south coast", 2994, 3116, 0, true},
+        {"Lumbridge Swamp east / Al Kharid west", 3228, 3148, 0, true},
+        {"Taverley west (south)", 2876, 3417, 0, true},
+        {"Daemonheim peninsula", 3449, 3714, 0, true},
+        {"Crandor", 2838, 3266, 0, true},
+        {"Dwarven Mine", 2984, 9807, 0, true},
+        {"Hammerspike's hangout", 2967, 9811, 0, true},
+        {"Mining Guild", 3019, 9739, 0, true},
+        {"Edgeville Dungeon", 3082, 9916, 0, true},
+        {"Varrock Sewers", 3226, 9903, 0, true},
+        {"Varrock Sewers (moss giants and red spiders)", 3157, 9905, 0, true},
+        {"Phoenix Gang Hideout", 3237, 9769, 0, true},
+        {"Varrock Sewers (south-west tunnel)", 3220, 9865, 0, true},
+        {"Draynor Sewers", 3083, 9673, 0, true},
+        {"Forinthry Dungeon (north)", 3020, 10140, 0, true},
+        {"Forinthry Dungeon (south)", 3077, 10059, 0, true},
+        {"Lava Maze Dungeon (east part)", 3067, 10255, 0, true},
+        {"Paterdomus mausoleum (to the Holy barrier)", 3405, 9904, 0, true},
+        {"War's Retreat", 3292, 10126, 0, true},
+        {"King Black Dragon's Lair", 2272, 4696, 0, true},
+        {"City of Um troll cave", 1185, 2021, 0, true},
+        {"Christmas Village", 5203, 9798, 0, true},
+        {"Dwarven Mine resource dungeon", 1041, 4575, 0, true},
+        {"Edgeville Dungeon resource dungeon", 1106, 4577, 0, true},
+        {"Karamja Volcano resource dungeon", 1164, 4569, 0, true},
+        {"Mining Guild resource dungeon", 1055, 4515, 0, true},
+        {"Rune Essence mine", 2911, 4831, 0, true},
+        {"Falador Mole Lair", 1737, 5236, 0, true},
+        {"Runecrafting Guild", 1697, 5469, 0, true},
+        {"Ashdale Caves", 3903, 6795, 0, true},
+        {"Hetty's basement", 3168, 4519, 0, true},
+        {"Doric's cave", 1558, 5984, 0, true},
+        {"Old Tower (library side)", 1697, 6174, 0, true},
+        {"Old Tower (last chamber)", 1633, 6242, 0, true},
+        {"Troll cave (Taverley)", 1433, 4451, 0, true},
+        {"Asylum (Broken Home)", 2975, 6175, 0, true},
+        {"Deep Wilderness Dungeon", 3020, 10322, 0, true},
+        {"Asgarnian Ice Dungeon golden egg cave", 3933, 5080, 0, true},
+        {"Fort Forinthry Grove Cave", 3873, 5094, 0, true},
+        {"Highweald Ruins", 3488, 8092, 0, true},
+        {"Heist Lobby", 2597, 1065, 0, true},
+        {"Fist of Guthix (bank)", 1705, 5599, 0, true},
+        {"Fist of Guthix (waiting area)", 1632, 5600, 0, true},
+        {"Fist of Guthix (arena)", 1664, 5696, 0, true},
+        {"Cabbage Facepunch Bonanza", 3168, 9695, 0, true},
+        {"Tutorial Island", 3811, 4251, 0, true},
+        {"Tutorial Island (underground)", 3679, 4321, 0, true},
+        {"Sunken Tutorial Island", 5217, 794, 0, true},
+        {"Central Bank (Behind the Scenes)", 1049, 5482, 0, true},
+        {"Christmas tree farm", 4984, 9867, 0, true},
+        {"Empyrean Citadel", 3776, 4410, 0, true},
+        {"Blooming Burrow (Land of Glades)", 3827, 4930, 0, true},
+        {"Harvest Hollow (Land of Harvest)", 647, 1740, 0, true},
+        {"Clan Wars arena (north)", 2912, 5664, 0, true},
+        {"Clan Wars arena (west)", 2720, 5568, 0, true},
+        {"Clan Wars arena (far north)", 2880, 5920, 0, true},
+        {"Clan Wars arena (north-west)", 2784, 5952, 0, true},
+        {"Clan Wars arena (east)", 2912, 5536, 0, true},
+        {"Water altar", 3487, 4831, 0, true},
+        {"Earth altar", 2655, 4831, 0, true},
+        {"Mind altar", 2783, 4831, 0, true},
+        {"Yeti Town (Land of Snow)", 5024, 9626, 0, true},
+        {"Ashdale", 2494, 2688, 0, true},
+        {"City of Um", 1065, 1725, 1, true},
+        {"Havenhythe west (south)", 3489, 1468, 0, true},
+        {"Havenhythe west (Wendlewick)", 3480, 1553, 0, true},
+        {"Havenhythe west (Hollow Hill)", 3517, 1693, 0, true},
+    }};
+
+    // The same for boxes the wiki gives no tile for: the tile nearest the middle
+    // of the box. They notice a lost box, they are no proof that it is free.
+    constexpr std::array<TestTile, 63> kBoxTiles = {{
+        {"Misthalin east bank strip (Kharid-et)", 3425, 3181, 0, true},
+        {"Misthalin east bank strip (Al Kharid to Exam Centre)", 3406, 3273, 0, true},
+        {"Misthalin east bank strip (river edge)", 3414, 3299, 0, true},
+        {"Misthalin east bank strip (north)", 3402, 3515, 0, true},
+        {"Kharid-et south approach", 3405, 3151, 0, true},
+        {"Al Kharid south-west corner", 3280, 3134, 0, true},
+        {"Al Kharid south rows", 3317, 3135, 0, true},
+        {"Al Kharid south-east corner", 3331, 3150, 0, true},
+        {"Al Kharid south-east corner (lower)", 3329, 3141, 0, true},
+        {"Het's Oasis south (west edge)", 3357, 3151, 0, true},
+        {"Het's Oasis south", 3373, 3142, 0, true},
+        {"Het's Oasis south (tip)", 3372, 3136, 0, true},
+        {"Kharid-et south strip", 3411, 3144, 0, true},
+        {"Kharid-et south strip (lower)", 3404, 3142, 0, true},
+        {"Citharede Abbey east side", 3458, 3166, 0, true},
+        {"Al Kharid south strip", 3284, 3146, 0, true},
+        {"Taverley west (middle)", 2869, 3442, 0, true},
+        {"Taverley upstairs (house by the lake)", 2875, 3417, 1, true},
+        {"Taverley west (lake side)", 2860, 3409, 0, true},
+        {"Burthorpe west slope", 2824, 3570, 0, true},
+        {"Path below Death Plateau (middle)", 2836, 3584, 0, true},
+        {"Path below Death Plateau (east)", 2843, 3580, 0, true},
+        {"Path below Death Plateau (south-east)", 2849, 3578, 0, true},
+        {"Elvarg's lair (Crandor and Karamja Dungeon)", 2843, 9609, 0, true},
+        {"Blue Moon Inn cellar", 3235, 9801, 0, true},
+        {"Varrock west bank vault", 3191, 9826, 0, true},
+        {"Lumbridge Castle cellar", 3213, 9620, 0, true},
+        {"Draynor Manor basements", 3097, 9766, 0, true},
+        {"Asgarnian Ice Dungeon (west)", 2998, 9569, 0, true},
+        {"Asgarnian Ice Dungeon (east)", 3042, 9579, 0, true},
+        {"Lumbridge Catacombs", 3942, 5512, 0, true},
+        {"Mage Arena bank", 2538, 4716, 0, true},
+        {"Burthorpe mine", 2276, 4512, 0, true},
+        {"Burthorpe Troll Cave", 2209, 4384, 0, true},
+        {"Melzar's Maze", 2902, 9585, 0, true},
+        {"Crafting Guild Mine", 2915, 6426, 0, true},
+        {"Iron Enclave", 2274, 2657, 0, true},
+        {"Betty's basement", 3229, 4511, 0, true},
+        {"Old Tower (spellcasting chamber)", 1632, 6177, 0, true},
+        {"Old Tower (shrine room)", 1694, 6112, 0, true},
+        {"Old Tower (stairwell)", 1629, 6110, 0, true},
+        {"The Skullery", 1441, 4704, 0, true},
+        {"Witch's House basement", 2777, 9750, 0, true},
+        {"Zamorakian Crypt", 2653, 5983, 0, true},
+        {"Silverlight Crypt", 2593, 5982, 1, true},
+        {"Blighted Cave", 3423, 7893, 0, true},
+        {"Sunken Tutorial Island cavern", 5471, 740, 0, true},
+        {"Violet's house", 5151, 9953, 0, true},
+        {"Sunlight Sands (Land of Sunlight)", 606, 5212, 1, true},
+        {"Runespan (lower level)", 3967, 6079, 1, true},
+        {"Runespan (middle level, island 1)", 4155, 6101, 1, true},
+        {"Runespan (middle level, island 2)", 4179, 6092, 1, true},
+        {"Runespan (middle level, island 3)", 4173, 6066, 1, true},
+        {"Runespan (middle level, island 4)", 4142, 6058, 1, true},
+        {"Runespan (middle level, island 5)", 4136, 6080, 1, true},
+        {"Runespan (middle level, island 6)", 4127, 6101, 1, true},
+        {"Runespan (middle level, island 15)", 4173, 6110, 1, true},
+        {"Runespan (middle level, island 29)", 4196, 6047, 1, true},
+        {"Runespan (middle level, island 33)", 4176, 6040, 1, true},
+        {"Runespan (middle level, island 44)", 4119, 6062, 1, true},
+        {"Air altar", 2844, 4831, 0, true},
+        {"Fire altar", 2587, 4837, 0, true},
+        {"Body altar", 2520, 4839, 0, true},
+    }};
+
     int checkTiles(const F2pLand &land, std::span<const TestTile> tiles)
     {
         int failures = 0;
@@ -515,6 +673,65 @@ namespace
         return failures;
     }
 
+    // Single crossings only members can take, of objects that are free elsewhere
+    // or that stand on members land too: named by object and tile.
+    struct MembersCrossing
+    {
+        const char *name;
+        int32_t objectId;
+        int32_t x;
+        int32_t y;
+    };
+
+    constexpr std::array<MembersCrossing, 28> kMembersCrossings = {{
+        {"Falador wall, grapple", 213, 3006, 3394},
+        {"Falador wall, grapple", 213, 3006, 3395},
+        {"Falador wall, grapple", 214, 3005, 3392},
+        {"Falador wall, grapple", 214, 3005, 3393},
+        {"Lava Maze centre gate", 1596, 3071, 3861},
+        {"Lava Maze centre gate", 1596, 3072, 3861},
+        {"Lava Maze centre gate", 1597, 3071, 3860},
+        {"Lava Maze centre gate", 1597, 3072, 3860},
+        {"magic axe hut door", 2557, 3190, 3957},
+        {"magic axe hut door", 2557, 3190, 3958},
+        {"magic axe hut door", 2557, 3191, 3962},
+        {"magic axe hut door", 2557, 3191, 3963},
+        {"Elite Dungeons chest", 5992, 3505, 3688},
+        {"fence south of Varrock", 9300, 3230, 3330},
+        {"fence south of Varrock", 9300, 3230, 3331},
+        {"Varrock Museum gate", 24536, 3261, 3446},
+        {"Varrock Museum gate", 24536, 3261, 3447},
+        {"Pirates' Hideout door", 65717, 3037, 3956},
+        {"Pirates' Hideout door", 65717, 3038, 3956},
+        {"Pirates' Hideout door", 65717, 3041, 3959},
+        {"Pirates' Hideout door", 65717, 3041, 3960},
+        {"Pirates' Hideout door", 65717, 3044, 3956},
+        {"Pirates' Hideout door", 65717, 3045, 3956},
+        {"Taverley stepping stones", 96784, 2883, 3402},
+        {"Taverley stepping stones", 96784, 2883, 3410},
+        {"Zanaris shed door", 118019, 3201, 3169},
+        {"Zanaris shed door", 118019, 3202, 3168},
+        {"Zanaris shed door", 118019, 3202, 3169},
+    }};
+
+    int checkShippedMembersCrossings(const ww::data::LoadedDatasets &bake)
+    {
+        const auto &rows = bake.model.transitions;
+        int failures = 0;
+        for (const MembersCrossing &c : kMembersCrossings)
+        {
+            const auto isIt = [&](const ww::data::Transition &t)
+            { return t.objectId == c.objectId && t.originX == c.x && t.originY == c.y && t.originPlane == 0; };
+            const bool isThere = std::any_of(rows.begin(), rows.end(), isIt);
+            const bool isFlagged = std::all_of(rows.begin(), rows.end(), [&](const ww::data::Transition &t)
+                                               { return !isIt(t) || t.membersOverride == 1; });
+            failures += expect(isThere && isFlagged, std::string("shipped: ") + c.name + " from "
+                                                         + tileText(c.x, c.y, 0)
+                                                         + (isThere ? " must be flagged members" : " has no row"));
+        }
+        return failures;
+    }
+
     // Lodestones carry the cache enums' verdict, and a free one lands on
     // free land. Spells the cache marks members carry the flag even where
     // they land on free land (the generator's whole reason to exist).
@@ -565,7 +782,11 @@ namespace
             const F2pLand land = landOf(bake.f2pZones);
             failures += checkTiles(land, kTestTiles);
             failures += checkTiles(land, kIndependentTiles);
+            failures += checkTiles(land, kEdgeTiles);
+            failures += checkTiles(land, kWikiPlaceTiles);
+            failures += checkTiles(land, kBoxTiles);
             failures += checkShippedMembersObjects(bake);
+            failures += checkShippedMembersCrossings(bake);
             failures += checkShippedTeleports(ww::data::loadGlobalTeleports(dir.string()), land);
             std::printf("f2p: shipped datasets %zu zones, %zu holes\n", bake.f2pZones.zones.size(),
                         bake.f2pZones.holes.size());
