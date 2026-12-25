@@ -1153,6 +1153,8 @@ namespace
             return {"elemental_altars", Outcome::Fail, "an altar row is missing or misplaced"};
         }
         return {"elemental_altars", Outcome::Pass, nullptr};
+    }
+
     struct Spot
     {
         std::int32_t x, y, plane;
