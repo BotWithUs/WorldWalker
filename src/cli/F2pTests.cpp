@@ -406,7 +406,7 @@ namespace
     // TRAIL_COMPASS_COORDINATES_F2P_ONLY (the clue tiles a free player can be
     // sent to), landings of crossings into places the wiki lists as free, and
     // the members ground next to them (docs/f2p-zones.md).
-    constexpr std::array<TestTile, 41> kIndependentTiles = {{
+    constexpr std::array<TestTile, 42> kIndependentTiles = {{
         {"free clue tile, Fort Forinthry", 3289, 3530, 0, true},
         {"free clue tile, Fort Forinthry north", 3292, 3574, 0, true},
         {"free clue tile, Fort Forinthry north-east", 3339, 3572, 0, true},
@@ -420,6 +420,7 @@ namespace
         {"Grotworm Lair, first level exit", 1207, 6370, 0, true},
         {"Mystic's Camp", 2954, 9675, 0, true},
         {"Clan Wars free-for-all", 3007, 5511, 0, true},
+        {"Clan Wars free-for-all, up a ladder", 2836, 5584, 1, true},
         {"Stronghold of Security, first floor", 1859, 5243, 0, true},
         {"Stronghold of Security, second floor", 2042, 5245, 0, true},
         {"Stronghold of Security, third floor", 2123, 5252, 0, true},
