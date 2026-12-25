@@ -521,14 +521,13 @@ namespace
     // Free ground a free player can enter and not walk out of (one-way in the
     // game, or a crossing this map does not have). docs/f2p-zones.md, "Places
     // without a way back", has the reason for each.
-    constexpr std::array<WwTile, 13> kNoWayBack = {{
+    constexpr std::array<WwTile, 12> kNoWayBack = {{
         {3055, 3903, 0},                                    // Wilderness north of the fence
         {1020, 1700, 0}, {1047, 1790, 0}, {1157, 1700, 0}, {1020, 1776, 0},  // City of Um
         {416, 661, 0}, {402, 650, 0}, {420, 682, 0},        // Death's office
         {2529, 4714, 0},                                    // Mage Arena bank
         {512, 1664, 0}, {577, 1664, 0},                     // Harvest Hollow
         {3082, 3572, 0},                                    // hut over a members dungeon
-        {2826, 3522, 1},                                    // Burthorpe, upper floor
     }};
 
     // Smaller cut-off pieces are corners behind furniture, not places.

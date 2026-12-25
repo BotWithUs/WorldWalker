@@ -9,7 +9,7 @@ Draft of 2026-10-07. Files in this directory:
 ## Check of 2026-12-24 against other sources
 
 This section replaces what the draft below says wherever the two differ. The table now has
-159 zones and 13 holes.
+159 zones and 14 holes.
 
 **Sources the draft did not use:**
 
@@ -112,6 +112,7 @@ crossing in the map, so what changes there is walking inside them.
 | Edgeville Dungeon's Wilderness part, Lava Maze Dungeon west, Wilderness Agility Course, beyond the Holy barrier | the page says that part is members |
 | Karamja, Kharidian Desert, White Wolf Mountain, River Salve | the free part is listed, the rest is members |
 | Underground pig pens | `members = No`, but the quest that leads there is members. The page contradicts itself |
+| White Wolf Mountain, north end of the top (plane 1, 2826..2857 x 3520..3526) | lay inside the Burthorpe box by mistake; the cave and the rock slide there are members. Now a hole |
 | Thieves' Guild | the trapdoor into it is members |
 | Shooting Star, Evil Tree | events that move about, not places |
 
@@ -135,7 +136,6 @@ Village was cut in two. Places without any crossing in the map cannot be judged 
 | Wilderness north of the fence (3055,3903) | the map lacks the three gates of the fence (2974,3904; 3224,3904; 3336,3896), for members too. The table is right, the map is not |
 | City of Um, Death's office, Harvest Hollow, Mage Arena bank | left by a portal or a talk the map does not have |
 | the hut at 3082,3572 | its ladder leads to a members dungeon |
-| Burthorpe, upper floor (2826,3522) | the stairs down start one tile outside the listed floor |
 
 ### Members crossings, found from the other side
 

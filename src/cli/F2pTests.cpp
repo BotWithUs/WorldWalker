@@ -453,7 +453,7 @@ namespace
     }};
 
     // Both sides of edges that are easy to get wrong by a few tiles.
-    constexpr std::array<TestTile, 13> kEdgeTiles = {{
+    constexpr std::array<TestTile, 15> kEdgeTiles = {{
         {"Karamja Volcano", 2856, 3167, 0, true},
         {"Crandor", 2834, 3258, 0, true},
         {"Crandor, south end", 2851, 3240, 0, true},
@@ -467,6 +467,8 @@ namespace
         {"Hollow Hill cave", 3470, 1728, 0, false},
         {"Catherby side of White Wolf Mountain", 2862, 3431, 0, false},
         {"Morytania side of Paterdomus", 3428, 3485, 0, false},
+        {"White Wolf Mountain, north end of the top", 2826, 3522, 1, false},
+        {"White Wolf Mountain, by the rock slide", 2839, 3521, 1, false},
     }};
 
     // One standable tile in every other listed box, so that a box that is dropped

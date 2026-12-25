@@ -1894,6 +1894,17 @@
       "plane_max": 1,
       "source": "https://runescape.wiki/w/Love_Story",
       "note": "The ladder up (52833 at 3140,3305) has only a members option in the cache; wiki: it cannot be climbed on a free world."
+    },
+    {
+      "name": "White Wolf Mountain (north end of the top)",
+      "min_x": 2826,
+      "min_y": 3520,
+      "max_x": 2857,
+      "max_y": 3526,
+      "plane_min": 1,
+      "plane_max": 1,
+      "source": "https://runescape.wiki/w/White_Wolf_Mountain + https://runescape.wiki/w/Cave_(White_Wolf_Mountain) + https://runescape.wiki/w/Rock_slide",
+      "note": "The mountain top is plane 1 and runs on under Burthorpe's box. Its cave (104423) and its rock slide are members=Yes; the wiki calls the mountain the border between the free and members areas."
     }
   ]
 }
