@@ -807,7 +807,8 @@
     "option_index": 0,
     "dest_x": 3144,
     "dest_y": 3514,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Climb-into",
@@ -820,7 +821,36 @@
     "option_index": 0,
     "dest_x": 3138,
     "dest_y": 3516,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Broken railing (Draynor Manor)",
+    "object_id": 37703,
+    "x": 3083,
+    "y": 3353,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3084,
+    "dest_y": 3353,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Broken railing (Draynor Manor)",
+    "object_id": 37703,
+    "x": 3084,
+    "y": 3353,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3083,
+    "dest_y": 3353,
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Jump across",
@@ -8719,7 +8749,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8764,7 +8795,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8809,7 +8841,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8850,7 +8883,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8891,7 +8925,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8932,7 +8967,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8973,7 +9009,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9018,7 +9055,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9063,7 +9101,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9104,7 +9143,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9149,7 +9189,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9198,7 +9239,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9243,7 +9285,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9288,7 +9331,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9333,7 +9377,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9378,7 +9423,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9423,7 +9469,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9464,7 +9511,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9505,7 +9553,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9546,7 +9595,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9595,7 +9645,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9640,7 +9691,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9685,7 +9737,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9730,7 +9783,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9775,7 +9829,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9820,7 +9875,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9865,7 +9921,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9906,7 +9963,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9947,7 +10005,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9988,7 +10047,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Spirit tree re-rooter",
@@ -34317,7 +34377,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 27)",
@@ -34363,7 +34424,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 35)",
@@ -34409,7 +34471,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 44)",
@@ -34455,7 +34518,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 50)",
@@ -34501,7 +34565,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 13)",
@@ -34547,7 +34612,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 27)",
@@ -34593,7 +34659,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 35)",
@@ -34639,7 +34706,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 44)",
@@ -34685,7 +34753,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 50)",
@@ -34731,7 +34800,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 27 to level 13)",
@@ -35017,7 +35087,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 18)",
@@ -35063,7 +35134,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 27)",
@@ -35109,7 +35181,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 44)",
@@ -35155,7 +35228,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 50)",
@@ -35201,7 +35275,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 13)",
@@ -35247,7 +35322,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 18)",
@@ -35293,7 +35369,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 27)",
@@ -35339,7 +35416,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 35)",
@@ -35385,7 +35463,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 50)",
@@ -35431,7 +35510,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 13)",
@@ -35477,7 +35557,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 18)",
@@ -35523,7 +35604,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 27)",
@@ -35569,7 +35651,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 35)",
@@ -35615,7 +35698,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 44)",
@@ -35661,7 +35745,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Poison Waste Islands",

@@ -2,9 +2,65 @@
 
 Draft of 2026-10-07. Files in this directory:
 
-- `f2p_zones.json` is the deliverable: 51 zones and 9 members holes.
+- `f2p_zones.json` is the deliverable: the draft had 51 zones and 9 members holes.
 - `make_zones.py` regenerates it. The boxes, sources and notes are written there: `python make_zones.py f2p_zones.json`.
 - `check_zones.py` checks the schema, the test points and the lodestones. A tile counts as F2P when it is in some zone and in no hole, with planes taken into account.
+
+## Check of 2026-12-24 against other sources
+
+This section replaces what the draft below says wherever the two differ. The table now has
+100 zones and 13 holes.
+
+**Sources the draft did not use:**
+
+- **The free-to-play map on the wiki** (`File:RuneScape_free_map.png`, version of 17 November
+  2026). It is drawn at one pixel per tile with an outline on 8-tile steps, so it reads as a border:
+  x = pixel + 2154, y = 4016 - pixel. It shows the surface only, and it does not cut out small
+  members places inside free land (Heroes' Guild, Mage Training Arena, Wilderness Agility Course).
+- **Cache enum 16857** `TRAIL_COMPASS_COORDINATES_F2P_ONLY`: the 212 clue tiles a free player can be
+  sent to. The draft's table had 7 of them on members land. Now 1 is left, on Death Plateau (below).
+- **Cache quest table**: which quests are free, and where they start.
+- **Cache object options**: an object can have options that exist for members only.
+- **Wiki object pages** with their own members field and tile.
+- **The walking areas of the bake**: two tiles one can walk between without a gate are the same
+  land for a free player too.
+
+**Free land that was missing, now in the table:**
+
+| land | why it is free |
+|---|---|
+| Fort Forinthry and the Woodcutters' Grove (three holes removed) | inside the free border of the map; four free clue tiles; the fort page: free players "will see the structures they built and can enter the Wilderness through the north gate, but they cannot interact with any of the facilities". The infobox says members because the facilities are. The lodestone stays members. |
+| Havenhythe west of the River Avon (one box of 190 x 200 became five) | free border of the map; about 1,000 wiki points on it, none members. The far end of the bridge (3659,1589) and all beyond stay members. |
+| ground east of Paterdomus; the passage to the Holy barrier | free clue tile (3420,3479); the Silvarea page |
+| the ground around the Wilderness Agility Course (the hole now follows the fence) | free clue tile (2990,3948); no gate |
+| edges of Al Kharid, Het's Oasis, the Kharid-et strip, Taverley, Burthorpe and the path below Death Plateau; Freda's hut | same walking area as the town; inside the free border of the map; Freda's hut is a stage of a free quest |
+| Stronghold of Security, Grotworm Lair level 1, Mystic's Camp and the two Clan Wars arenas, Burthorpe Slayer Cave, Melzar's Maze, the Rift, Death's office, Hammerspike's hangout, Blue Moon Inn cellar, Varrock west bank vault, the troll cave of the City of Um, Christmas Village, five resource dungeons, the rest of the Burthorpe Games Room and of Elvarg's lair, a south-west tunnel of the Varrock Sewers, a Taverley house upstairs | each place is `members = No` on the wiki, and is entered from free land |
+
+**Members ground that was inside the table, now holes:** the upper level of the Wilderness Chaos
+Temple ("Free players will now be moved out of the Chaos Temple upper level in the Wilderness"), the
+upper floor of the Love Story house (the ladder up has only a members option), and the Wendlewick
+fish farm (`members = Yes`).
+
+**Members crossings between two free places.** Geography calls these free, so their rows in
+`transport_links.json` now say `"members": true`: the five Wilderness obelisks (both options are
+members options in the cache), the balloon network, the tunnel under the Grand Exchange wall
+(9311 / 9312) and the broken railing of Draynor Manor (37703).
+
+**Still open. Only the game can settle these; until then each is members land, or stays as noted:**
+
+1. **Death Plateau, the plateau itself** (2864,3589). The free clue list and the map say free; the
+   wiki page says "the plateau itself is inaccessible in free-to-play". Left members. The path below
+   it is free.
+2. **Fort Forinthry.** The page's sentence speaks of players "who build any portion of Fort Forinthry
+   as members". That a player who was never a member can also walk in rests on the map and the clue
+   tiles.
+3. **Crandor, the west beach** (x 2814..2819). "A few tiles" are members; the map draws the whole
+   island as free. Left members.
+4. **Varrock Sewers, the moss giant part** (y >= 9877). Only reached through a members pipe. Left
+   members.
+5. **The cellar under the house at 3244,3383**, the **Mage Arena chamber behind the sparkling pool**
+   (2541,4719) and the **dock west of Wendlewick** beside the fish farm. No source either way. Left
+   members.
 
 ## Method
 
@@ -78,8 +134,8 @@ Each box's `source` and `note` in the JSON hold the same evidence in short form.
 
 | hole | evidence |
 |---|---|
-| Fort Forinthry 3273..3344 x 3523..3577 | `members = Yes`. Lodestone page: "the only members-only lodestone to be located in the free-to-play part of the world" (object 3298,3528). The fort sits in what used to be the Wilderness (Grieving Vale) and is walk-connected to Varrock in the bake, so it is a walk-only members crossing. Bounds come from the fort's walkable tiles. |
-| Woodcutters' Grove, 2 boxes, 3345..3398 x 3523..3590 | `members = Yes`, map 3360,3544, "just outside the east wall" of the fort. |
+| Fort Forinthry 3273..3344 x 3523..3577 (**removed 2026-12-24**) | `members = Yes`. Lodestone page: "the only members-only lodestone to be located in the free-to-play part of the world" (object 3298,3528). The fort sits in what used to be the Wilderness (Grieving Vale) and is walk-connected to Varrock in the bake, so it is a walk-only members crossing. Bounds come from the fort's walkable tiles. |
+| Woodcutters' Grove, 2 boxes, 3345..3398 x 3523..3590 (**removed 2026-12-24**) | `members = Yes`, map 3360,3544, "just outside the east wall" of the fort. |
 | Wilderness Agility Course and its entrance pipe | `members = Yes`, map 2998,3949, entrance 2998,3916. "Logging into the Wilderness agility course in a free to play world will now remove you from the area." Bounds are areas 13998, 13999 and 14001. |
 | Heroes' Guild 2905..2916 x 3510..3517 | `members = Yes`, map square 2910,3513. |
 | Mage Training Arena 3355..3371 x 3298..3324 | `members = Yes`, map 3363,3309. |
@@ -87,7 +143,7 @@ Each box's `source` and `note` in the JSON hold the same evidence in short form.
 
 ## Test points, extra checkpoints and lodestones
 
-This is the output of `python check_zones.py`. Exit code 1 means one expectation failed: the Digsite. See the conflicts below.
+This is the output of `python check_zones.py` for the draft of 2026-10-07. Exit code 1 means one expectation failed: the Digsite. See the conflicts below.
 
 51 zones, 9 holes
 
@@ -225,7 +281,7 @@ failures: 1
 
 | place | verdict | evidence | tag |
 |---|---|---|---|
-| Fort Forinthry | members | Fort `members = Yes`; the lodestone page says it is "the only members-only lodestone to be located in the free-to-play part of the world". The lodestone and the fort are in a hole. | CERTAIN |
+| Fort Forinthry | members (**changed 2026-12-24: the land is free, the lodestone is members**) | Fort `members = Yes`; the lodestone page says it is "the only members-only lodestone to be located in the free-to-play part of the world". The lodestone and the fort are in a hole. | CERTAIN |
 | City of Um | F2P | `members = No`; listed on the Free-to-play page under Necromancy (7 August 2023). | CERTAIN for the city as a whole. INFERRED that the whole 160x150 box, on all planes, is F2P. |
 | Wendlewick | F2P | Wendlewick and the Wendlewick lodestone have `members = No`; Havenhythe was added to F2P on 23 March 2026. | CERTAIN for the town. The box is a GUESS (see below). |
 

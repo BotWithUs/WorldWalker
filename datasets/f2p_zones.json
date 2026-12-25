@@ -1,5 +1,5 @@
 {
-  "comment": "Free-to-play allowlist for the WorldWalker pathfinder, RuneScape 3 (not Old School). Each zone is an axis-aligned box of game tiles (inclusive bounds; x east, y north; plane_min..plane_max) that the RS3 wiki documents as free-to-play land. Any tile not inside a zone, or inside a members_holes box, is treated as members-only, so missing F2P land fails closed (the bot refuses to walk there) rather than routing a free player into members content. Drafted 2026-10-07 from runescape.wiki wikitext plus the walkable-area grid of the shipped worldwalker.wwa; see docs/f2p-zones.md for per-box evidence and doubts.",
+  "comment": "Free-to-play allowlist for the WorldWalker pathfinder, RuneScape 3 (not Old School). Each zone is an axis-aligned box of game tiles (inclusive bounds; x east, y north; plane_min..plane_max) that the RS3 wiki documents as free-to-play land. Any tile not inside a zone, or inside a members_holes box, is treated as members-only, so missing F2P land fails closed (the bot refuses to walk there) rather than routing a free player into members content. Drafted 2026-10-07 from runescape.wiki wikitext plus the walkable-area grid of the shipped worldwalker.wwa; checked 2026-12-24 against cache data and the wiki's free-to-play map; see docs/f2p-zones.md for per-box evidence and doubts.",
   "zones": [
     {
       "name": "Misthalin and Asgarnia core",
@@ -35,6 +35,17 @@
       "note": "River Salve page: location Misthalin; Morytania walkable tiles start at x>=3414 in these rows (measured on the bake)."
     },
     {
+      "name": "Misthalin east bank strip (river edge)",
+      "min_x": 3414,
+      "min_y": 3271,
+      "max_x": 3415,
+      "max_y": 3326,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Free-to-play",
+      "note": "Same walking area as Al Kharid. 'The area south of Paterdomus and north of the Duel Arena is now available to free players' (9 October 2017)."
+    },
+    {
       "name": "Misthalin east bank strip (Digsite)",
       "min_x": 3399,
       "min_y": 3376,
@@ -55,6 +66,17 @@
       "plane_max": 3,
       "source": "https://runescape.wiki/w/Paterdomus + https://runescape.wiki/w/Silvarea + https://runescape.wiki/w/Priest_in_Peril",
       "note": "Paterdomus infobox members=No, location 'Misthalin/Morytania', map 3411,3492; Priest in Peril became F2P on 9 October 2017. Edge x=3416 keeps the temple; the strip x 3417-3426 east of the temple is left out (approximate: the members boundary into Morytania is not mapped on the wiki)."
+    },
+    {
+      "name": "Paterdomus east grounds",
+      "min_x": 3417,
+      "min_y": 3466,
+      "max_x": 3426,
+      "max_y": 3501,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Paterdomus",
+      "note": "Cache enum 16857 (compass clue tiles for free players) holds (3420,3479). Same walking area as the west grounds; the river bank is the border on the wiki map."
     },
     {
       "name": "Misthalin east bank strip (north)",
@@ -99,6 +121,116 @@
       "plane_max": 3,
       "source": "https://runescape.wiki/w/Kharid-et + https://runescape.wiki/w/Kharidian_Desert",
       "note": "North of the members fence; desert tiles connected to the southern desert occur at x<=3358 or y<=3145 here."
+    },
+    {
+      "name": "Al Kharid south-west corner",
+      "min_x": 3278,
+      "min_y": 3133,
+      "max_x": 3283,
+      "max_y": 3135,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Al Kharid south rows",
+      "min_x": 3316,
+      "min_y": 3135,
+      "max_x": 3321,
+      "max_y": 3135,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Al Kharid south-east corner",
+      "min_x": 3329,
+      "min_y": 3144,
+      "max_x": 3333,
+      "max_y": 3157,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Al Kharid south-east corner (lower)",
+      "min_x": 3329,
+      "min_y": 3140,
+      "max_x": 3331,
+      "max_y": 3143,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Het's Oasis south (west edge)",
+      "min_x": 3356,
+      "min_y": 3146,
+      "max_x": 3358,
+      "max_y": 3157,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Het's Oasis south",
+      "min_x": 3359,
+      "min_y": 3139,
+      "max_x": 3388,
+      "max_y": 3145,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Het's Oasis south (tip)",
+      "min_x": 3362,
+      "min_y": 3133,
+      "max_x": 3385,
+      "max_y": 3138,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Kharid-et south strip",
+      "min_x": 3389,
+      "min_y": 3144,
+      "max_x": 3433,
+      "max_y": 3145,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Kharid-et south strip (lower)",
+      "min_x": 3395,
+      "min_y": 3141,
+      "max_x": 3414,
+      "max_y": 3143,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Al Kharid, no gate between; inside the free border of the wiki free-to-play map. The southern desert is a separate walking area."
+    },
+    {
+      "name": "Citharede Abbey east side",
+      "min_x": 3453,
+      "min_y": 3146,
+      "max_x": 3463,
+      "max_y": 3187,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Abbey_of_St._Elspeth_Citharede",
+      "note": "The free border of the wiki map runs east of the abbey, along x=3463."
     },
     {
       "name": "Al Kharid south strip",
@@ -156,6 +288,28 @@
       "note": "Stepped edge: Kandarin tiles reach x=2864 at these rows."
     },
     {
+      "name": "Taverley upstairs (house by the lake)",
+      "min_x": 2872,
+      "min_y": 3414,
+      "max_x": 2878,
+      "max_y": 3420,
+      "plane_min": 1,
+      "plane_max": 1,
+      "source": "https://runescape.wiki/w/Taverley",
+      "note": "members=No. Stairs 2875,3420."
+    },
+    {
+      "name": "Taverley west (lake side)",
+      "min_x": 2858,
+      "min_y": 3402,
+      "max_x": 2864,
+      "max_y": 3414,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Taverley; inside the free border of the wiki map."
+    },
+    {
       "name": "Burthorpe",
       "min_x": 2826,
       "min_y": 3520,
@@ -165,6 +319,72 @@
       "plane_max": 3,
       "source": "https://runescape.wiki/w/Burthorpe + https://runescape.wiki/w/Burthorpe_Castle + https://runescape.wiki/w/Warriors'_Guild + https://runescape.wiki/w/Death_Plateau_(location)",
       "note": "Burthorpe, Burthorpe Castle, Warriors' Guild (2857,3542), Burthorpe Troll Cave entrance (2878,3575). North edge y=3577 keeps Death Plateau (2860,3591; members) out. Approximate: walkable land north-west of Burthorpe (x 2826-2850, y 3578-3595) is left out because I could not confirm it is F2P."
+    },
+    {
+      "name": "Burthorpe west: Freda's hut",
+      "min_x": 2816,
+      "min_y": 3552,
+      "max_x": 2825,
+      "max_y": 3559,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Freda + https://runescape.wiki/w/Death_Plateau",
+      "note": "Death Plateau is a free quest (cache quest table) and sends the player to Freda through the west gate (2826,3554); Freda is members=No."
+    },
+    {
+      "name": "Burthorpe west slope",
+      "min_x": 2824,
+      "min_y": 3563,
+      "max_x": 2825,
+      "max_y": 3577,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png",
+      "note": "Same walking area as Burthorpe."
+    },
+    {
+      "name": "Path below Death Plateau (west)",
+      "min_x": 2827,
+      "min_y": 3578,
+      "max_x": 2832,
+      "max_y": 3596,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Death_Plateau",
+      "note": "Same walking area as Burthorpe, no gate. The plateau above it is a separate walking area and is not included: see docs/f2p-zones.md."
+    },
+    {
+      "name": "Path below Death Plateau (middle)",
+      "min_x": 2834,
+      "min_y": 3578,
+      "max_x": 2840,
+      "max_y": 3591,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Death_Plateau",
+      "note": "See the west part."
+    },
+    {
+      "name": "Path below Death Plateau (east)",
+      "min_x": 2841,
+      "min_y": 3578,
+      "max_x": 2846,
+      "max_y": 3583,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Death_Plateau",
+      "note": "See the west part."
+    },
+    {
+      "name": "Path below Death Plateau (south-east)",
+      "min_x": 2848,
+      "min_y": 3578,
+      "max_x": 2853,
+      "max_y": 3580,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Death_Plateau",
+      "note": "See the west part."
     },
     {
       "name": "Wilderness (south)",
@@ -226,11 +446,11 @@
       "min_x": 2826,
       "min_y": 9547,
       "max_x": 2868,
-      "max_y": 9601,
+      "max_y": 9661,
       "plane_min": 0,
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Karamja_Volcano_Dungeon",
-      "note": "Redirects to Elvarg's lair, members=No; entrances 2834,3258 and 2856,3167."
+      "note": "Redirects to Elvarg's lair, members=No; entrances 2834,3258 and 2856,3167. North edge raised from 9601: the lair under Crandor (2834,9657) is the north end of the same dungeon, 'the Karamja-Crandor dungeon' free players can access."
     },
     {
       "name": "Dwarven Mine",
@@ -242,6 +462,17 @@
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Dwarven_mines + https://runescape.wiki/w/Map:Dwarven_Mine",
       "note": "Map centre 3012,9792. West edge x=2971 keeps Taverley Dungeon (members, x<=2970) out."
+    },
+    {
+      "name": "Hammerspike's hangout",
+      "min_x": 2962,
+      "min_y": 9806,
+      "max_x": 2970,
+      "max_y": 9818,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Hammerspike's_hangout",
+      "note": "members=No. Same walking area as the Dwarven Mine; Taverley Dungeon is not connected to it."
     },
     {
       "name": "Mining Guild",
@@ -275,6 +506,39 @@
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Varrock_Sewers + https://runescape.wiki/w/Map:Varrock_Sewers",
       "note": "Map centre 3218,9889. West part (x<3226, deadly red spiders/moss giants, only reachable via the members pipe in the bake) left out."
+    },
+    {
+      "name": "Varrock Sewers (south-west tunnel)",
+      "min_x": 3200,
+      "min_y": 9855,
+      "max_x": 3225,
+      "max_y": 9871,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Varrock_Sewers + https://runescape.wiki/w/Map:Varrock_Sewers",
+      "note": "Same walking area as the tunnel under the Varrock manhole. The moss giant part north of it (y>=9877) is only reached through a members pipe and stays out."
+    },
+    {
+      "name": "Blue Moon Inn cellar",
+      "min_x": 3230,
+      "min_y": 9797,
+      "max_x": 3241,
+      "max_y": 9805,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Blue_Moon_Inn",
+      "note": "Ladder 3231,3401; members=No."
+    },
+    {
+      "name": "Varrock west bank vault",
+      "min_x": 3187,
+      "min_y": 9818,
+      "max_x": 3196,
+      "max_y": 9834,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Varrock",
+      "note": "Under the Varrock west bank; members=No."
     },
     {
       "name": "Draynor Sewers",
@@ -376,6 +640,17 @@
       "note": "Silvarea page: free players can go 'as far as the Holy barrier in the Mausoleum under Paterdomus, which can only be passed by members'."
     },
     {
+      "name": "Paterdomus mausoleum (passage to the Holy barrier)",
+      "min_x": 3404,
+      "min_y": 9880,
+      "max_x": 3432,
+      "max_y": 9899,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Silvarea + https://runescape.wiki/w/Paterdomus",
+      "note": "Silvarea page: free players can go 'as far as the Holy barrier in the Mausoleum under Paterdomus'; the gate (3432,9897) before the barrier is the edge."
+    },
+    {
       "name": "War's Retreat",
       "min_x": 3268,
       "min_y": 10117,
@@ -443,14 +718,234 @@
     },
     {
       "name": "Burthorpe Games Room",
-      "min_x": 2198,
-      "min_y": 4931,
-      "max_x": 2217,
-      "max_y": 4945,
+      "min_x": 2184,
+      "min_y": 4933,
+      "max_x": 2231,
+      "max_y": 4983,
       "plane_min": 0,
       "plane_max": 1,
       "source": "https://runescape.wiki/w/Burthorpe_Games_Room",
-      "note": "members=No; entrance 2893,3569."
+      "note": "members=No; entrance 2893,3569. Both floors, all rooms."
+    },
+    {
+      "name": "Burthorpe Slayer Cave",
+      "min_x": 2189,
+      "min_y": 4491,
+      "max_x": 2232,
+      "max_y": 4584,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Burthorpe_Slayer_Cave",
+      "note": "members=No; entrance 2915,3465."
+    },
+    {
+      "name": "Grotworm Lair (first level)",
+      "min_x": 1088,
+      "min_y": 6340,
+      "max_x": 1207,
+      "max_y": 6382,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Grotworm_Lair",
+      "note": "'The first level of the Grotworm Lair is now free to play'; levels 2 and 3 (y>=6487) are members. Entrance 2988,3236."
+    },
+    {
+      "name": "Mystic's Camp",
+      "min_x": 2953,
+      "min_y": 9669,
+      "max_x": 3003,
+      "max_y": 9717,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Mystic's_Camp",
+      "note": "members=No, map 2967,9703. Entrance 2991,3410."
+    },
+    {
+      "name": "Clan Wars free-for-all (dangerous)",
+      "min_x": 2948,
+      "min_y": 5508,
+      "max_x": 3067,
+      "max_y": 5627,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Clan_Wars",
+      "note": "members=No. Portal 2996,9683 in Mystic's Camp -> 3007,5511."
+    },
+    {
+      "name": "Clan Wars free-for-all (safe)",
+      "min_x": 2756,
+      "min_y": 5508,
+      "max_x": 2875,
+      "max_y": 5627,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Clan_Wars",
+      "note": "members=No. Portal 2813,5510 -> 2990,9683 in Mystic's Camp."
+    },
+    {
+      "name": "Stronghold of Security (first floor)",
+      "min_x": 1856,
+      "min_y": 5184,
+      "max_x": 1919,
+      "max_y": 5247,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Stronghold_of_Security",
+      "note": "members=No. Entrance 3081,3420."
+    },
+    {
+      "name": "Stronghold of Security (second floor)",
+      "min_x": 1984,
+      "min_y": 5184,
+      "max_x": 2047,
+      "max_y": 5247,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Stronghold_of_Security",
+      "note": "members=No."
+    },
+    {
+      "name": "Stronghold of Security (third floor)",
+      "min_x": 2112,
+      "min_y": 5248,
+      "max_x": 2175,
+      "max_y": 5311,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Stronghold_of_Security",
+      "note": "members=No."
+    },
+    {
+      "name": "Stronghold of Security (fourth floor)",
+      "min_x": 2304,
+      "min_y": 5184,
+      "max_x": 2367,
+      "max_y": 5247,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Stronghold_of_Security",
+      "note": "members=No."
+    },
+    {
+      "name": "Melzar's Maze",
+      "min_x": 2890,
+      "min_y": 9570,
+      "max_x": 2914,
+      "max_y": 9600,
+      "plane_min": 0,
+      "plane_max": 2,
+      "source": "https://runescape.wiki/w/Melzar's_Maze",
+      "note": "members=No; Dragon Slayer is a free quest."
+    },
+    {
+      "name": "Melzar's Maze (entrance and basement)",
+      "min_x": 2915,
+      "min_y": 9570,
+      "max_x": 2942,
+      "max_y": 9665,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Melzar's_Maze",
+      "note": "members=No. Tower entrance 2937,3246 -> 2924,9584."
+    },
+    {
+      "name": "Rift (A Soul's Bane)",
+      "min_x": 3266,
+      "min_y": 9793,
+      "max_x": 3325,
+      "max_y": 9854,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/A_Soul's_Bane + https://runescape.wiki/w/Free-to-play",
+      "note": "Free quest since 9 October 2017. Rift 3307,3450 -> 3297,9824."
+    },
+    {
+      "name": "Death's office",
+      "min_x": 402,
+      "min_y": 650,
+      "max_x": 427,
+      "max_y": 683,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Death's_office",
+      "note": "members=No."
+    },
+    {
+      "name": "City of Um troll cave",
+      "min_x": 1155,
+      "min_y": 2000,
+      "max_x": 1204,
+      "max_y": 2035,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/City_of_Um",
+      "note": "members=No spawns only. Entrance 1134,1707 (plane 1) in the City of Um."
+    },
+    {
+      "name": "Christmas Village",
+      "min_x": 5155,
+      "min_y": 9762,
+      "max_x": 5257,
+      "max_y": 9838,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Christmas_Village",
+      "note": "members=No, seasonal; free quests start there (cache quest table). Portal 3164,3509."
+    },
+    {
+      "name": "Al Kharid resource dungeon",
+      "min_x": 1172,
+      "min_y": 4504,
+      "max_x": 1197,
+      "max_y": 4517,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Al_Kharid_resource_dungeon",
+      "note": "members=No. Entrance 3298,3307."
+    },
+    {
+      "name": "Dwarven Mine resource dungeon",
+      "min_x": 1040,
+      "min_y": 4569,
+      "max_x": 1071,
+      "max_y": 4579,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Dwarven_Mine_resource_dungeon",
+      "note": "members=No. Exit 1040,4575 -> 3034,9772."
+    },
+    {
+      "name": "Edgeville Dungeon resource dungeon",
+      "min_x": 1105,
+      "min_y": 4565,
+      "max_x": 1138,
+      "max_y": 4590,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Edgeville_Dungeon_resource_dungeon",
+      "note": "members=No (hill giants). Exit 1134,4590."
+    },
+    {
+      "name": "Karamja Volcano resource dungeon",
+      "min_x": 1161,
+      "min_y": 4553,
+      "max_x": 1206,
+      "max_y": 4599,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Karamja_Volcano_resource_dungeon",
+      "note": "members=No (lesser demons). Exit 1186,4599."
+    },
+    {
+      "name": "Mining Guild resource dungeon",
+      "min_x": 1050,
+      "min_y": 4510,
+      "max_x": 1060,
+      "max_y": 4522,
+      "plane_min": 0,
+      "plane_max": 0,
+      "source": "https://runescape.wiki/w/Mining_Guild_resource_dungeon",
+      "note": "members=No. Exit 1052,4522."
     },
     {
       "name": "Air altar",
@@ -552,61 +1047,116 @@
       "note": "members=No; F2P page lists 'Necromancy skill up to level 20 ... City of Um'. Lodestone 1083,1768 plane 1."
     },
     {
-      "name": "Havenhythe: Wendlewick",
-      "min_x": 3400,
-      "min_y": 1420,
-      "max_x": 3600,
+      "name": "Havenhythe west (south)",
+      "min_x": 3359,
+      "min_y": 1292,
+      "max_x": 3687,
+      "max_y": 1521,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Highweald_Forest + https://runescape.wiki/w/Hollow_Hill",
+      "note": "The free border of the wiki map (17 November 2026), converted from display to game tiles with offset (-704,-1792): that shift puts all but 78 of 58,042 walkable tiles off the map's sea. Wendlewick, Highweald Forest, Hollow Hill and the Shrine of Inanna are members=No; Amberfell, Berylbrook, Heathervein, Fenmoor and Shuruk-Ba are members and lie east of the River Avon. Of about 1,000 wiki map points on this side, none is a members one. Five boxes, because the far bank (reached by the bridge 3653,1589 -> 3659,1589) is members land."
+    },
+    {
+      "name": "Havenhythe west (Wendlewick)",
+      "min_x": 3359,
+      "min_y": 1522,
+      "max_x": 3672,
+      "max_y": 1563,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Highweald_Forest + https://runescape.wiki/w/Hollow_Hill",
+      "note": "The west bank of the River Avon; see the south part."
+    },
+    {
+      "name": "Havenhythe west (bridge)",
+      "min_x": 3359,
+      "min_y": 1564,
+      "max_x": 3658,
       "max_y": 1610,
       "plane_min": 0,
       "plane_max": 3,
-      "source": "https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Shrine_of_Inanna",
-      "note": "Havenhythe's western part is F2P (Free-to-play page: 'Havenhythe on 23 March 2026'), but it is a patchwork: Wendlewick fish farm, Moonsylvar Wood, Heathervein, Amberfell are members. The wiki maps Havenhythe at display coords (Wendlewick lodestone object 4164,3311 vs game tile 3461,1520), so I converted with offset (-703,-1791). Box is a GUESS-level core around Wendlewick (3481,1554) and the Shrine of Inanna (3557,1424)."
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Highweald_Forest + https://runescape.wiki/w/Hollow_Hill",
+      "note": "The west bank of the River Avon; see the south part. The bridge lands on x=3659, members land."
+    },
+    {
+      "name": "Havenhythe west (Highweald Forest)",
+      "min_x": 3359,
+      "min_y": 1611,
+      "max_x": 3669,
+      "max_y": 1663,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Highweald_Forest + https://runescape.wiki/w/Hollow_Hill",
+      "note": "The west bank of the River Avon; see the south part."
+    },
+    {
+      "name": "Havenhythe west (Hollow Hill)",
+      "min_x": 3359,
+      "min_y": 1664,
+      "max_x": 3687,
+      "max_y": 1711,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/File:RuneScape_free_map.png + https://runescape.wiki/w/Havenhythe + https://runescape.wiki/w/Wendlewick + https://runescape.wiki/w/Highweald_Forest + https://runescape.wiki/w/Hollow_Hill",
+      "note": "The west bank of the River Avon; see the south part."
     }
   ],
   "members_holes": [
     {
-      "name": "Fort Forinthry",
-      "min_x": 3273,
-      "min_y": 3523,
-      "max_x": 3344,
-      "max_y": 3577,
-      "plane_min": 0,
-      "plane_max": 3,
-      "source": "https://runescape.wiki/w/Fort_Forinthry + https://runescape.wiki/w/Fort_Forinthry_lodestone",
-      "note": "members=Yes; 'player-built fort north of the Jolly Boar Inn in the south-eastern part of the Wilderness'. Lodestone page: 'the only members-only lodestone to be located in the free-to-play part of the world' (3298,3528). Bounds from the walkable fort area in the bake."
-    },
-    {
-      "name": "Woodcutters' Grove (south)",
-      "min_x": 3345,
-      "min_y": 3523,
-      "max_x": 3398,
-      "max_y": 3565,
-      "plane_min": 0,
-      "plane_max": 3,
-      "source": "https://runescape.wiki/w/Woodcutters'_Grove + https://runescape.wiki/w/Fort_Forinthry",
-      "note": "members=Yes; map 3360,3544, 'just outside the east wall' of the fort."
-    },
-    {
-      "name": "Woodcutters' Grove (north)",
-      "min_x": 3360,
-      "min_y": 3566,
-      "max_x": 3398,
-      "max_y": 3590,
-      "plane_min": 0,
-      "plane_max": 3,
-      "source": "https://runescape.wiki/w/Woodcutters'_Grove",
-      "note": "members=Yes; northern tip of the grove area."
-    },
-    {
       "name": "Wilderness Agility Course",
       "min_x": 2988,
       "min_y": 3931,
+      "max_x": 3007,
+      "max_y": 3946,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/Wilderness_Agility_Course",
+      "note": "members=Yes; map 2998,3949. 'Logging into the Wilderness agility course in a free to play world will now remove you from the area.' Only the fenced course: the ground outside the fence is ordinary Wilderness."
+    },
+    {
+      "name": "Wilderness Agility Course (middle)",
+      "min_x": 2993,
+      "min_y": 3947,
+      "max_x": 3007,
+      "max_y": 3950,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/Wilderness_Agility_Course",
+      "note": "Only the fenced course: the ground outside the fence is ordinary Wilderness. Cache enum 16857 (compass clue tiles for free players) holds (2990,3948), beside the fence."
+    },
+    {
+      "name": "Wilderness Agility Course (upper)",
+      "min_x": 2990,
+      "min_y": 3951,
+      "max_x": 3008,
+      "max_y": 3952,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/Wilderness_Agility_Course",
+      "note": "Only the fenced course: the ground outside the fence is ordinary Wilderness."
+    },
+    {
+      "name": "Wilderness Agility Course (top)",
+      "min_x": 2990,
+      "min_y": 3953,
       "max_x": 3009,
+      "max_y": 3959,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/Wilderness_Agility_Course",
+      "note": "Only the fenced course: the ground outside the fence is ordinary Wilderness."
+    },
+    {
+      "name": "Wilderness Agility Course (north end)",
+      "min_x": 2990,
+      "min_y": 3960,
+      "max_x": 3007,
       "max_y": 3966,
       "plane_min": 0,
       "plane_max": 3,
       "source": "https://runescape.wiki/w/Wilderness_Agility_Course",
-      "note": "members=Yes; map 2998,3949. 'Logging into the Wilderness agility course in a free to play world will now remove you from the area.'"
+      "note": "Only the fenced course: the ground outside the fence is ordinary Wilderness."
     },
     {
       "name": "Wilderness Agility Course entrance pipe",
@@ -662,6 +1212,39 @@
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Edgeville_Dungeon + https://runescape.wiki/w/Wilderness",
       "note": "South rows of the members section, east of the F2P giant-rat corridor."
+    },
+    {
+      "name": "Wendlewick fish farm",
+      "min_x": 3359,
+      "min_y": 1486,
+      "max_x": 3383,
+      "max_y": 1520,
+      "plane_min": 0,
+      "plane_max": 3,
+      "source": "https://runescape.wiki/w/Wendlewick_fish_farm",
+      "note": "members=Yes, map 3370,1502."
+    },
+    {
+      "name": "Chaos Temple upper level (Wilderness)",
+      "min_x": 3234,
+      "min_y": 3603,
+      "max_x": 3245,
+      "max_y": 3615,
+      "plane_min": 1,
+      "plane_max": 1,
+      "source": "https://runescape.wiki/w/Chaos_Temple_(Wilderness)",
+      "note": "'Free players will now be moved out of the Chaos Temple upper level in the Wilderness.'"
+    },
+    {
+      "name": "Upper floor of the Love Story house",
+      "min_x": 3137,
+      "min_y": 3298,
+      "max_x": 3142,
+      "max_y": 3307,
+      "plane_min": 1,
+      "plane_max": 1,
+      "source": "https://runescape.wiki/w/Love_Story",
+      "note": "The ladder up (52833 at 3140,3305) has only a members option in the cache; wiki: it cannot be climbed on a free world."
     }
   ]
 }

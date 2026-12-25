@@ -324,9 +324,9 @@ namespace
         failures += checkRefused(h, lumbridge, WwTile{3304, 3110, 0}, "test 3 south of Shantay");
         failures += checkArrives(f, h, lumbridge, WwTile{3303, 3120, 0}, "test 3 Shantay north");
         // The brief's test 4 named the Digsite, which the wiki says is free
-        // (Archaeology, 2020). Fort Forinthry is the walk-only members ground
-        // in the same area: Varrock walks into it through no transition.
-        failures += checkRefused(h, lumbridge, WwTile{3305, 3553, 0}, "test 4 Fort Forinthry");
+        // (Archaeology, 2020). The Wilderness Agility Course is members ground
+        // with free land on every side.
+        failures += checkRefused(h, lumbridge, WwTile{2998, 3955, 0}, "test 4 Wilderness Agility Course");
         failures += checkArrives(f, h, lumbridge, WwTile{3360, 3420, 0}, "test 4 Digsite (free)");
         return failures;
     }

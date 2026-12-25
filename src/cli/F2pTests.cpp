@@ -389,8 +389,8 @@ namespace
         {"Musa Point", 2918, 3176, 0, true},
         {"south of Shantay Pass", 3304, 3110, 0, false},
         {"Digsite (free since Archaeology, 2020)", 3360, 3420, 0, true},
-        {"Fort Forinthry courtyard", 3305, 3553, 0, false},
-        {"Fort Forinthry lodestone", 3298, 3526, 0, false},
+        {"Fort Forinthry courtyard", 3305, 3553, 0, true},
+        {"Fort Forinthry lodestone", 3298, 3526, 0, true},
         {"Lumbridge Swamp Caves", 3170, 9570, 0, false},
         {"Entrana", 2838, 3360, 0, false},
         {"Brimhaven", 2760, 3238, 0, false},
@@ -402,15 +402,114 @@ namespace
         {"White Wolf Mountain", 2848, 3498, 0, false},
     }};
 
-    int checkShippedZones(const F2pLand &land)
+    // Tiles whose class does not come from the table: cache enum 16857
+    // TRAIL_COMPASS_COORDINATES_F2P_ONLY (the clue tiles a free player can be
+    // sent to), landings of crossings into places the wiki lists as free, and
+    // the members ground next to them (docs/f2p-zones.md).
+    constexpr std::array<TestTile, 41> kIndependentTiles = {{
+        {"free clue tile, Fort Forinthry", 3289, 3530, 0, true},
+        {"free clue tile, Fort Forinthry north", 3292, 3574, 0, true},
+        {"free clue tile, Fort Forinthry north-east", 3339, 3572, 0, true},
+        {"free clue tile, Woodcutters' Grove", 3365, 3571, 0, true},
+        {"free clue tile, east of Paterdomus", 3420, 3479, 0, true},
+        {"free clue tile, beside the agility course", 2990, 3948, 0, true},
+        {"foot of White Wolf Mountain", 2856, 3455, 0, true},
+        {"Freda's hut", 2821, 3555, 0, true},
+        {"path below Death Plateau", 2830, 3590, 0, true},
+        {"Grotworm Lair, first level", 1206, 6371, 0, true},
+        {"Grotworm Lair, first level exit", 1207, 6370, 0, true},
+        {"Mystic's Camp", 2954, 9675, 0, true},
+        {"Clan Wars free-for-all", 3007, 5511, 0, true},
+        {"Stronghold of Security, first floor", 1859, 5243, 0, true},
+        {"Stronghold of Security, second floor", 2042, 5245, 0, true},
+        {"Stronghold of Security, third floor", 2123, 5252, 0, true},
+        {"Stronghold of Security, fourth floor", 2357, 5216, 0, true},
+        {"Melzar's Maze", 2924, 9584, 0, true},
+        {"Melzar's Maze basement", 2924, 9649, 0, true},
+        {"Burthorpe Slayer Cave", 2219, 4532, 0, true},
+        {"Burthorpe Games Room upstairs", 2207, 4934, 1, true},
+        {"Rift under Varrock", 3297, 9824, 0, true},
+        {"Al Kharid resource dungeon", 1182, 4515, 0, true},
+        {"Death's office", 406, 676, 0, true},
+        {"passage to the Holy barrier", 3432, 9897, 0, true},
+        {"Havenhythe, Hollow Hill", 3631, 1649, 0, true},
+        {"Havenhythe, Highweald Forest", 3506, 1658, 0, true},
+        {"Havenhythe, west end of the bridge", 3653, 1589, 0, true},
+        {"Havenhythe, east end of the bridge", 3659, 1589, 0, false},
+        {"Havenhythe, Amberfell", 3738, 1574, 0, false},
+        {"Wendlewick fish farm", 3370, 1502, 0, false},
+        {"Grotworm Lair, second level", 1207, 6506, 0, false},
+        {"Holy barrier", 3440, 9884, 0, false},
+        {"Death Plateau, the plateau", 2864, 3589, 0, false},
+        {"Asgarnian Ice Dungeon resource dungeon", 1296, 4510, 0, false},
+        {"Wilderness Agility Course", 2998, 3955, 0, false},
+        {"Chaos Temple upper level", 3240, 3608, 1, false},
+        {"Chaos Temple", 3240, 3608, 0, true},
+        {"Love Story house, upper floor", 3140, 3304, 1, false},
+        {"Heroes' Guild", 2910, 3513, 0, false},
+        {"Mage Training Arena", 3363, 3309, 0, false},
+    }};
+
+    int checkTiles(const F2pLand &land, std::span<const TestTile> tiles)
     {
         int failures = 0;
-        for (const TestTile &t : kTestTiles)
+        for (const TestTile &t : tiles)
         {
             const bool isFree = land.isFreeToPlay(t.x, t.y, t.plane);
             failures += expect(isFree == t.isFree, std::string("shipped zones: ") + t.name + " "
                                                        + tileText(t.x, t.y, t.plane) + " should be "
                                                        + (t.isFree ? "free" : "members"));
+        }
+        return failures;
+    }
+
+    // Objects only members can use although both ends are free land: geography
+    // calls them free, so each of their rows needs the flag.
+    struct MembersObject
+    {
+        const char *name;
+        int32_t objectId;
+        std::size_t rows;  // how many transport_links.json has at least
+    };
+
+    constexpr std::array<MembersObject, 14> kMembersObjects = {{
+        {"Wilderness obelisk (level 13)", 65619, 5},
+        {"Wilderness obelisk (level 18)", 65620, 5},
+        {"Wilderness obelisk (level 35)", 65618, 5},
+        {"Wilderness obelisk (level 44)", 2854, 5},
+        {"Wilderness obelisk (level 50)", 2855, 5},
+        {"balloon, Entrana", 19133, 5},
+        {"balloon, Taverley", 19135, 5},
+        {"balloon, Castle Wars", 19137, 5},
+        {"balloon, Grand Tree", 19139, 5},
+        {"balloon, Crafting Guild", 19141, 5},
+        {"balloon, Varrock", 19143, 5},
+        {"Grand Exchange tunnel (outside)", 9311, 1},
+        {"Grand Exchange tunnel (inside)", 9312, 1},
+        {"Broken railing, Draynor Manor", 37703, 2},
+    }};
+
+    int checkShippedMembersObjects(const ww::data::LoadedDatasets &bake)
+    {
+        int failures = 0;
+        for (const MembersObject &o : kMembersObjects)
+        {
+            std::size_t rows = 0;
+            for (const ww::data::Transition &t : bake.model.transitions)
+            {
+                if (t.objectId != o.objectId)
+                {
+                    continue;
+                }
+                ++rows;
+                failures += expect(t.membersOverride == 1,
+                                   std::string("shipped: ") + o.name + " from "
+                                       + tileText(t.originX, t.originY, t.originPlane)
+                                       + " must be flagged members");
+            }
+            failures += expect(rows >= o.rows, std::string("shipped: ") + o.name + " has "
+                                                   + std::to_string(rows) + " rows, expected "
+                                                   + std::to_string(o.rows));
         }
         return failures;
     }
@@ -463,7 +562,9 @@ namespace
         {
             const ww::data::LoadedDatasets bake = ww::data::loadDatasets(dir.string());
             const F2pLand land = landOf(bake.f2pZones);
-            failures += checkShippedZones(land);
+            failures += checkTiles(land, kTestTiles);
+            failures += checkTiles(land, kIndependentTiles);
+            failures += checkShippedMembersObjects(bake);
             failures += checkShippedTeleports(ww::data::loadGlobalTeleports(dir.string()), land);
             std::printf("f2p: shipped datasets %zu zones, %zu holes\n", bake.f2pZones.zones.size(),
                         bake.f2pZones.holes.size());

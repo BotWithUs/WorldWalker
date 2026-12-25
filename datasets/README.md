@@ -52,9 +52,11 @@ land (`zones`) and the members pockets inside them (`members_holes`), each
 inclusive. Every tile no zone covers is members land, so land nobody vouched
 for keeps a free player out rather than in. The cache has no members map (the
 gates are server-side), so every box is drawn from the RS3 wiki and the
-loader refuses a box without a `source`. The evidence for each box, and the
-borders that are inferred rather than read, are in `docs/f2p-zones.md`. A
-change here needs a re-bake: the boxes travel in the artifact.
+loader refuses a box without a `source`. The cache does hold cross-checks: the
+clue tiles for free players (enum 16857), which quests are free, and object
+options only members have. The evidence for each box, and the borders that are
+inferred rather than read, are in `docs/f2p-zones.md`. A change here needs a
+re-bake: the boxes travel in the artifact.
 
 A transition is members-only when (format::isMembersOnly, in this order):
 
@@ -68,7 +70,11 @@ A transition is members-only when (format::isMembersOnly, in this order):
 `spell_teleports` or `item_teleports` row and on a lodestone destination (its
 routes inherit it). It is a row-level key, so a loader older than it ignores
 it; anything but `true` or `false` faults the row like a bad requirement. Use
-it for what geography cannot see: a members teleport that lands on free land.
+it for what geography cannot see: a members teleport that lands on free land,
+or a members crossing between two free places. The Wilderness obelisks, the
+balloons, the tunnel under the Grand Exchange wall and the broken railing of
+Draynor Manor carry it. The railing's two rows exist only for the flag: a
+dataset row replaces the derived crossing with the same two ends.
 
 **The teleport flags are generated, not typed.** `tools/f2p/gen_members_flags.py
 <item.json> <struct.json>` (NXTCacheLibrary dumper output) rewrites them:
@@ -1612,9 +1618,8 @@ portal with and without its varbit.
 **Not verified live:** every landing (V1's, not observed by this walker);
 whether the up ladders raise a warning too; that every door question is
 answered by a fragment in the list; and that the portals refuse a player
-before the claim rather than only being unplanned. Free-to-play: the
-stronghold is not in `f2p_zones.json`, so a free account is refused every
-row here until a sourced box is added.
+before the claim rather than only being unplanned. Free-to-play: all four
+floors are in `f2p_zones.json`, so a free account plans every row here.
 
 ## The passage under Paterdomus (2026-10-23)
 
