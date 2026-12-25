@@ -86,8 +86,9 @@ namespace ww::runtime
         AreaSearch(AreaSearch &&) = default;
         AreaSearch &operator=(AreaSearch &&) = default;
 
-        // Whether some baked edge starts and ends in `area`, far enough apart
-        // for the bake to keep it. Only then can a same-area query beat a walk.
+        // Whether some baked edge starts and ends in `area` and costs less than
+        // the straight walk between its ends. Only then can this search beat a
+        // walk for a same-area query.
         bool hasIntraAreaEdges(int32_t area) const;
 
         // Least-cost area route from startArea to goalArea. Returns false (and
@@ -145,6 +146,8 @@ namespace ww::runtime
 
     private:
         void buildAdjacency();
+        // A same-area edge cheaper than the straight walk between its ends.
+        bool isRide(const format::AreaEdgeRecord &edge) const;
         void resetScratch();
         // Each helper takes its heuristic by ref so the implementation in
         // .cpp can name the parameter `h` and not collide with the member.

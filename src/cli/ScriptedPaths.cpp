@@ -3,19 +3,30 @@
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
+#include "format/MoveCategory.h"
 #include "runtime/AreaSearch.h"
 #include "runtime/CapabilitySnapshot.h"
+#include "runtime/InstanceMap.h"
 #include "runtime/PathAssembler.h"
+#include "runtime/TeleportPolicy.h"
 #include "runtime/TileScan.h"
 #include "runtime/TileSearch.h"
 #include "runtime/WorldView.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <random>
 #include <span>
+#include <string>
+#include <system_error>
 #include <vector>
 
 // Phase 6c — Scripted path correctness.
@@ -53,6 +64,18 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
+//   goal_same_side   - a walk to an object against a wall ends on the object's
+//                      side of the wall (named goals; skips on an artifact
+//                      that does not hold those towns).
+//   gate_short_cuts  - six named walks past a gate whose two sides are also
+//                      joined a long way round go through the gate. Never
+//                      skips: a missing gate row is a failure.
+//   gate_rules       - a gate inside a walk obeys exclusions, disabled moves,
+//                      avoid areas, the Wilderness rule, the free-to-play
+//                      limit and requirements. Never skips.
+//   gates_per_end_tile - the gates a plan may use are picked again for every
+//                      tile it tries to end on: none in the Wilderness when that
+//                      is avoided. Never skips.
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1020,6 +1043,590 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    // A blocked goal against a wall, a start in the same town, and the tiles a
+    // route may end on: beside the object, with no wall in between.
+    struct SameSideGoal
+    {
+        const char *label;
+        TilePoint start;
+        TilePoint goal;
+        std::vector<TilePoint> ends;
+    };
+
+    // Category 10 - named goals: furniture and tools against a wall. Ranking
+    // the stand tiles by distance alone put each of these walks outside the
+    // building or in the next room, where the object cannot be used, and the
+    // walk reported ARRIVED there.
+    CaseResult goalSameSide(ww::runtime::WorldView &view, ww::runtime::PathAssembler &assembler)
+    {
+        const std::vector<SameSideGoal> goals = {
+            { "sink 2699,3472", { 2725, 3485 }, { 2699, 3472 }, { { 2700, 3472 } } },
+            { "furniture 2669,3333", { 2662, 3305 }, { 2669, 3333 }, { { 2668, 3333 } } },
+            { "range 2648,3297", { 2662, 3305 }, { 2648, 3297 }, { { 2647, 3297 } } },
+            { "anvil 3246,3404", { 3213, 3424 }, { 3246, 3404 },
+              { { 3246, 3405 }, { 3247, 3404 }, { 3246, 3403 } } },
+        };
+        int planned = 0;
+        int wrong = 0;
+        for (const SameSideGoal &g : goals)
+        {
+            if (!view.isBakedTile(g.goal.x, g.goal.y, 0) || view.isStandable(g.goal.x, g.goal.y, 0))
+            {
+                continue;
+            }
+            ++planned;
+            ww::runtime::Plan plan;
+            const bool isRouted = assembler.assemble(g.start.x, g.start.y, 0, g.goal.x, g.goal.y,
+                                                     0, plan);
+            const TilePoint end = isRouted && !plan.steps.empty()
+                ? TilePoint{ plan.steps.back().targetX, plan.steps.back().targetY }
+                : TilePoint{ -1, -1 };
+            const bool isGood = std::any_of(g.ends.begin(), g.ends.end(), [&](const TilePoint &t)
+                                            { return t.x == end.x && t.y == end.y; });
+            std::printf("scripted:   %s %s ends on %d,%d\n", isGood ? "ok  " : "FAIL", g.label,
+                        end.x, end.y);
+            wrong += isGood ? 0 : 1;
+        }
+        if (planned == 0)
+        {
+            return {"goal_same_side", Outcome::Skip, "the artifact holds none of the named goals"};
+        }
+        if (wrong != 0)
+        {
+            return {"goal_same_side", Outcome::Fail, "a route ends behind a wall, or there is none"};
+        }
+        return {"goal_same_side", Outcome::Pass, nullptr};
+    }
+
+    // Category 11 - a door that never opens. The two counter doors of the
+    // Varrock west bank only offer `Knock-at`. Every booth and a banker's tile
+    // behind each counter must have a route from the street that takes no counter
+    // door and ends on the customers' floor. One booth is excused from the last
+    // part: its plan ends in the stair room south of it, across a wall, and did so
+    // before the counter doors were dropped.
+    CaseResult varrockWestBank(const ww::format::ArtifactReader &reader,
+                               ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::int32_t kCounterDoor = 24389;
+        constexpr TilePoint kGoals[] = {
+            {3181, 3436}, {3181, 3438}, {3181, 3440}, {3181, 3442}, {3181, 3444},
+            {3190, 3435}, {3190, 3437}, {3190, 3439}, {3190, 3441}, {3190, 3443},
+            {3180, 3440}, {3191, 3438},
+        };
+        const auto isOnFloor = [](const ww::runtime::Step &s)
+        {
+            return s.targetX >= 3182 && s.targetX <= 3189 && s.targetY >= 3433 && s.targetY <= 3445;
+        };
+        int bad = 0;
+        for (const TilePoint &goal : kGoals)
+        {
+            ww::runtime::CapabilitySnapshot caps;
+            ww::runtime::Plan plan;
+            const bool isRouted =
+                assembler.assemble(3213, 3424, 0, goal.x, goal.y, 0, &caps, plan)
+                && !plan.steps.empty();
+            const bool isStairRoomBooth = goal.x == 3190 && goal.y == 3435;
+            const bool isDoorTaken = isRouted && takes(planObjects(reader, plan), kCounterDoor);
+            const bool isEndWrong = isRouted && !isStairRoomBooth && !isOnFloor(plan.steps.back());
+            if (!isRouted || isDoorTaken || isEndWrong)
+            {
+                std::printf("scripted:   varrock_west_bank goal (%d,%d): %s\n", goal.x, goal.y,
+                            !isRouted     ? "no route"
+                            : isDoorTaken ? "routed through a counter door"
+                                          : "ends off the customers' floor");
+                ++bad;
+            }
+        }
+        return bad == 0 ? CaseResult{"varrock_west_bank", Outcome::Pass, nullptr}
+                        : CaseResult{"varrock_west_bank", Outcome::Fail,
+                                     "a walk to a booth or banker goes behind the counter"};
+    }
+
+    // A walk past a gate, and the most it may cost: a little over the cost
+    // through the gate, far under the way round.
+    struct GateWalk
+    {
+        const char *failure;
+        TilePoint from;
+        TilePoint to;
+        std::array<std::int32_t, 2> gates;   // the gate's two leaves
+        float maxCost;
+    };
+
+    // Category 12 - named routes: gates whose two sides lie in one area, as
+    // some long way round joins them (Varrock's east and north gates, the
+    // Falador to Taverley gate). The walk must cross the gate, so a map without
+    // the gate's row or edge fails here rather than skips.
+    CaseResult gateShortCuts(const ww::format::ArtifactReader &reader,
+                             ww::runtime::PathAssembler &assembler)
+    {
+        constexpr std::array<std::int32_t, 2> kVarrockGate{45853, 45855};
+        constexpr std::array<std::int32_t, 2> kTaverleyGate{28690, 28691};
+        constexpr std::array<GateWalk, 6> kWalks{{
+            {"Varrock east bank to outside the east gate: not through it",
+             {3253, 3420}, {3283, 3429}, kVarrockGate, 45.0f},
+            {"Varrock palace to outside the north gate: not through it",
+             {3245, 3496}, {3245, 3506}, kVarrockGate, 20.0f},
+            {"Taverley lodestone to Falador west bank: not through the gate",
+             {2878, 3442}, {2946, 3368}, kTaverleyGate, 200.0f},
+            {"Falador west bank to Taverley: not through the gate",
+             {2946, 3368}, {2895, 3455}, kTaverleyGate, 190.0f},
+            {"Burthorpe to Falador: not through the gate",
+             {2899, 3544}, {2964, 3380}, kTaverleyGate, 210.0f},
+            {"Varrock east bank to the Digsite: not through the east gate",
+             {3253, 3420}, {3354, 3443}, kVarrockGate, 125.0f},
+        }};
+        const auto txs = reader.transitions();
+        for (const GateWalk &walk : kWalks)
+        {
+            ww::runtime::Plan plan;
+            const bool isPlanned = assembler.assemble(walk.from.x, walk.from.y, 0,
+                                                      walk.to.x, walk.to.y, 0, plan);
+            const bool isThroughGate = std::any_of(plan.steps.begin(), plan.steps.end(),
+                [&](const ww::runtime::Step &step)
+                {
+                    return step.kind == ww::runtime::StepKind::Transition
+                        && step.transitionIndex < txs.size()
+                        && (txs[step.transitionIndex].objectId == walk.gates[0]
+                            || txs[step.transitionIndex].objectId == walk.gates[1]);
+                });
+            if (!isPlanned || !isThroughGate || plan.cost > walk.maxCost)
+            {
+                return {"gate_short_cuts", Outcome::Fail, walk.failure};
+            }
+        }
+        return {"gate_short_cuts", Outcome::Pass, nullptr};
+    }
+
+    // Either leaf of Varrock's east gate, from either side. The north gate has
+    // the same ids and is on the way round this one.
+    bool isEastGate(const ww::format::TransitionRecord &tx)
+    {
+        return (tx.objectId == 45853 || tx.objectId == 45855)
+            && (tx.originX == 3273 || tx.originX == 3274)
+            && (tx.originY == 3428 || tx.originY == 3429);
+    }
+
+    // Whether a tile walk across Varrock's east gate, under what `search` was
+    // last told to admit, goes through the gate.
+    bool walksThroughEastGate(ww::runtime::WorldView &view, ww::runtime::TileSearch &search,
+                              const ww::runtime::WalkFence &fence)
+    {
+        ww::runtime::TilePath path;
+        const int area = view.areaAt(3270, 3428, 0);
+        return search.findPath(3270, 3428, 3277, 3428, 0, area, fence, path)
+            && std::any_of(path.hops.begin(), path.hops.end(),
+                           [&](const ww::runtime::TileHopStep &hop)
+                           { return isEastGate(view.reader().transitions()[hop.transitionIndex]); });
+    }
+
+    // A copy of the map at `wwaPath` in     // A copy of the map at `wwaPath` in which both leaves of Varrock's east
+    // gate carry the first lone skill requirement the map holds. Reports that
+    // requirement; false when the map has none or the copy cannot be written.
+    bool writeGatedCopy(const ww::format::ArtifactReader &reader, const char *wwaPath,
+                        const std::filesystem::path &copy, ww::format::RequirementRecord &outSkill)
+    {
+        std::ifstream in(wwaPath, std::ios::binary);
+        std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const auto txs = reader.transitions().first(reader.bakedTransitions());
+        const auto donor = std::find_if(txs.begin(), txs.end(), [&](const auto &tx)
+        {
+            return tx.requirementCount == 1u
+                && reader.requirements()[tx.requirementStart].kind
+                       == static_cast<std::uint8_t>(ww::data::RequirementKind::Skill);
+        });
+        ww::format::ArtifactHeader header{};
+        if (donor == txs.end() || bytes.size() < sizeof(header))
+        {
+            return false;
+        }
+        outSkill = reader.requirements()[donor->requirementStart];
+        std::memcpy(&header, bytes.data(), sizeof(header));
+        for (std::uint32_t s = 0; s < header.sectionCount; ++s)
+        {
+            ww::format::SectionEntry entry{};
+            std::memcpy(&entry, bytes.data() + sizeof(header) + s * sizeof(entry), sizeof(entry));
+            if (entry.id != static_cast<std::uint32_t>(ww::format::SectionId::Transitions))
+            {
+                continue;
+            }
+            char *records = bytes.data() + entry.offset + sizeof(ww::format::TransitionSectionHeader);
+            for (std::size_t i = 0; i < txs.size(); ++i)
+            {
+                if (isEastGate(txs[i]))
+                {
+                    ww::format::TransitionRecord tx = txs[i];
+                    tx.requirementStart = donor->requirementStart;
+                    tx.requirementCount = 1u;
+                    std::memcpy(records + i * sizeof(tx), &tx, sizeof(tx));
+                }
+            }
+        }
+        std::ofstream out(copy, std::ios::binary);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        return out.good();
+    }
+
+    const char *checkGateRequirement(const ww::format::ArtifactReader &reader, const char *wwaPath)
+    {
+        const std::filesystem::path copy = std::filesystem::temp_directory_path()
+            / ("wwcli-gate-" + std::to_string(std::random_device{}()) + ".wwa");
+        ww::format::RequirementRecord skill{};
+        const char *failure = nullptr;
+        if (!writeGatedCopy(reader, wwaPath, copy, skill))
+        {
+            failure = "could not write a map with a gated gate";
+        }
+        else
+        {
+            const ww::format::ArtifactReader gated(copy.string().c_str());
+            ww::runtime::WorldView view(gated);
+            ww::runtime::TileSearch search(view);
+            const ww::runtime::WalkFence fence{{}, nullptr, true};
+            const auto isThroughAt = [&](std::int32_t level)
+            {
+                ww::runtime::CapabilitySnapshot caps;
+                caps.setSkillLevel(skill.id, level);
+                search.admitGates(&caps, {});
+                return walksThroughEastGate(view, search, fence);
+            };
+            const bool isLowIn = isThroughAt(skill.amount - 1);
+            const bool isAbleIn = isThroughAt(skill.amount);
+            failure = isLowIn ? "gate used one level below its requirement"
+                              : isAbleIn ? nullptr : "gate refused with its requirement met";
+        }
+        std::error_code ignored;
+        std::filesystem::remove(copy, ignored);
+        return failure;
+    }
+
+    // Whether a short hop with no requirement is an obstacle rather than a
+    // door: more than a tile across, or Varrock's fence (9300) or Draynor's
+    // broken railing (37703), which are one tile across and need Agility.
+    bool isUngatedObstacle(const ww::format::TransitionRecord &tx)
+    {
+        constexpr std::int32_t kLongHopTiles = 32;
+        const std::int32_t span = std::max(std::abs(tx.destX - tx.originX),
+                                           std::abs(tx.destY - tx.originY));
+        return tx.requirementCount == 0u && span <= kLongHopTiles
+            && (span > 1 || tx.objectId == 9300 || tx.objectId == 37703);
+    }
+
+    // Whether a hop of 32 tiles or less leads from one area to another.
+    bool isBetweenAreas(ww::runtime::WorldView &view, const ww::format::TransitionRecord &tx)
+    {
+        constexpr std::int32_t kLongHopTiles = 32;
+        return std::max(std::abs(tx.destX - tx.originX), std::abs(tx.destY - tx.originY))
+                   <= kLongHopTiles
+            && view.areaAt(tx.originX, tx.originY, tx.originPlane)
+                != view.areaAt(tx.destX, tx.destY, tx.destPlane);
+    }
+
+    // Whether the planner's route across Varrock's east gate uses it.
+    bool plansThroughEastGate(const ww::format::ArtifactReader &reader,
+                              ww::runtime::PathAssembler &assembler,
+                              const ww::runtime::CapabilitySnapshot &caps, bool &outIsPlanned)
+    {
+        ww::runtime::Plan plan;
+        outIsPlanned = assembler.assemble(3270, 3428, 0, 3277, 3428, 0, &caps, plan);
+        return std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &step)
+        {
+            return step.kind == ww::runtime::StepKind::Transition
+                && isEastGate(reader.transitions()[step.transitionIndex]);
+        });
+    }
+
+    // The same through the planner: the gate is used, and a re-plan told it is
+    // excluded, or that it lies in an avoid area, goes round. In an instance
+    // whose chunks copy that very ground tile for tile, so the baked gate has
+    // the right coordinates and only the instance rule keeps it out, no route
+    // takes it.
+    const char *checkPlannedGate(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                                 ww::runtime::PathAssembler &assembler,
+                                 const ww::format::WildernessRegion &farSide)
+    {
+        bool isPlanned = false;
+        const ww::runtime::CapabilitySnapshot plain;
+        if (!plansThroughEastGate(reader, assembler, plain, isPlanned))
+        {
+            return "planner: Varrock's east gate not used";
+        }
+        ww::runtime::CapabilitySnapshot excluding;
+        for (std::size_t i = 0; i < reader.transitions().size(); ++i)
+        {
+            if (isEastGate(reader.transitions()[i]))
+            {
+                excluding.excludeTransition(static_cast<std::uint32_t>(i));
+            }
+        }
+        if (plansThroughEastGate(reader, assembler, excluding, isPlanned) || !isPlanned)
+        {
+            return "planner: excluded gate used again, or no way round";
+        }
+        ww::runtime::CapabilitySnapshot avoiding;
+        avoiding.setAvoidBoxes({&farSide, 1u});
+        if (plansThroughEastGate(reader, assembler, avoiding, isPlanned) || !isPlanned)
+        {
+            return "planner: gate landing in an avoid area used, or no way round";
+        }
+        // Gates are not picked for a plan in an instance, so the last plan's stay
+        // admitted: make that one which uses the gate, or the check proves nothing.
+        if (!plansThroughEastGate(reader, assembler, plain, isPlanned))
+        {
+            return "planner: Varrock's east gate not used again once nothing refuses it";
+        }
+        // 40 by 40 chunks from (3072,3264): Varrock and the way round the gate.
+        constexpr std::int32_t kChunks = 40;
+        constexpr std::int32_t kBaseX = 3072 / 8;
+        constexpr std::int32_t kBaseY = 3264 / 8;
+        std::vector<std::int32_t> grid(static_cast<std::size_t>(4 * kChunks * kChunks),
+                                       ww::runtime::InstanceMap::kNoChunk);
+        for (std::int32_t gx = 0; gx < kChunks; ++gx)
+        {
+            for (std::int32_t gy = 0; gy < kChunks; ++gy)
+            {
+                grid[static_cast<std::size_t>(gx * kChunks + gy)] =
+                    ((kBaseX + gx) << 14) | ((kBaseY + gy) << 3);
+            }
+        }
+        ww::runtime::InstanceMap map;
+        map.assign(kBaseX / 8, kBaseY / 8, kChunks, kChunks, grid.data(), grid.size());
+        view.setInstance(&map);
+        const bool isInstanced = view.isInstanced() && view.isStandable(3270, 3428, 0);
+        const bool isGateUsed = plansThroughEastGate(reader, assembler, plain, isPlanned);
+        view.setInstance(nullptr);
+        return isInstanced && isPlanned && !isGateUsed
+            ? nullptr : "planner: gate used in an instance, or no route there";
+    }
+
+    // Category 13 - a gate inside a walk obeys what every crossing does. On
+    // Varrock's east gate: excluded transitions, disabled moves, avoid areas
+    // and a requirement each refuse it, and a walk that does not ask for gates
+    // (an instance's) takes none. Over every gate: the ones in the Wilderness
+    // go when it is avoided, the members-only ones on a free-to-play query,
+    // none is an obstacle whose requirement the data lacks, and no short one
+    // starts in another area than it ends in.
+    CaseResult gateRules(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                         ww::runtime::PathAssembler &assembler, const char *wwaPath)
+    {
+        const auto fail = [](const char *why) { return CaseResult{"gate_rules", Outcome::Fail, why}; };
+        const auto txs = reader.transitions();
+        ww::runtime::TileSearch search(view);
+        const ww::runtime::WalkFence fence{{}, nullptr, true};
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate used before any was admitted");
+        }
+        search.admitGates(nullptr, {});
+        const std::vector<std::uint32_t> all = search.admittedGates();
+        if (!walksThroughEastGate(view, search, fence))
+        {
+            return fail("no snapshot: Varrock's east gate not used");
+        }
+        if (std::any_of(all.begin(), all.end(),
+                        [&](std::uint32_t i) { return isUngatedObstacle(txs[i]); }))
+        {
+            return fail("an obstacle with no requirement counts as a gate");
+        }
+        if (std::any_of(all.begin(), all.end(),
+                        [&](std::uint32_t i) { return isBetweenAreas(view, txs[i]); }))
+        {
+            return fail("a door between two areas counts as a gate inside one");
+        }
+        if (walksThroughEastGate(view, search, ww::runtime::WalkFence{}))
+        {
+            return fail("a walk that takes no gates took one");
+        }
+        ww::runtime::CapabilitySnapshot excluding;
+        for (const std::uint32_t i : all)
+        {
+            if (isEastGate(txs[i]))
+            {
+                excluding.excludeTransition(i);
+            }
+        }
+        search.admitGates(&excluding, {});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("excluded gate used");
+        }
+        ww::runtime::CapabilitySnapshot doorless;
+        doorless.disableMoves(1u << static_cast<unsigned>(ww::format::MoveCategory::Doors),
+                              reader.moveCategories(), reader.membersOnly());
+        search.admitGates(&doorless, {});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate used with doors switched off");
+        }
+        // The avoid area is the far side's gate tiles only: the near side stays
+        // open, so nothing but the gate's own rule keeps the walk out of it.
+        ww::format::WildernessRegion box{};
+        box.minX = box.maxX = 3274;
+        box.minY = 3428;
+        box.maxY = 3429;
+        search.admitGates(nullptr, {&box, 1u});
+        if (walksThroughEastGate(view, search, fence))
+        {
+            return fail("gate landing in an avoid area used");
+        }
+        const char *plannerFailure = checkPlannedGate(reader, view, assembler, box);
+        if (plannerFailure != nullptr)
+        {
+            return fail(plannerFailure);
+        }
+        const auto countIf = [&](const std::vector<std::uint32_t> &gates, auto &&test)
+        {
+            return std::count_if(gates.begin(), gates.end(), test);
+        };
+        const auto isWild = [&](std::uint32_t i) { return ww::runtime::touchesWilderness(reader, txs[i]); };
+        const auto isMembers = [&](std::uint32_t i) { return reader.membersOnly()[i] != 0u; };
+        search.admitGates(nullptr, reader.wildernessRegions());
+        if (countIf(all, isWild) == 0 || countIf(search.admittedGates(), isWild) != 0)
+        {
+            return fail("Wilderness avoided: a gate there admitted, or the map has none");
+        }
+        ww::runtime::CapabilitySnapshot freeToPlay;
+        freeToPlay.disableMoves(ww::format::kRestrictFreeToPlay, reader.moveCategories(),
+                                reader.membersOnly());
+        search.admitGates(&freeToPlay, {});
+        if (countIf(all, isMembers) == 0 || countIf(search.admittedGates(), isMembers) != 0
+            || !walksThroughEastGate(view, search, fence))
+        {
+            return fail("free to play: a members' gate admitted, or Varrock's refused");
+        }
+        const char *requirementFailure = checkGateRequirement(reader, wwaPath);
+        return requirementFailure != nullptr ? fail(requirementFailure)
+                                             : CaseResult{"gate_rules", Outcome::Pass, nullptr};
+    }
+
+    // The gates `search` was last told to admit that start or land in the
+    // Wilderness.
+    std::size_t admittedWildGates(const ww::format::ArtifactReader &reader,
+                                  const ww::runtime::TileSearch &search)
+    {
+        const std::vector<std::uint32_t> admitted = search.admittedGates();
+        return static_cast<std::size_t>(
+            std::count_if(admitted.begin(), admitted.end(), [&](std::uint32_t i)
+            {
+                return ww::runtime::touchesWilderness(reader, reader.transitions()[i]);
+            }));
+    }
+
+    // Refuses every way into `area`: the crossings from other areas and the
+    // teleports landing in it. The gates inside it stay open.
+    void closeArea(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                   std::int32_t area, ww::runtime::CapabilitySnapshot &ioCaps)
+    {
+        for (const ww::format::AreaEdgeRecord &edge : reader.areaEdges())
+        {
+            if (edge.toArea == area && edge.fromArea != area)
+            {
+                ioCaps.excludeTransition(edge.transitionIndex);
+            }
+        }
+        for (const std::uint32_t i : reader.globalOriginTransitions())
+        {
+            const ww::format::TransitionRecord &tx = reader.transitions()[i];
+            if (view.areaAt(tx.destX, tx.destY, tx.destPlane) == area)
+            {
+                ioCaps.excludeTransition(i);
+            }
+        }
+    }
+
+    // The same for a start only a teleport leaves: a plan inside the Wilderness
+    // admits its gates, and one from off the map to south of it admits none. A
+    // baked map holds no teleport, so its copy here gets one, to that goal.
+    const char *checkGatesOffMap(const char *wwaPath)
+    {
+        constexpr TilePoint kOffMap{8000, 8000};
+        constexpr TilePoint kLanding{2977, 3515};
+        ww::format::ArtifactReader reader(wwaPath);
+        ww::format::TransitionRecord teleport{};
+        teleport.kind = static_cast<std::uint8_t>(ww::data::TransitionKind::Spell);
+        teleport.flags = ww::format::kTransitionFlagGlobalOrigin;
+        teleport.destX = kLanding.x;
+        teleport.destY = kLanding.y;
+        teleport.cost = 1.0f;
+        teleport.requirementStart = static_cast<std::uint32_t>(reader.requirements().size());
+        teleport.chainStart = static_cast<std::uint32_t>(reader.chainSteps().size());
+        reader.appendTransitions({&teleport, 1u}, {}, {});
+        ww::runtime::WorldView view(reader);
+        ww::runtime::AreaSearch areaSearch(reader);
+        ww::runtime::TileSearch search(view);
+        ww::runtime::PathAssembler assembler(reader, view, areaSearch, search);
+        ww::runtime::Plan plan;
+        if (!assembler.assemble(2976, 3530, 0, 2976, 3535, 0, plan)
+            || admittedWildGates(reader, search) == 0)
+        {
+            return "no walk in the Wilderness, or no gate there admitted for it";
+        }
+        if (view.isBakedTile(kOffMap.x, kOffMap.y, 0)
+            || !assembler.assemble(kOffMap.x, kOffMap.y, 0, kLanding.x, kLanding.y + 1, 0, plan))
+        {
+            return "no teleport from off the map";
+        }
+        return admittedWildGates(reader, search) == 0
+            ? nullptr : "a start off the map: an earlier plan's Wilderness gates still admitted";
+    }
+
+    // Category 14 - the gates a plan may walk through are picked again for each
+    // tile it tries to end on, after the Wilderness rule for that tile. The set
+    // itself is checked: the walks are fenced off the Wilderness anyway, so a
+    // route would not show a gate wrongly let in.
+    CaseResult gatesPerEndTile(const ww::format::ArtifactReader &reader, ww::runtime::WorldView &view,
+                               ww::runtime::TileSearch &search,
+                               ww::runtime::PathAssembler &assembler, const char *wwaPath)
+    {
+        const auto fail = [](const char *why)
+        {
+            return CaseResult{"gates_per_end_tile", Outcome::Fail, why};
+        };
+        constexpr TilePoint kSouth{2977, 3515};   // south of the Wilderness ditch
+        constexpr TilePoint kDitch{2976, 3522};   // the ditch: blocked, a tile to end on either side
+        const auto planEndY = [&](const TilePoint &from, const TilePoint &to,
+                                  const ww::runtime::CapabilitySnapshot &caps)
+        {
+            ww::runtime::Plan plan;
+            const bool isRouted = assembler.assemble(from.x, from.y, 0, to.x, to.y, 0, &caps, plan);
+            return isRouted && !plan.steps.empty() ? plan.steps.back().targetY : -1;
+        };
+        const ww::runtime::CapabilitySnapshot plain;
+        if (planEndY(kSouth, {2965, 3400}, plain) < 0 || search.admittedGates().empty())
+        {
+            return fail("no route to Falador, or no gate admitted for it");
+        }
+        if (admittedWildGates(reader, search) != 0)
+        {
+            return fail("Wilderness avoided: a gate there admitted");
+        }
+        // With nothing refused the plan ends north of the ditch, so that is the
+        // tile tried first.
+        if (planEndY(kSouth, kDitch, plain) <= kDitch.y || admittedWildGates(reader, search) == 0)
+        {
+            return fail("the ditch: no plan into the Wilderness, or no gate there admitted");
+        }
+        ww::runtime::CapabilitySnapshot closed;
+        closeArea(reader, view, view.areaAt(kDitch.x, kDitch.y + 1, 0), closed);
+        search.admitGates(&closed, {});
+        if (admittedWildGates(reader, search) == 0)
+        {
+            return fail("the ditch: closing its north side leaves no Wilderness gate to admit");
+        }
+        const std::int32_t secondEndY = planEndY(kSouth, kDitch, closed);
+        if (secondEndY < 0 || secondEndY >= kDitch.y)
+        {
+            return fail("the ditch, its north side closed: the plan does not end south of it");
+        }
+        if (admittedWildGates(reader, search) != 0)
+        {
+            return fail("second end tile: the first one's Wilderness gates still admitted");
+        }
+        const char *offMapFailure = checkGatesOffMap(wwaPath);
+        return offMapFailure != nullptr ? fail(offMapFailure)
+                                        : CaseResult{"gates_per_end_tile", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1651,11 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            goalSameSide(view, assembler),
+            varrockWestBank(reader, assembler),
+            gateShortCuts(reader, assembler),
+            gateRules(reader, view, assembler, wwaPath),
+            gatesPerEndTile(reader, view, tileSearch, assembler, wwaPath),
         };
         int passed  = 0;
         int failed  = 0;

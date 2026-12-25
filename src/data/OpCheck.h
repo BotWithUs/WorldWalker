@@ -38,13 +38,21 @@ namespace ww::data
     //
     // upOpMask / downOpMask mark the slots whose text names a climb direction
     // (`Climb-up`, `Go up`, `Walk-down`, ...), for the vertical deriver to
-    // click instead of a bare `Climb` that opens a chooser.
+    // click instead of a bare `Climb` that opens a chooser. `options` keeps the
+    // texts themselves, for the door deriver (data/DoorOptions.h).
+    struct OptionText
+    {
+        uint8_t slot{};
+        std::string text;
+    };
+
     struct OpDefinition
     {
         uint8_t opMask{};
         uint8_t upOpMask{};
         uint8_t downOpMask{};
         std::vector<int32_t> morphs;
+        std::vector<OptionText> options;
     };
 
     struct OpTable

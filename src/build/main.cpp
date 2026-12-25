@@ -344,7 +344,8 @@ namespace
     // Given the loaded datasets, derive cache-only vertical ladders/stairs and
     // doors (dataset priority), then finalize the union into the bakeable
     // transition set. `opTable` (nullable, from --op-defs) lets each derived
-    // ladder or stair click the option for its direction.
+    // ladder or stair click the option for its direction, and keeps out doors
+    // whose options never let a player through.
     TransitionBuildResult assembleTransitions(const ww::build::CollisionModel &collision,
                                               const ww::build::CollisionLookup &lookup,
                                               const std::vector<ww::build::Crossing> &crossings,
@@ -367,7 +368,8 @@ namespace
             out.climbOps = climbOps;
         }
         const ww::data::TransitionModel doors =
-            ww::data::deriveDoorTransitions(crossings, lookup, datasetOrigins, &out.doors);
+            ww::data::deriveDoorTransitions(crossings, lookup, datasetOrigins, opTable,
+                                            &out.doors);
 
         ww::data::TransitionModel combined = datasets.model;
         combined.transitions.insert(combined.transitions.end(),
@@ -451,12 +453,22 @@ namespace
                     tr.doors.droppedDatasetConflict,
                     tr.doors.blockedOrigin, tr.doors.noOption, tr.doors.noEdge,
                     tr.doors.foreignEdgeSkipped);
+        if (tr.climbOps.has_value())
+        {
+            ww::data::printDoorOptions(tr.doors);
+        }
+        else
+        {
+            std::printf("  door options: not checked (no definitions); a door whose option never "
+                        "opens it is baked as a door\n");
+        }
         std::printf("  areas: %zu nodes, %zu edges, %zu grids (largest %zu tiles)\n",
                     ag.areaCount, ag.edgeCount, ag.gridCount, ag.largestArea);
         std::printf("  adjacency: %zu transitions linked | unresolved origin=%zu dest=%zu | "
-                    "intra-only=%zu intra-edges=%zu intra-kept=%zu global=%zu\n",
+                    "intra-only=%zu intra-edges=%zu intra-kept=%zu intra-ungated=%zu global=%zu\n",
                     ag.resolvedTransitions, ag.unresolvedOrigin, ag.unresolvedDest,
-                    ag.intraAreaOnly, ag.intraAreaSkipped, ag.intraAreaKept, ag.globalSkipped);
+                    ag.intraAreaOnly, ag.intraAreaSkipped, ag.intraAreaKept,
+                    ag.intraAreaUngated, ag.globalSkipped);
         std::printf("  landmarks: %zu chosen from %zu candidate areas | reachable entries=%zu\n",
                     alt.landmarkCount, alt.candidateAreas, alt.reachablePairs);
         std::printf("  teleport zones: %zu wilderness regions, %zu no-tele zones (cutoff=%u)\n",
@@ -671,7 +683,7 @@ namespace
 
             ww::build::AreaGraphReport ag;
             const ww::build::AreaGraphModel abstraction =
-                ww::build::buildAreaGraph(collision, lookup, tr.transitions, &ag);
+                ww::build::buildAreaGraph(collision, lookup, tr.transitions, opTablePtr, &ag);
 
             ww::build::AltLandmarksReport alt;
             const ww::build::AltLandmarksModel landmarks =

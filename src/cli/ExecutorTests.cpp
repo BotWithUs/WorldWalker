@@ -172,6 +172,9 @@ namespace ww::cli
             // interact on it answers 0, as the host does for a loc it cannot
             // find near the origin (Shantay Pass's gate, 2 tiles from the row).
             bool              isBrokenLocAbsent;
+            // With landingRecords: every loc clicked from one of these origins
+            // is broken as well, for a gate whose two leaves are both shut.
+            std::span<const exec::WwTile> brokenOrigins;
             // SimulateTransition: every interact walks the player onto the
             // origin tile it names and never takes them across, as a door's
             // Open does (Amberfell bank, 2026-09-30). With
@@ -903,7 +906,9 @@ namespace ww::cli
                 h->brokenOrigin   = origin;
             }
             const bool isBroken =
-                objectId == h->brokenObjectId && isSameTile(origin, h->brokenOrigin);
+                (objectId == h->brokenObjectId && isSameTile(origin, h->brokenOrigin))
+                || std::any_of(h->brokenOrigins.begin(), h->brokenOrigins.end(),
+                               [&](const exec::WwTile &shut) { return isSameTile(origin, shut); });
             if (isBroken)
             {
                 ++h->brokenInteracts;
@@ -2307,8 +2312,9 @@ namespace ww::cli
                 && a.originY == b.originY && a.originPlane == b.originPlane;
         }
 
-        // Two edges between the same pair of areas through different locs, both
-        // accepted by `filter`: a route with a spare. The pick starts on the
+        // Two edges from one area to another through different locs, both
+        // accepted by `filter`: a route with a spare. Not a gate inside one
+        // area: areaWalls has no wall there to hold a refused player back. The pick starts on the
         // first edge's interact tile and ends on its destination.
         bool pickParallelPair(const format::ArtifactReader &reader, runtime::WorldView &view,
                               TransitionFilter filter, CrossAreaPick &outPick)
@@ -2318,7 +2324,7 @@ namespace ww::cli
             for (std::size_t i = 0; i < edges.size(); ++i)
             {
                 const format::TransitionRecord &a = txs[edges[i].transitionIndex];
-                if (!filter(a))
+                if (edges[i].fromArea == edges[i].toArea || !filter(a))
                 {
                     continue;
                 }
@@ -3744,7 +3750,8 @@ namespace ww::cli
         // A door the executor's plan crosses from beside it, and which it can
         // also walk round when doors are disabled: the masked plan exists and
         // starts with a walk (so a dropped click can stall it). Searches the
-        // first kMaxDetourTries door edges.
+        // first kMaxDetourTries door edges between two areas: beside a gate
+        // inside one area the way round is often its other leaf, with no walk.
         constexpr std::size_t kMaxDetourTries = 5000;
 
         bool pickDetouredDoor(ExecContext &ctx, exec::WwTile &outStart, exec::WwGoal &outGoal)
@@ -3757,7 +3764,7 @@ namespace ww::cli
             {
                 const std::uint32_t t = edges[i].transitionIndex;
                 if (t >= txs.size() || ctx.reader.moveCategories()[t] != kDoors
-                    || !isShortCrossing(txs[t]))
+                    || edges[i].fromArea == edges[i].toArea || !isShortCrossing(txs[t]))
                 {
                     continue;
                 }
@@ -6964,6 +6971,110 @@ namespace ww::cli
         }
     }
 
+    namespace
+    {
+        // Varrock's east gate, two leaves side by side. A way round exists, so
+        // both its sides lie in one area and the executor cannot tell by area
+        // which side the player is on.
+        constexpr std::int32_t kEastGateLeaves[] = { 45853, 45855 };
+        // Every tile the leaves are clicked from. Varrock's north gate has the
+        // same ids and is on the way round, so ids would shut that one too.
+        constexpr exec::WwTile kEastGateOrigins[] = {
+            { 3273, 3428, 0 }, { 3273, 3429, 0 }, { 3274, 3428, 0 }, { 3274, 3429, 0 },
+        };
+        constexpr exec::WwTile kEastGateNear{ 3273, 3429, 0 };       // a leaf's own near tile
+        constexpr exec::WwTile kEastGateTileShort{ 3272, 3429, 0 };  // one tile before it
+        constexpr exec::WwTile kEastGateFar{ 3274, 3429, 0 };        // the leaf's landing tile
+        constexpr exec::WwGoal kEastGateGoal{ 3283, 3429, 0, 0 };
+
+        // How the gate answers a click.
+        enum class GateState : std::uint8_t
+        {
+            OneLeafShut,   // the first leaf clicked never opens, the other does
+            Shut,          // neither opens: only the long way round is left
+            Open,          // no closed loc to click
+            OpenDeadClick, // open, and every click reaches the hidden closed loc
+        };
+
+        struct GateRun
+        {
+            const char   *name;
+            GateState     state;
+            exec::WwTile  start;
+            int           droppedWalkClicks;  // leaves the player a tile short for the click
+            exec::WwTile  clickFrom;          // where the first gate click must come from
+        };
+
+        // Test 9: the gate shut, half shut or already open, clicked from its own
+        // tile and from a tile short of it. A shut leaf is refused, never taken
+        // for crossed: the run goes by the other leaf, or the long way round,
+        // without a walk stalling at the gate. An open one is walked through
+        // with no re-plan. So is a shut one clicked by a player who is already
+        // across, moved onto its landing tile during the approach.
+        std::size_t testSameAreaGate(ExecContext &ctx, const GateRun &run)
+        {
+            const bool isShut = run.state == GateState::OneLeafShut || run.state == GateState::Shut;
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, run.start.x,
+                                              run.start.y, run.start.plane);
+            harness.landingRecords     = ctx.reader.transitions();
+            harness.brokenLandingsLeft = run.state == GateState::Open ? 0 : 99;
+            harness.isBrokenLocAbsent  = run.state == GateState::Open;
+            if (run.state == GateState::Shut)
+            {
+                harness.brokenOrigins = kEastGateOrigins;
+            }
+            harness.droppedWalkClicks = run.droppedWalkClicks;
+            const bool isAcross = isSameTile(run.clickFrom, kEastGateFar);
+            if (isAcross)
+            {
+                harness.displaceAfterClick = 1;
+                harness.displaceOnRead     = 1;
+                harness.displaceTo         = kEastGateFar;
+            }
+            const bool isReplanDue = isShut && !isAcross;
+            // A shut gate's wall holds the walk; an open one lets it through.
+            harness.walkView = isShut ? &ctx.view : nullptr;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb, 1u);
+            const exec::WwStatus status = executor.run(kEastGateGoal);
+
+            const bool isGateClicked =
+                harness.hasBrokenLoc
+                && std::find(std::begin(kEastGateLeaves), std::end(kEastGateLeaves),
+                             harness.brokenObjectId) != std::end(kEastGateLeaves)
+                && isSameTile(harness.interactFroms.front(), run.clickFrom);
+            std::printf("  exec:   gate %s status=%d (expect 0) gate-clicked=%d (expect 1)"
+                        " shut-clicks=%d interacts=%d replans=%d (expect %s) stucks=%d (expect 0)\n",
+                        run.name, static_cast<int>(status), isGateClicked ? 1 : 0,
+                        harness.brokenInteracts, harness.interactCalls,
+                        harness.replanStartedEvents, isReplanDue ? ">= 1" : "0", harness.stuckEvents);
+            for (std::size_t c = 0; c < harness.interactFroms.size(); ++c)
+            {
+                std::printf("  exec:   gate click %zu from (%d,%d)\n", c,
+                            harness.interactFroms[c].x, harness.interactFroms[c].y);
+            }
+            printCallPattern("gate ", harness);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += isGateClicked ? 0u : 1u;
+            failures += (harness.replanStartedEvents >= 1) == isReplanDue ? 0u : 1u;
+            failures += harness.stuckEvents == 0 ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        constexpr GateRun kGateRuns[] = {
+            { "exec/gate-leaf-shut", GateState::OneLeafShut, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-leaf-shut-tile-short", GateState::OneLeafShut, kEastGateTileShort, 1,
+              kEastGateTileShort },
+            { "exec/gate-shut", GateState::Shut, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-shut-tile-short", GateState::Shut, kEastGateTileShort, 1, kEastGateTileShort },
+            { "exec/gate-shut-from-far-side", GateState::Shut, kEastGateTileShort, 0, kEastGateFar },
+            { "exec/gate-open", GateState::Open, kEastGateNear, 0, kEastGateNear },
+            { "exec/gate-open-dead-click", GateState::OpenDeadClick, kEastGateNear, 0, kEastGateNear },
+        };
+    }
+
     std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
                                  HarnessFailures &report)
     {
@@ -7068,6 +7179,10 @@ namespace ww::cli
         failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
         failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
         failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
+        for (const GateRun &run : kGateRuns)
+        {
+            failures += report.record(run.name, testSameAreaGate(ctx, run));
+        }
         return failures;
     }
 }

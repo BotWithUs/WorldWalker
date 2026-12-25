@@ -63,7 +63,7 @@ namespace ww::runtime
         hasIntraEdge.assign(areaCount, 0u);
         for (std::size_t i = 0; i < edges.size(); ++i)
         {
-            if (edges[i].fromArea == edges[i].toArea && isValidArea(edges[i].fromArea))
+            if (isRide(edges[i]))
             {
                 intraSlot[i] = static_cast<int32_t>(intraEdge.size());
                 intraEdge.push_back(static_cast<uint32_t>(i));
@@ -71,6 +71,22 @@ namespace ww::runtime
             }
         }
         goalNode = areaCount + static_cast<uint32_t>(intraEdge.size());
+    }
+
+    // A same-area edge can only win a search that prices walks as straight lines
+    // when it is cheaper than the straight line between its own ends. A gate
+    // (one tile across, cost 3) never is, so it gets no node here: hundreds of
+    // them in the mainland's area would each re-relax every edge that leaves it.
+    bool AreaSearch::isRide(const format::AreaEdgeRecord &edge) const
+    {
+        const std::span<const format::TransitionRecord> transitions = artifact->transitions();
+        if (edge.fromArea != edge.toArea || !isValidArea(edge.fromArea)
+            || edge.transitionIndex >= transitions.size())
+        {
+            return false;
+        }
+        const format::TransitionRecord &tx = transitions[edge.transitionIndex];
+        return edge.cost < octileDistance(tx.destX - tx.originX, tx.destY - tx.originY);
     }
 
     bool AreaSearch::hasIntraAreaEdges(int32_t area) const

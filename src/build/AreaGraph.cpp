@@ -1,5 +1,6 @@
 #include "build/AreaGraph.h"
 
+#include "build/HopWorth.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ClipFlags.h"
@@ -315,23 +316,17 @@ namespace ww::build
             return areas;
         }
 
-        bool isLongHop(const Transition &t)
-        {
-            const int32_t span = std::max(std::abs(t.destX - t.originX),
-                                          std::abs(t.destY - t.originY));
-            return t.originPlane == t.destPlane && span > kMinIntraAreaHopTiles;
-        }
-
-        bool emitEdges(const std::set<int32_t> &fromAreas, int32_t destArea,
+        bool emitEdges(const std::set<int32_t> &fromAreas, int32_t destArea, HopWorth intraWorth,
                        std::size_t transitionIndex, const Transition &t,
                        std::vector<AreaEdge> &outEdges, AreaGraphReport &report)
         {
             bool emitted = false;
             for (int32_t fromArea : fromAreas)
             {
-                if (fromArea == destArea && !isLongHop(t))
+                if (fromArea == destArea && intraWorth != HopWorth::Edge)
                 {
                     ++report.intraAreaSkipped;
+                    report.intraAreaUngated += intraWorth == HopWorth::UngatedObstacle ? 1u : 0u;
                     continue;
                 }
                 if (fromArea == destArea)
@@ -351,6 +346,7 @@ namespace ww::build
 
         void resolveAdjacency(const TransitionModel &transitions, const AreaMap &map,
                               const CollisionLookup &lookup,
+                              const ww::data::OpTable *opTable,
                               std::vector<AreaEdge> &outEdges,
                               AreaGraphReport &report)
         {
@@ -403,7 +399,11 @@ namespace ww::build
                     }
                 }
 
-                if (emitEdges(fromAreas, destArea, i, t, outEdges, report))
+                // Only looked at for an edge from the destination area itself.
+                const auto areaAt = [&map](int x, int y, int plane) { return map.areaAt(x, y, plane); };
+                const HopWorth intraWorth = fromAreas.contains(destArea)
+                    ? judgeHop(clipAccessor(lookup), areaAt, t, opTable) : HopWorth::Edge;
+                if (emitEdges(fromAreas, destArea, intraWorth, i, t, outEdges, report))
                 {
                     ++report.resolvedTransitions;
                 }
@@ -459,6 +459,7 @@ namespace ww::build
 
     AreaGraphModel buildAreaGraph(const CollisionModel &collision, const CollisionLookup &lookup,
                                   const ww::data::TransitionModel &transitions,
+                                  const ww::data::OpTable *opTable,
                                   AreaGraphReport *outReport)
     {
         AreaMap map;
@@ -466,7 +467,7 @@ namespace ww::build
         AreaGraphReport report;
 
         labelAreas(collision, lookup, map, model.nodes);
-        resolveAdjacency(transitions, map, lookup, model.edges, report);
+        resolveAdjacency(transitions, map, lookup, opTable, model.edges, report);
         std::sort(model.edges.begin(), model.edges.end(), edgeLess);
 
         model.grids = map.takeGrids();

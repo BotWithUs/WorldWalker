@@ -376,6 +376,19 @@ which `bake.ps1` finds at `..\rs3-cs2-dumps` or takes from `-OpDefs`:
   second, with no cache, and exits 1 on any failing row. Run it on every
   change to `transport_links.json`.
 
+The same definitions decide which walls are doors. A wall loc with any option
+used to be baked as a door, dead ends included. Now a door is dropped when
+every option it has (or, for a loc with none of its own, every option of its
+morphs) is a known dead end, and otherwise the hop clicks the option that lets a
+player through. The two lists of texts are in
+`src/data/DoorOptions.h`, with the few locs where a dead-end text does open the
+way, and those kept as doors only because nobody has tried them yet. Only a wall
+that would make a hop is checked. The bake prints every dropped door by option
+text; a door with a text on neither list is kept as the cache has it and printed
+under `UNLISTED`, so review those after each game update; the count is 0 when
+every text is on a list. With `--no-op-defs` no door is checked, and the log
+says so.
+
 An id the export does not know is kept and counted as unverified: an export
 older than the cache is no evidence that the option is missing. A row naming
 `object_id` 0 is not checked; the bake drops it as naming no loc.
@@ -1007,7 +1020,9 @@ area, so no carpet ride was ever planned inside the desert. It now keeps one
 whose landing is more than 32 tiles from its origin (`kMinIntraAreaHopTiles`,
 131 edges, `intra-kept` in the bake log), and the walk-aware area search
 gives each such edge a node of its own, so a route can ride and ride on.
-Shorter same-area hops are still dropped. With no teleports,
+A shorter same-area hop is kept only when it starts in that area and no walk
+of cost 10 or less joins its two sides (`kMaxWalkRoundTiles`); `intra-kept`
+counts both kinds. With no teleports,
 3303,3117 to the Agility Pyramid mine (3323,2875) now takes the gate and the
 Shantay carpet to South Pollnivneach, cost 171.5, where it walked 337.6.
 

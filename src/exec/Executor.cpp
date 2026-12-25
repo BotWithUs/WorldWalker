@@ -1350,7 +1350,13 @@ namespace ww::exec
         {
             return verdict == AreaVerdict::Refused;
         }
-        return runtime::isSameFloorCrossing(tx) && isOnNearSide(tx, start, at);
+        // On the destination is across, even for a click made from there. Else
+        // a player still on the tile they clicked from, or on the crossing's
+        // own origin, has not crossed: that origin can lie as near to the
+        // destination as to a click made a tile short of it.
+        const WwTile dest{ tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane) };
+        return runtime::isSameFloorCrossing(tx) && !isSameTile(at, dest)
+            && (isOnNearSide(tx, start, at) || isShortOfCrossing(tx, start, at));
     }
 
     Executor::LocInteract Executor::interactWithLoc(const format::TransitionRecord &tx) const

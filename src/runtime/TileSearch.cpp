@@ -69,6 +69,20 @@ namespace ww::runtime
             }
         };
 
+        uint64_t tileKey(int32_t x, int32_t y, int32_t plane)
+        {
+            return (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 34)
+                 | (static_cast<uint64_t>(static_cast<uint32_t>(y)) << 2)
+                 | static_cast<uint64_t>(plane & 3);
+        }
+
+        std::size_t filterBit(int32_t x, int32_t y)
+        {
+            return (static_cast<std::size_t>(x & 255) << 8) | static_cast<std::size_t>(y & 255);
+        }
+
+        constexpr std::size_t kFilterWords = 256u * 256u / 64u;
+
         // Octile distance: admissible and consistent for the cardinal-1 /
         // diagonal-sqrt(2) cost metric the search uses.
         float heuristic(int32_t x1, int32_t y1, int32_t x2, int32_t y2)
@@ -86,6 +100,90 @@ namespace ww::runtime
     TileSearch::TileSearch(WorldView &view)
         : view(&view)
     {
+        indexGates();
+    }
+
+    // The octile heuristic stays consistent only over gates that cost at least
+    // the straight walk they replace; a cheaper edge is left to AreaSearch.
+    void TileSearch::indexGates()
+    {
+        gateFilter.assign(kFilterWords, 0u);
+        const std::span<const format::TransitionRecord> txs = view->reader().transitions();
+        for (const format::AreaEdgeRecord &edge : view->reader().areaEdges())
+        {
+            if (edge.fromArea != edge.toArea || edge.transitionIndex >= txs.size())
+            {
+                continue;
+            }
+            const format::TransitionRecord &tx = txs[edge.transitionIndex];
+            if (tx.originPlane != tx.destPlane
+                || edge.cost < heuristic(tx.originX, tx.originY, tx.destX, tx.destY))
+            {
+                continue;
+            }
+            gates.push_back({tileKey(tx.originX, tx.originY, tx.originPlane), tx.destX, tx.destY,
+                             edge.cost, edge.transitionIndex, false});
+            const std::size_t bit = filterBit(tx.originX, tx.originY);
+            gateFilter[bit / 64u] |= uint64_t{1} << (bit % 64u);
+        }
+        std::sort(gates.begin(), gates.end(), [](const Gate &a, const Gate &b)
+        {
+            return a.originKey != b.originKey ? a.originKey < b.originKey
+                                              : a.transitionIndex < b.transitionIndex;
+        });
+    }
+
+    void TileSearch::admitGates(const CapabilitySnapshot *capabilities,
+                                std::span<const format::WildernessRegion> refusedBoxes)
+    {
+        const std::span<const format::TransitionRecord> txs = view->reader().transitions();
+        const std::span<const format::RequirementRecord> reqs = view->reader().requirements();
+        for (Gate &gate : gates)
+        {
+            const format::TransitionRecord &tx = txs[gate.transitionIndex];
+            const uint64_t end = static_cast<uint64_t>(tx.requirementStart) + tx.requirementCount;
+            gate.isAdmitted = end <= reqs.size() && !isExcluded(capabilities, gate.transitionIndex)
+                && !touchesBoxes(refusedBoxes, tx)
+                && meetsRequirements(capabilities,
+                                     reqs.subspan(tx.requirementStart, tx.requirementCount),
+                                     static_cast<data::TransitionKind>(tx.kind));
+        }
+    }
+
+    std::vector<uint32_t> TileSearch::admittedGates() const
+    {
+        std::vector<uint32_t> admitted;
+        for (const Gate &gate : gates)
+        {
+            if (gate.isAdmitted)
+            {
+                admitted.push_back(gate.transitionIndex);
+            }
+        }
+        return admitted;
+    }
+
+    void TileSearch::enqueueGates(int32_t curIndex, int32_t goalX, int32_t goalY, int32_t plane)
+    {
+        const Node cur = nodes[static_cast<std::size_t>(curIndex)];  // by value: push_back may realloc
+        const std::size_t bit = filterBit(cur.x, cur.y);
+        if ((gateFilter[bit / 64u] >> (bit % 64u) & 1u) == 0u)
+        {
+            return;
+        }
+        const uint64_t key = tileKey(cur.x, cur.y, plane);
+        auto it = std::lower_bound(gates.begin(), gates.end(), key,
+                                   [](const Gate &gate, uint64_t k) { return gate.originKey < k; });
+        for (; it != gates.end() && it->originKey == key; ++it)
+        {
+            const bool isOffFreeLand =
+                isExpandingFromFreeToPlay && !isOnFreeToPlayLand(it->destX, it->destY, plane);
+            if (it->isAdmitted && !isOffFreeLand && view->isStandable(it->destX, it->destY, plane))
+            {
+                enqueueNeighbor(curIndex, cur.g, it->destX, it->destY, it->cost, goalX, goalY,
+                                plane, static_cast<int32_t>(it - gates.begin()));
+            }
+        }
     }
 
     bool TileSearch::acceptsEndpoints(int32_t startX, int32_t startY, int32_t goalX, int32_t goalY,
@@ -187,7 +285,8 @@ namespace ww::runtime
     }
 
     void TileSearch::enqueueNeighbor(int32_t curIndex, float curG, int32_t nx, int32_t ny,
-                                     float stepCost, int32_t goalX, int32_t goalY, int32_t plane)
+                                     float stepCost, int32_t goalX, int32_t goalY, int32_t plane,
+                                     int32_t viaGate)
     {
         // Expand-time visited check prevents redundant heap entries for tiles
         // that are already settled. Lazy-pop handles in-flight duplicates.
@@ -200,7 +299,7 @@ namespace ww::runtime
         }
         const float ng = curG + stepCost + fenceMarginCost(nx, ny, plane);
         const int32_t newIndex = static_cast<int32_t>(nodes.size());
-        nodes.push_back({nx, ny, ng, curIndex});
+        nodes.push_back({nx, ny, ng, curIndex, viaGate});
         openHeap.push_back({ng + heuristic(nx, ny, goalX, goalY), newIndex});
         std::push_heap(openHeap.begin(), openHeap.end(), ByPriority{});
     }
@@ -510,10 +609,22 @@ namespace ww::runtime
         while (idx >= 0)
         {
             const Node &n = nodes[static_cast<std::size_t>(idx)];
+            if (n.viaGate >= 0)
+            {
+                // Counted back from the goal for now.
+                outPath.hops.push_back({outPath.tiles.size(),
+                                        gates[static_cast<std::size_t>(n.viaGate)].transitionIndex});
+            }
             outPath.tiles.push_back({n.x, n.y});
             idx = n.parent;
         }
         std::reverse(outPath.tiles.begin(), outPath.tiles.end());
+        std::reverse(outPath.hops.begin(), outPath.hops.end());
+        for (TileHopStep &hop : outPath.hops)
+        {
+            // From the tile landed on, counted back, to the tile left.
+            hop.tileIndex = outPath.tiles.size() - 2u - hop.tileIndex;
+        }
     }
 
     bool TileSearch::findPath(int32_t startX, int32_t startY, int32_t goalX, int32_t goalY,
@@ -527,7 +638,9 @@ namespace ww::runtime
                               TilePath &outPath)
     {
         currentFence = fence;
+        isReachExhausted = false;
         outPath.tiles.clear();
+        outPath.hops.clear();
         outPath.cost = 0.0f;
         if (!acceptsEndpoints(startX, startY, goalX, goalY, plane, areaConstraint))
         {
@@ -545,7 +658,7 @@ namespace ww::runtime
         // hash set. The new epoch is what isTileClosed / markTileClosed test
         // against; the actual stamp memory survives across findPath calls.
         visitedEpoch = view->beginTileSearch();
-        nodes.push_back({startX, startY, 0.0f, -1});
+        nodes.push_back({startX, startY, 0.0f, -1, -1});
         openHeap.push_back({heuristic(startX, startY, goalX, goalY), 0});
 
         int budget = kMaxExpansions;
@@ -570,7 +683,17 @@ namespace ww::runtime
             view->markTileClosed(cur.x, cur.y, plane, visitedEpoch);
             --budget;
             expand(curIndex, goalX, goalY, plane, areaConstraint);
+            if (currentFence.isTakingGates)
+            {
+                enqueueGates(curIndex, goalX, goalY, plane);
+            }
         }
+        isReachExhausted = openHeap.empty();
         return false;
+    }
+
+    bool TileSearch::isRuledOut(int32_t x, int32_t y, int32_t plane) const
+    {
+        return isReachExhausted && !view->isTileClosed(x, y, plane, visitedEpoch);
     }
 }
