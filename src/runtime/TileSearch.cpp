@@ -79,6 +79,21 @@ namespace ww::runtime
             const int32_t lo = std::min(dx, dy);
             return static_cast<float>(hi) + (kDiagCost - 1.0f) * static_cast<float>(lo);
         }
+
+        // Whether the tile the diagonal `dir` steps onto has no wall on either
+        // edge it shares with the two flanking tiles. `beforeFlags` is the clip
+        // word of the flanking tile at dir - 1, `afterFlags` of the one at
+        // dir + 1. One wall is enough to refuse, though the way round the other
+        // side is open: stricter than format::wallBlocksApproach, which asks
+        // whether a tile can be reached at all. Each edge is read on both its
+        // tiles, as a reflection outside its square is dropped (ClipFlags.h).
+        bool isCornerOpen(int dir, uint32_t beforeFlags, uint32_t afterFlags, uint32_t targetFlags)
+        {
+            const uint32_t (&before)[2] = kWallCheck[dir - 1];
+            const uint32_t (&after)[2] = kWallCheck[(dir + 1) & 7];
+            return ((targetFlags & (before[1] | after[1])) | (beforeFlags & after[0])
+                    | (afterFlags & before[0])) == 0u;
+        }
     }
 
     // ---- TileSearch ---------------------------------------------------------
@@ -155,7 +170,7 @@ namespace ww::runtime
 
     bool TileSearch::tryStep(int32_t fx, int32_t fy, uint32_t fromFlags, int dir,
                              int32_t plane, int32_t areaConstraint,
-                             int32_t &outNx, int32_t &outNy)
+                             int32_t &outNx, int32_t &outNy, uint32_t &outToFlags)
     {
         outNx = fx + kDx[dir];
         outNy = fy + kDy[dir];
@@ -166,6 +181,7 @@ namespace ww::runtime
             return false;
         }
         const uint32_t toFlags = view->clipAt(outNx, outNy, plane);
+        outToFlags = toFlags;
         if ((toFlags & format::kClipStandBlockedMask) != 0u)
         {
             return false;
@@ -219,17 +235,19 @@ namespace ww::runtime
 
         // Pre-compute the four cardinal verdicts up front WITHOUT emitting
         // them yet. A diagonal step is legal only when both flanking
-        // cardinals are independently legal; caching here means each
-        // cardinal pays its tryStep cost once instead of being re-resolved
-        // (twice) as a flank check during diagonal handling.
+        // cardinals are independently legal (and isCornerOpen holds for the
+        // tile stepped onto); caching here means each cardinal pays its
+        // tryStep cost once instead of being re-resolved (twice) as a flank
+        // check during diagonal handling.
         bool cardOpen[4] = {false, false, false, false};
         int32_t cardNx[4] = {0, 0, 0, 0};
         int32_t cardNy[4] = {0, 0, 0, 0};
+        uint32_t cardFlags[4] = {0u, 0u, 0u, 0u};
         for (int ci = 0; ci < 4; ++ci)
         {
             const int dir = ci * 2;
             cardOpen[ci] = tryStep(fx, fy, fromFlags, dir, plane, areaConstraint,
-                                   cardNx[ci], cardNy[ci]);
+                                   cardNx[ci], cardNy[ci], cardFlags[ci]);
         }
 
         // Walk dirs 0..7 in the original order so the open-heap push
@@ -258,7 +276,9 @@ namespace ww::runtime
                 }
                 int32_t nx = 0;
                 int32_t ny = 0;
-                if (!tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny))
+                uint32_t toFlags = 0u;
+                if (!tryStep(fx, fy, fromFlags, dir, plane, areaConstraint, nx, ny, toFlags)
+                    || !isCornerOpen(dir, cardFlags[di], cardFlags[(di + 1) & 3], toFlags))
                 {
                     continue;
                 }
@@ -288,17 +308,22 @@ namespace ww::runtime
                              int32_t &outNy)
     {
         const uint32_t fromFlags = view->clipAt(fx, fy, plane);
+        uint32_t beforeFlags = 0u;
+        uint32_t afterFlags = 0u;
         if ((dir & 1) != 0)
         {
             int32_t flankX = 0;
             int32_t flankY = 0;
-            if (!tryStep(fx, fy, fromFlags, dir - 1, plane, kAnyArea, flankX, flankY)
-                || !tryStep(fx, fy, fromFlags, (dir + 1) & 7, plane, kAnyArea, flankX, flankY))
+            if (!tryStep(fx, fy, fromFlags, dir - 1, plane, kAnyArea, flankX, flankY, beforeFlags)
+                || !tryStep(fx, fy, fromFlags, (dir + 1) & 7, plane, kAnyArea, flankX, flankY,
+                            afterFlags))
             {
                 return false;
             }
         }
-        return tryStep(fx, fy, fromFlags, dir, plane, kAnyArea, outNx, outNy);
+        uint32_t toFlags = 0u;
+        return tryStep(fx, fy, fromFlags, dir, plane, kAnyArea, outNx, outNy, toFlags)
+            && ((dir & 1) == 0 || isCornerOpen(dir, beforeFlags, afterFlags, toFlags));
     }
 
     void TileSearch::stepCounts(int32_t ox, int32_t oy, int32_t centreX, int32_t centreY,
