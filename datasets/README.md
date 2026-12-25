@@ -869,9 +869,25 @@ locs clicked it (37212 alone, the Stairs at 4235,3933 and around, had 775).
 So with `--op-defs` the bake reads each loc's option text from
 `locations.json` and a derived ladder or stair clicks the option that names
 its direction: going up, the lowest slot reading `Climb-up`, `Climb up`,
-`Go-up` or `Walk-up` (any case, `-`, `_` or space); going down, the `down`
-spellings. Only the loc's own options count, not a morph's. A loc with no
-such option keeps the cache's. The bake prints the counts as `climb ops:`.
+`Go-up`, `Walk-up` (any case, `-`, `_` or space) or `Ascend`; going down, the
+`down` spellings or `Descend`. A loc's own options count, not a morph's. A loc
+with no options of its own takes the slot that all its morphs with options
+agree on. A loc with no such option keeps the cache's. The bake prints the
+counts as `climb ops:`.
+
+**The Wizards' Tower beam** (3102,3155) is why morphs count. Its three locs
+have no options; each morphs on varbit 16886 into a form that has them (values
+0 and 2) or into 79775, which has none (value 1). From `locations.json`:
+
+| Floors | Loc | Form | Options 0 to 4 |
+|---|---|---|---|
+| 0 | 79770 | 79773 | Ascend, Top floor |
+| 1 and 2 | 79771 | 79774 | Stand-in, Ascend, Descend, Top floor, Bottom floor |
+| 3 | 79772 | 79776 | Descend, Bottom floor |
+
+The middle menu was also read in game. The hand rows for 79771 had used the
+other floors' numbers, and the derived ones clicked option 1 both ways, so
+"Descend" went up. `wwcli scripted` tests every row and route of the beam.
 
 **The flag is now required.** `wwbuild build` refuses to bake without
 `--op-defs` unless `--no-op-defs` says the skip is on purpose (`bake.ps1`
