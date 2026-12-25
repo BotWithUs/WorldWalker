@@ -7,6 +7,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
+#include <ios>
 #include <span>
 #include <string>
 #include <unordered_map>
@@ -23,6 +25,13 @@ namespace ww::format
         uint32_t cacheRevision{};
         uint32_t datasetHash{};
     };
+
+    // Open `path` for reading. Every file the runtime reads goes through here.
+    // `path` is UTF-8, as the C ABI documents. Text that is not valid UTF-8 is
+    // opened as it stands, in the local code page: that is what the command-line
+    // tools pass on from argv. Never throws on a bad path; the returned stream is
+    // simply not open.
+    std::ifstream openInputFile(const std::string &path, std::ios::openmode mode);
 
     // Loads a baked WorldWalker artifact into memory once, validates its header
     // and section directory, and exposes typed, aligned views of every section.
@@ -44,6 +53,7 @@ namespace ww::format
     class ArtifactReader
     {
     public:
+        // `path` as for openInputFile: UTF-8.
         explicit ArtifactReader(const std::string &path);
 
         ArtifactReader(const ArtifactReader &) = delete;

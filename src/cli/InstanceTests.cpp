@@ -1,5 +1,6 @@
 #include "cli/InstanceTests.h"
 
+#include "c_api/worldwalker_c.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
 #include "format/ClipFlags.h"
@@ -13,7 +14,9 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
+#include <system_error>
 #include <vector>
 
 // Dynamic-region (instance) unit tests — see InstanceTests.h for why this layer
@@ -591,6 +594,237 @@ namespace
         std::filesystem::remove(path, ignored);
         return failures;
     }
+
+    // ---- Paths across the C ABI -----------------------------------------
+    //
+    // The C ABI takes UTF-8 paths. Both hosts keep the map in the user's
+    // profile, so a user folder with non-English letters is an ordinary path,
+    // and one the system code page may not even be able to spell. These cases
+    // sit in this suite because it already owns a synthetic artifact and runs
+    // without arguments.
+
+    // Two teleports in one file and one in the other, so a load that read only
+    // one of the files gives a count of its own.
+    const char *const kPathSpellFixture = R"({ "teleports": [
+        { "name": "A", "dest_x": 10, "dest_y": 10, "dest_plane": 0, "chain": [ { "wait": 1 } ] },
+        { "name": "B", "dest_x": 20, "dest_y": 20, "dest_plane": 0, "chain": [ { "wait": 1 } ] }
+    ] })";
+    const char *const kPathItemFixture = R"({
+      "lodestones": {
+        "config": { "open_interface": 1465, "open_component": 34, "select_interface": 1092,
+                    "open_wait": 6, "teleport_wait": 18 },
+        "destinations": [
+          { "name": "C", "x": 30, "y": 30, "plane": 0, "component": 17 }
+        ]
+      }
+    })";
+    // The same destination behind a gate the loader cannot parse.
+    const char *const kPathBadRowFixture = R"({
+      "lodestones": {
+        "config": { "open_interface": 1465, "open_component": 34, "select_interface": 1092,
+                    "open_wait": 6, "teleport_wait": 18 },
+        "destinations": [
+          { "name": "C", "x": 30, "y": 30, "plane": 0, "component": 17,
+            "requirements": { "quest": 1 } }
+        ]
+      }
+    })";
+    constexpr uint32_t kPathSpellRows = 2;
+    constexpr uint32_t kPathItemRows = 1;
+
+    bool writeBytes(const std::filesystem::path &path, const void *data, std::size_t size)
+    {
+        std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+        stream.write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
+        stream.close();
+        return static_cast<bool>(stream);
+    }
+
+    bool writeText(const std::filesystem::path &path, const std::string &text)
+    {
+        return writeBytes(path, text.data(), text.size());
+    }
+
+    std::string utf8Of(const std::filesystem::path &path)
+    {
+        const std::u8string text = path.u8string();
+        return std::string(text.begin(), text.end());
+    }
+
+    // The fixture artifact bakes no transitions, so every describable index is
+    // a loaded teleport.
+    uint32_t countRows(const ww_artifact *artifact)
+    {
+        WwTransitionInfo info{};
+        uint32_t count = 0;
+        while (ww_transition_describe(artifact, count, &info) == WW_OK)
+        {
+            ++count;
+        }
+        return count;
+    }
+
+    // One load through the C ABI: its rows and the exact ww_last_error text.
+    int expectLoad(ww_artifact *artifact, const std::string &dir, const char *label,
+                   uint32_t wantRows, const std::string &wantText)
+    {
+        // Leave a stale error behind, so a load that says nothing is caught.
+        static_cast<void>(ww_artifact_open(nullptr));
+        const ww_result result = ww_artifact_load_teleports(artifact, dir.c_str());
+        const std::string text = ww_last_error();
+        const uint32_t rows = countRows(artifact);
+        if (result == WW_OK && rows == wantRows && text == wantText)
+        {
+            return 0;
+        }
+        std::printf("  FAIL: paths: %s: rc=%d rows=%u (expect %u) last_error=\"%s\" (expect \"%s\")\n",
+                    label, static_cast<int>(result), rows, wantRows, text.c_str(),
+                    wantText.c_str());
+        return 1;
+    }
+
+    // Stage the map and both teleport files in `dir`, then open and load them.
+    int checkFolder(const std::filesystem::path &dir, const char *label,
+                    const std::vector<uint8_t> &artifactBytes)
+    {
+        std::filesystem::create_directories(dir);
+        if (!writeBytes(dir / "map.wwa", artifactBytes.data(), artifactBytes.size())
+            || !writeText(dir / "spell_teleports.json", kPathSpellFixture)
+            || !writeText(dir / "item_teleports.json", kPathItemFixture))
+        {
+            return fail("paths: could not write the fixture folder");
+        }
+        ww_artifact *artifact = ww_artifact_open(utf8Of(dir / "map.wwa").c_str());
+        if (artifact == nullptr)
+        {
+            std::printf("  FAIL: paths: %s: %s\n", label, ww_last_error());
+            return 1;
+        }
+        const int failures = expectLoad(artifact, utf8Of(dir), label,
+                                        kPathSpellRows + kPathItemRows, "");
+        ww_artifact_close(artifact);
+        return failures;
+    }
+
+    // The teleport files of a folder that already holds the fixtures, taken
+    // away one at a time. Absent files stay WW_OK, but never silently.
+    int checkMissingTeleportFiles(const std::filesystem::path &dir)
+    {
+        ww_artifact *artifact = ww_artifact_open(utf8Of(dir / "map.wwa").c_str());
+        if (artifact == nullptr)
+        {
+            return fail("paths: the plain folder's map did not open");
+        }
+        const std::string text = utf8Of(dir);
+        std::filesystem::remove(dir / "spell_teleports.json");
+        int failures = expectLoad(artifact, text, "spell file missing", kPathItemRows,
+                                  "ww_artifact_load_teleports: 1 teleport file(s) could not be opened: "
+                                  "spell_teleports.json");
+        if (!writeText(dir / "item_teleports.json", kPathBadRowFixture))
+        {
+            failures += fail("paths: could not write the bad-row fixture");
+        }
+        failures += expectLoad(artifact, text, "spell file missing, item row excluded", 0,
+                               "ww_artifact_load_teleports: 1 teleport row(s) excluded: "
+                               "item_teleports.json lodestones.destinations[0]: "
+                               "requirements: unknown key 'quest'; "
+                               "1 teleport file(s) could not be opened: spell_teleports.json");
+        std::filesystem::remove(dir / "item_teleports.json");
+        failures += expectLoad(artifact, text, "both files missing", 0,
+                               "ww_artifact_load_teleports: 2 teleport file(s) could not be opened: "
+                               "spell_teleports.json, item_teleports.json");
+        ww_artifact_close(artifact);
+        return failures;
+    }
+
+    // Bytes no UTF-8 text contains: an ordinary error, not an exception out of
+    // the C ABI.
+    int checkInvalidUtf8Path(const std::filesystem::path &plainDir)
+    {
+        const std::string bad = "wwcli_no_such_folder_\xFF\xFE";
+        int failures = 0;
+        ww_artifact *none = ww_artifact_open((bad + "/map.wwa").c_str());
+        const std::string text = ww_last_error();
+        if (none != nullptr || !text.starts_with("ww_artifact_open: ArtifactReader: cannot open "))
+        {
+            std::printf("  FAIL: paths: invalid UTF-8 open gave \"%s\"\n", text.c_str());
+            ++failures;
+        }
+        ww_artifact_close(none);
+
+        ww_artifact *artifact = ww_artifact_open(utf8Of(plainDir / "map.wwa").c_str());
+        if (artifact == nullptr)
+        {
+            return failures + fail("paths: the plain folder's map did not open");
+        }
+        failures += expectLoad(artifact, bad, "invalid UTF-8 folder", 0,
+                               "ww_artifact_load_teleports: 2 teleport file(s) could not be opened: "
+                               "spell_teleports.json, item_teleports.json");
+        ww_artifact_close(artifact);
+        return failures;
+    }
+
+    // Text in the system code page, as the command-line tools get it from argv,
+    // still opens. The byte is a letter in every single-byte Windows code page;
+    // where it cannot name a folder there is nothing to test.
+    int checkCodePagePath(const std::filesystem::path &root,
+                          const std::vector<uint8_t> &artifactBytes)
+    {
+        const std::string narrowName = "local_\xE4";
+        std::filesystem::path dir;
+        try
+        {
+            dir = root / std::filesystem::path(narrowName);
+            std::filesystem::create_directories(dir);
+        }
+        catch (const std::system_error &)
+        {
+            std::printf("instance: paths: code page case not applicable here\n");
+            return 0;
+        }
+        if (!writeBytes(dir / "map.wwa", artifactBytes.data(), artifactBytes.size()))
+        {
+            return fail("paths: could not write the code page fixture");
+        }
+        ww_artifact *artifact = ww_artifact_open((dir / "map.wwa").string().c_str());
+        if (artifact == nullptr)
+        {
+            std::printf("  FAIL: paths: code page folder: %s\n", ww_last_error());
+            return 1;
+        }
+        ww_artifact_close(artifact);
+        return 0;
+    }
+
+    int checkPathsThroughCApi()
+    {
+        // Unique per run, so parallel runs do not remove each other's folder.
+        std::random_device entropy;
+        const std::filesystem::path root = std::filesystem::temp_directory_path()
+            / ("wwcli_paths_" + std::to_string(entropy()) + "_" + std::to_string(entropy()));
+        int failures = 0;
+        try
+        {
+            const std::vector<uint8_t> bytes = buildCollisionArtifact(
+                std::vector<uint32_t>(ww::format::kClipWordsPerSquare, 0u));
+            // Escapes, so the test does not depend on this file's encoding.
+            failures += checkFolder(root / "plain", "plain folder", bytes);
+            failures += checkFolder(root / L"J\u00F6rg", "Latin folder (J U+00F6 rg)", bytes);
+            failures += checkFolder(root / L"\u0418\u0432\u0430\u043D",
+                                    "Cyrillic folder (U+0418 0432 0430 043D)", bytes);
+            failures += checkInvalidUtf8Path(root / "plain");
+            failures += checkCodePagePath(root, bytes);
+            failures += checkMissingTeleportFiles(root / "plain");
+        }
+        catch (const std::exception &e)
+        {
+            std::printf("  FAIL: paths: fixture threw: %s\n", e.what());
+            ++failures;
+        }
+        std::error_code ignored;
+        std::filesystem::remove_all(root, ignored);
+        return failures;
+    }
 }
 
 int runInstanceTests()
@@ -605,6 +839,7 @@ int runInstanceTests()
     failures += checkHolesAndBounds();
     failures += checkCountDiscipline();
     failures += checkWorldViewComposition();
+    failures += checkPathsThroughCApi();
 
     if (failures == 0)
     {

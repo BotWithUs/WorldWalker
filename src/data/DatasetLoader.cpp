@@ -2,6 +2,7 @@
 
 #include "data/Transitions.h"
 #include "format/Artifact.h"
+#include "format/ArtifactReader.h"
 
 #if defined(_MSC_VER)
 #  pragma warning(push, 0)
@@ -33,7 +34,7 @@ namespace ww::data
 
         bool readFileBytes(const std::string &path, std::string &out)
         {
-            std::ifstream stream(path, std::ios::binary);
+            std::ifstream stream = format::openInputFile(path, std::ios::binary);
             if (!stream)
             {
                 return false;
@@ -1274,6 +1275,7 @@ namespace ww::data
             {
                 std::fprintf(stderr, "wwbuild: dataset not found, skipping: %s\n", path.c_str());
                 ++result.filesMissing;
+                result.missingFiles.emplace_back(filename);
                 return;
             }
             // Parse before recording anything: a malformed file throws out of

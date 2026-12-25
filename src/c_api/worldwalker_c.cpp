@@ -397,15 +397,21 @@ ww_result ww_artifact_load_teleports(ww_artifact *artifact, const char *dir)
         const std::unique_lock<std::shared_mutex> exclusive(artifact->lifecycle);
         std::vector<ww::data::ExcludedRow> excluded;
         std::vector<std::string> names;
+        std::vector<std::string> missing;
         // Replaced only when the load succeeds, like the pools: a malformed
         // file throws before the reader drops its old set, and those records
         // keep their names. ww_path_links bounds every name lookup by both
         // the transition count and this list, so a mismatch cannot overrun.
-        ww::runtime::loadGlobalTeleportsInto(artifact->reader, std::string(dir), &excluded, &names);
+        ww::runtime::loadGlobalTeleportsInto(artifact->reader, std::string(dir), &excluded, &names,
+                                             &missing);
         artifact->runtimeNames = std::move(names);
         // Set on every WW_OK, empty included: an earlier failure's text left
         // on this thread would otherwise read as rows this load excluded.
-        const std::string report = ww::runtime::describeExcludedRows(excluded);
+        std::string report = ww::runtime::describeExcludedRows(excluded);
+        if (!missing.empty())
+        {
+            report += (report.empty() ? "" : "; ") + ww::runtime::describeMissingFiles(missing);
+        }
         setLastError(report.empty() ? std::string()
                                     : "ww_artifact_load_teleports: " + report);
         return WW_OK;
