@@ -49,6 +49,10 @@
 //                      reaches Canifis through the Holy barrier; without it,
 //                      neither route uses them (a named route; skips on an
 //                      artifact without the gate rows).
+//   standing_gates   - the gates that stand on their own tiles (the deep
+//                      Wilderness fence, the Dark Warriors' Fortress) are
+//                      crossed both ways (named routes; fails on an artifact
+//                      without the rows).
 //   ranging_guild_door - Ranged 40 walks into the Ranging Guild through door
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
@@ -977,6 +981,58 @@ namespace
         return {"phasmatys_barrier", Outcome::Pass, nullptr};
     }
 
+    // One way through a gate that stands on its own tiles: from the tile in
+    // front of it to the tile behind it.
+    struct GateCrossing
+    {
+        const char  *place;
+        std::int32_t object;
+        std::int32_t fromX, fromY;
+        std::int32_t toX, toY;
+    };
+
+    constexpr std::int32_t kFenceGate = 65386;
+    constexpr std::int32_t kFortressGate = 64833;
+
+    constexpr GateCrossing kStandingGates[] = {
+        {"west fence gate, north",      kFenceGate,    2974, 3903, 2974, 3905},
+        {"west fence gate, south",      kFenceGate,    2974, 3905, 2974, 3903},
+        {"middle fence gate, north",    kFenceGate,    3224, 3903, 3224, 3905},
+        {"middle fence gate, south",    kFenceGate,    3224, 3905, 3224, 3903},
+        {"east fence gate, north",      kFenceGate,    3336, 3895, 3336, 3897},
+        {"east fence gate, south",      kFenceGate,    3336, 3897, 3336, 3895},
+        {"fortress west gate, in",      kFortressGate, 3020, 3631, 3022, 3631},
+        {"fortress west gate, out",     kFortressGate, 3022, 3631, 3020, 3631},
+        {"fortress courtyard gate, out", kFortressGate, 3032, 3631, 3034, 3631},
+        {"fortress courtyard gate, in", kFortressGate, 3034, 3631, 3032, 3631},
+    };
+
+    // Category 9 - named routes: gates that are scenery (shape 10) on their
+    // own blocked tiles, which the bake makes no door of. Each must be crossed
+    // by its own row alone, asking nothing, from the tile in front to the tile
+    // behind. There is no skip: an artifact without the rows is exactly the
+    // fault this looks for.
+    CaseResult standingGates(const ww::format::ArtifactReader &reader,
+                             ww::runtime::PathAssembler &assembler)
+    {
+        ww::runtime::CapabilitySnapshot none;
+        for (const GateCrossing &gate : kStandingGates)
+        {
+            const std::vector<ww::format::TransitionRecord> route =
+                routeTransitions(reader, assembler, none, gate.fromX, gate.fromY, gate.toX, gate.toY);
+            const bool isCrossed = route.size() == 1
+                && route[0].objectId == gate.object && route[0].optionIndex == 0
+                && route[0].requirementCount == 0
+                && route[0].originX == gate.fromX && route[0].originY == gate.fromY
+                && route[0].destX == gate.toX && route[0].destY == gate.toY;
+            if (!isCrossed)
+            {
+                return {"standing_gates", Outcome::Fail, gate.place};
+            }
+        }
+        return {"standing_gates", Outcome::Pass, nullptr};
+    }
+
     constexpr std::int32_t kRangedStat = 4;
     constexpr std::int32_t kRangingGuildDoor = 2514;   // RANGING_GUILD_DOOR, shape 9
 
@@ -1043,6 +1099,7 @@ int runScriptedPaths(const char *wwaPath)
             portSarimBoat(reader, assembler),
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
+            standingGates(reader, assembler),
             rangingGuildDoor(reader, assembler),
         };
         int passed  = 0;

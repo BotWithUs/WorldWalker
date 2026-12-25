@@ -2077,6 +2077,42 @@ at `(2873, 3407, 0)` anymore. Its Loc definition still exists in cache index 16
 with op 0 `Board`, so `--op-defs` passes it even though the crossing no longer
 exists in-game.
 
+## Gates that stand on their own tiles (2026-12-24)
+
+The bake makes a door of a wall. A gate placed as scenery (shape 10) blocks the
+tiles it stands on, is no `Door` record in the cache library, and so gets no
+crossing and does not show in the bake's `blocked-origin` count either. Two
+kinds had no row, five gates in all; each now has one row per direction:
+
+| object | at | from / to | before |
+|--|--|--|--|
+| 65386 `Gate`, `Open` | 2974,3904 (2 x 1) | 2974,3903 / 2974,3905 | about 395, round the fence |
+| 65386 | 3224,3904 (2 x 1) | 3224,3903 / 3224,3905 | about 278 |
+| 65386 | 3336,3896 (2 x 1) | 3336,3895 / 3336,3897 | about 364 |
+| 64833 `Gate`, `Open` | 3021,3631 (1 x 2) | 3020,3631 / 3022,3631 | no way in at all |
+| 64833 | 3033,3631 (1 x 2) | 3032,3631 / 3034,3631 | no way in at all |
+
+**They open in place.** The opened forms, 65387 and 64834, offer `Close`, have
+the same size and do not block walking (`blockwalk` false), so the click leaves
+the player where they are and frees the tiles. The executor handles that for
+any same-floor hop of up to four tiles: it clicks again, finds the gate gone,
+and walks to the row's landing. A gate that is already open is not clicked.
+
+**Nothing is asked.** Neither object has a state-dependent form. The RS wiki's
+"Gate (Wilderness)" and "Gate (Dark Warriors' Fortress)" give the same places
+and both forms, `quest = No` and members `No`; the first says the deep
+Wilderness has been open to free players since 9 October 2017. The rows carry
+no `members` flag: the land decides.
+
+**Left out:** gate 68977 (2380,3425 and 2383,3433, beside the terrorbird pen in
+the Tree Gnome Stronghold) has a free opened form too, 68978, but no source
+says that it opens for everybody.
+
+`wwcli scripted` case `standing_gates` crosses all five both ways and fails, not
+skips, on an artifact without the rows.
+
+**Not verified live:** the five gates.
+
 ## Deep Sea Fishing hub boats (2026-12-24)
 
 Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
