@@ -28004,17 +28004,232 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
-    "x": 3128,
-    "y": 3407,
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
     "plane": 0,
-    "shape": 10,
-    "rotation": 0,
+    "shape": 11,
+    "rotation": 3,
     "option_index": 0,
-    "dest_x": 2841,
-    "dest_y": 4830,
-    "dest_plane": 0
+    "dest_x": 2848,
+    "dest_y": 4824,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 1438,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2847,
+    "dest_y": 4824,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13649,
+          "count": 1
+        }
+      ]
+    },
+    "members": true
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2849,
+    "dest_y": 4824,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 5527,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2846,
+    "dest_y": 4824,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13655,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2847,
+    "dest_y": 4825,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13630,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2848,
+    "dest_y": 4825,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13642,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2849,
+    "dest_y": 4825,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 22332,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2850,
+    "dest_y": 4825,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32342
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2847,
+    "dest_y": 4823,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32347
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2848,
+    "dest_y": 4823,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32352
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2452,
+    "x": 3126,
+    "y": 3404,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2849,
+    "dest_y": 4823,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32357
+        }
+      ]
+    }
   },
   {
     "name": "Interactive scenery",
@@ -28030,19 +28245,252 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 21426,
-    "x": 3166,
-    "y": 3183,
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
     "plane": 0,
-    "shape": 10,
+    "shape": 11,
     "rotation": 0,
     "option_index": 0,
-    "dest_x": 3493,
+    "dest_x": 3497,
+    "dest_y": 4833,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 1444,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3497,
+    "dest_y": 4834,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13649,
+          "count": 1
+        }
+      ]
+    },
+    "members": true
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3497,
     "dest_y": 4832,
     "dest_plane": 0,
-    "disabled": true,
-    "disabled_reason": "no loc within 4 tiles of the origin has an option that makes this crossing"
+    "requirements": {
+      "items": [
+        {
+          "id": 5531,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3496,
+    "dest_y": 4833,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13655,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3496,
+    "dest_y": 4834,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13632,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3496,
+    "dest_y": 4832,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13642,
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3497,
+    "dest_y": 4835,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 22332,
+          "count": 1
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15015,
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3497,
+    "dest_y": 4831,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32342
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15015,
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3498,
+    "dest_y": 4834,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32347
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15015,
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3498,
+    "dest_y": 4832,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32352
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15015,
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2454,
+    "x": 3182,
+    "y": 3157,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3498,
+    "dest_y": 4833,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32357
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15015,
+        "value": 1
+      }
+    }
   },
   {
     "name": "Interactive scenery",
@@ -28136,17 +28584,295 @@
     "dest_plane": 0
   },
   {
-    "name": "Interactive scenery",
-    "object_id": 0,
+    "name": "Enter",
+    "object_id": 2458,
     "x": 2407,
-    "y": 4379,
+    "y": 4376,
     "plane": 0,
-    "shape": 10,
-    "rotation": 0,
+    "shape": 11,
+    "rotation": 1,
     "option_index": 0,
     "dest_x": 2142,
     "dest_y": 4813,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 1454,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2141,
+    "dest_y": 4813,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13649,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2143,
+    "dest_y": 4813,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 5539,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2140,
+    "dest_y": 4813,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13655,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2144,
+    "dest_y": 4813,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13636,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2142,
+    "dest_y": 4814,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 13642,
+          "count": 1
+        }
+      ],
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2141,
+    "dest_y": 4814,
+    "dest_plane": 0,
+    "requirements": {
+      "items": [
+        {
+          "id": 22332,
+          "count": 1
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15019,
+        "value": 1
+      },
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2143,
+    "dest_y": 4814,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32342
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15019,
+        "value": 1
+      },
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2141,
+    "dest_y": 4812,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32347
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15019,
+        "value": 1
+      },
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2143,
+    "dest_y": 4812,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32352
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15019,
+        "value": 1
+      },
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
+  },
+  {
+    "name": "Enter",
+    "object_id": 2458,
+    "x": 2407,
+    "y": 4376,
+    "plane": 0,
+    "shape": 11,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2140,
+    "dest_y": 4812,
+    "dest_plane": 0,
+    "requirements": {
+      "worn": [
+        {
+          "id": 32357
+        }
+      ],
+      "varbit_at_least": {
+        "id": 15019,
+        "value": 1
+      },
+      "varp_at_least": {
+        "id": 2551,
+        "value": 6
+      }
+    }
   },
   {
     "name": "Interactive scenery",

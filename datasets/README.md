@@ -2094,6 +2094,61 @@ Two fixes to the Fishing Guild <-> Deep Sea Fishing hub rows:
 **Not verified live:** the six-tick wait on Goomah and whether Goomah opens an
 introductory dialogue on a character's first visit.
 
+## Air, Water and Cosmic altar ruins (2026-12-24)
+
+No route led into these three altars: the Air and Cosmic rows named loc 0 and
+the Water row a `Slimy tree`, so the bake dropped them. The ruins (op 0
+`Enter`, 3x3) are Air `2452` at `3126,3404`, Water `2454` at `3182,3157` and
+Cosmic `2458` at `2407,4376`.
+
+**The gate.** The ruins open for a talisman or one of its replacements, so
+each altar has eleven rows, one per alternative ("Gates are ANDed; an OR is
+two rows"). They differ only in the gate and in the landing tile:
+
+| Gate | Air | Water | Cosmic |
+|---|---|---|---|
+| talisman, held | 1438 | 1444 | 1454 |
+| tiara, held | 5527 | 5531 | 5539 |
+| talisman staff, held | 13630 | 13632 | 13636 |
+| omni-talisman / omni-tiara / omni-talisman staff, held | 13649 / 13655 / 13642 | same | same |
+| wicked hood 22332, held | always | varbit 15015 | varbit 15019 |
+| ethereal head, worn: law / blood / death / infinity | 32342 / 32347 / 32352 / 32357 | same, with varbit 15015 | same, with varbit 15019 |
+| and on every row | - | - | varp 2551 >= 6 (Lost City) |
+
+- The list is the wiki's (each altar's "Access" section). Item ids are the
+  cache's. The hood's varbits are `HOOKS3_CONSUMED_WATER` / `_COSMIC`; the
+  hood's own interface lights a rune by that one bit. Air is unlocked on every
+  hood.
+- Where the wiki leaves doubt the gate lets the player through: a tiara, staff
+  or hood in the pack passes, and the ethereal head stands for the whole set,
+  because the sets mix (infinity pieces fit any of them).
+- The set acts as a wicked hood (the wiki's words) and wants one in the bank or
+  pack. No gate can see that hood, but its unlock is a varbit, so the ethereal
+  rows ask for the same one as the hood row. That a hood without the talisman
+  is refused through the set as well is inferred, not tested.
+- The omni-talisman does nothing on a free world, so its Air and Water rows
+  are `members`. The omni-tiara does work there.
+- **Not covered: the elemental talisman (5516).** `Enter` ignores it; it has
+  to be used on the ruins, which a row cannot do.
+- **Cosmic needs Lost City.** The ruins stand in Zanaris, which the quest
+  opens, and the shed door in Lumbridge Swamp (118019) that leads there has no
+  gate of its own, so all eleven Cosmic rows ask for the quest. In the cache's
+  quest config, quest 262 `Lost City` has one progress variable, varp 2551
+  (`ZANARIS`), running 1..6, and no varbit; no player varbit sits over that
+  varp. Hence `varp_at_least` 2551 >= 6.
+  **Neither host reports varp 2551 yet**, so the Cosmic rows are refused live
+  for everybody until they do. The Java host reads a fixed list
+  (`REQUIREMENT_VARPS`) without 2551; the native host reports no varps at all.
+  Air and Water have no varp gate.
+
+**Landings are derived, not measured.** Air and Water: two tiles from the exit
+portal towards the altar (`2848,4824` and `3497,4833`). Cosmic keeps the old
+row's `2142,4813`, beside the south portal. The other rows land within two
+tiles of these, all in the altar's own area.
+
+`wwcli scripted` case `altar_entrances` checks every alternative, the refusals
+and the way out.
+
 ## How they're consumed
 
 - **Offline bake:** `.\scripts\bake.ps1` — one command, from tracked inputs, on a
