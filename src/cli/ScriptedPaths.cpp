@@ -53,6 +53,9 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
+//   named_ways_out   - places whose only way out (or in) was a row without an
+//                      object: each plans to its landing through the object
+//                      (named routes; fails on an artifact without the rows).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1020,6 +1023,63 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    // One crossing that used to name no object: from beside the object to where
+    // it lands. `minCost` is above 0 for the rows whose `extra_cost` keeps
+    // walks between two other places from using the cave as a shortcut.
+    struct NamedCrossing
+    {
+        const char  *place;
+        std::int32_t object;
+        std::int32_t fromX, fromY, fromPlane;
+        std::int32_t toX, toY, toPlane;
+        float        minCost;
+    };
+
+    constexpr NamedCrossing kNamedCrossings[] = {
+        {"Ogre Enclave, out",             32494, 2599, 9469, 0,  2540, 3054, 0,  250.0F},
+        {"Jadinko lair, out",             12327, 3012, 9275, 0,  2948, 2955, 0,  500.0F},
+        {"Karamja volcano, out",          1764,  2856, 9568, 0,  2856, 3167, 0,  0.0F},
+        {"Rellekka tunnel, out",          5014,  2773, 10161, 0, 2730, 3713, 0,  250.0F},
+        {"Exiled Kalphite Hive, in",      82019, 3235, 2858, 0,  2949, 1659, 0,  0.0F},
+        {"Exiled Kalphite Hive, out",     82021, 2949, 1659, 0,  3235, 2858, 0,  0.0F},
+        {"Keldagrim cave, west to east",  5973,  2780, 10161, 0, 2838, 10124, 0, 0.0F},
+        {"Keldagrim cave, east to west",  5998,  2838, 10124, 0, 2780, 10161, 0, 0.0F},
+        {"Piscatoris pool, out",          111373, 2207, 9102, 0, 2276, 3554, 0,  0.0F},
+        {"Lumbridge Castle cellar, out",  29355, 3208, 9616, 0,  3210, 3216, 0,  0.0F},
+    };
+
+    // True when `plan` rides `c.object` at no less than `c.minCost`.
+    bool ridesCrossing(const ww::format::ArtifactReader &reader, const ww::runtime::Plan &plan,
+                       const NamedCrossing &c)
+    {
+        const auto txs = reader.transitions();
+        return std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &s) {
+            return s.kind == ww::runtime::StepKind::Transition
+                && txs[s.transitionIndex].objectId == c.object
+                && txs[s.transitionIndex].cost >= c.minCost;
+        });
+    }
+
+    // Category 10 - named routes: places that had no way out, or no way in,
+    // because the row named no object and the bake dropped it. Every one must
+    // plan to its landing through the object. There is no skip: an artifact
+    // without the rows is exactly the fault this looks for.
+    CaseResult namedWaysOut(const ww::format::ArtifactReader &reader,
+                            ww::runtime::PathAssembler &assembler)
+    {
+        for (const NamedCrossing &c : kNamedCrossings)
+        {
+            ww::runtime::Plan plan;
+            const bool found = assembler.assemble(c.fromX, c.fromY, c.fromPlane,
+                                                  c.toX, c.toY, c.toPlane, plan);
+            if (!found || !ridesCrossing(reader, plan, c))
+            {
+                return {"named_ways_out", Outcome::Fail, c.place};
+            }
+        }
+        return {"named_ways_out", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1104,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            namedWaysOut(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;
