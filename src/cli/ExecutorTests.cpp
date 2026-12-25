@@ -6994,6 +6994,7 @@ namespace ww::cli
         {
             std::uint32_t transitionIndex;
             exec::WwTile  start;
+            exec::WwTile  approach;  // where the plan clicks the transition from
             exec::WwTile  landing;
         };
 
@@ -7050,7 +7051,7 @@ namespace ww::cli
                     && planLikeExecutor(ctx, start, { dest.x, dest.y, dest.plane, 0 }, plan)
                     && isLastAndOnlyTransition(plan, index))
                 {
-                    routes.push_back({ index, start, dest });
+                    routes.push_back({ index, start, stepTile(plan.steps.back()), dest });
                 }
             }
             return routes;
@@ -7061,12 +7062,34 @@ namespace ww::cli
             return acceptPlainLocDoor(tx) && acceptUngatedOneTileDoor(tx);
         }
 
+        // Whether a player who stays in `start`'s area can stand within `radius`
+        // of `goal`. Not so where the door's own near tile is out of reach
+        // (blocked, say) and the tiles beside it are farther off.
+        bool isRadiusInReach(runtime::WorldView &view, const exec::WwTile &start,
+                             const exec::WwTile &goal, std::int32_t radius)
+        {
+            for (std::int32_t dx = -radius; dx <= radius; ++dx)
+            {
+                for (std::int32_t dy = -radius; dy <= radius; ++dy)
+                {
+                    if (isSameArea(view, start, { goal.x + dx, goal.y + dy, goal.plane }))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         // Test 10: the goal is the tile right behind a door, so the door is the
         // plan's last step. Skipped as open, it must still be walked through:
         // the old executor stopped on the near side, failed the run at radius 0
         // and called it arrived at radius 1. A door that shuts as the player
         // walks at it is clicked and lands them too. One that never opens still
-        // counts as arrived when its near side is within the radius asked for.
+        // counts as arrived when the tile it is clicked from is within the radius
+        // asked for, and must fail when no tile of the near side is. In between
+        // (`unjudged`) only a step aside would arrive, which the executor does not
+        // take: the route cannot reach the door's own near tile.
         std::size_t testLastDoor(ExecContext &ctx, Doorway doorway, std::int32_t radius,
                                  const char *label)
         {
@@ -7083,6 +7106,9 @@ namespace ww::cli
             }
             std::size_t arrived = 0;
             std::size_t onFarTile = 0;
+            std::size_t mustArrive = 0;
+            std::size_t unjudged = 0;
+            std::size_t misjudged = 0;
             int unexpected = 0;
             for (const LastTransitionRoute &route : routes)
             {
@@ -7096,16 +7122,25 @@ namespace ww::cli
                 exec::Executor executor(ctx.reader, ctx.pool, cb, route.transitionIndex);
                 const exec::WwStatus status = executor.run(
                     { route.landing.x, route.landing.y, route.landing.plane, radius });
-                arrived += status == exec::WwStatus::Arrived ? 1u : 0u;
+                const bool isArrived = status == exec::WwStatus::Arrived;
+                const bool isDue = doorway != Doorway::NeverOpens
+                    || tileChebyshev(route.approach, route.landing) <= radius;
+                const bool isReachable =
+                    isDue || isRadiusInReach(ctx.view, route.start, route.landing, radius);
+                arrived += isArrived ? 1u : 0u;
+                mustArrive += isDue ? 1u : 0u;
+                unjudged += isReachable && !isDue ? 1u : 0u;
+                misjudged += (isDue && !isArrived) || (!isReachable && isArrived) ? 1u : 0u;
                 onFarTile += isSameTile(harness.position, route.landing) ? 1u : 0u;
                 unexpected += harness.unexpectedActions;
             }
             const std::size_t wantOnFarTile = doorway == Doorway::NeverOpens ? 0 : routes.size();
             std::printf("  exec:   last-door %s radius=%d doors=%zu arrived=%zu (expect %zu)"
-                        " on-far-tile=%zu (expect %zu) actions=%d (expect 0)\n",
-                        label, radius, routes.size(), arrived, routes.size(), onFarTile,
-                        wantOnFarTile, unexpected);
-            std::size_t failures = arrived == routes.size() ? 0u : 1u;
+                        " unjudged=%zu misjudged=%zu (expect 0) on-far-tile=%zu (expect %zu)"
+                        " actions=%d (expect 0)\n",
+                        label, radius, routes.size(), arrived, mustArrive, unjudged,
+                        misjudged, onFarTile, wantOnFarTile, unexpected);
+            std::size_t failures = misjudged == 0 ? 0u : 1u;
             failures += onFarTile == wantOnFarTile ? 0u : 1u;
             failures += unexpected == 0 ? 0u : 1u;
             return failures;
