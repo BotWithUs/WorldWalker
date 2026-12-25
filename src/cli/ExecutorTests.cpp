@@ -6899,6 +6899,95 @@ namespace ww::cli
             return failures;
         }
 
+        // A loc that carries the player along one plane much farther than any
+        // obstacle, as a cave entrance does: the underground lies thousands of
+        // tiles north of the surface on the same plane.
+        constexpr std::int32_t kFarHopTiles = 1000;
+
+        bool isFarSamePlaneHop(const format::TransitionRecord &tx)
+        {
+            return isFarLandingNonDoor(tx) && runtime::isLongLocalHop(tx)
+                && runtime::transitionHop(tx) > kFarHopTiles
+                && format::classifyMove(tx, {}) == format::MoveCategory::Plane;
+        }
+
+        // A long hop that may be a ride (a cart, a boat): nothing in its row
+        // says how long the trip takes.
+        constexpr std::int32_t kRideTiles = 100;
+
+        bool isMaybeRide(const format::TransitionRecord &tx)
+        {
+            return isFarLandingNonDoor(tx) && runtime::isLongLocalHop(tx)
+                && runtime::transitionHop(tx) > kRideTiles
+                && format::classifyMove(tx, {}) == format::MoveCategory::Transports;
+        }
+
+        // What a far hop's clicks do in testFarHopWait, and the most ticks the
+        // run may take over it: droppedClicks of them do nothing, and the first
+        // one that takes lands after landingDelay ticks.
+        struct FarHopCase
+        {
+            const char      *label;
+            TransitionFilter filter;
+            int              droppedClicks;
+            int              landingDelay;
+            exec::WwStatus   status;
+            int              maxTicks;
+        };
+        constexpr FarHopCase kFarHopLate{ "late", isFarSamePlaneHop, 0, 20,
+                                          exec::WwStatus::Arrived, 60 };
+        constexpr FarHopCase kFarHopLost{ "lost-click", isFarSamePlaneHop, 1, 0,
+                                          exec::WwStatus::Arrived, 100 };
+        constexpr FarHopCase kFarHopRefused{ "refused", isFarSamePlaneHop,
+                                             std::numeric_limits<int>::max(), 0,
+                                             exec::WwStatus::Failed, 300 };
+        constexpr FarHopCase kFarHopRide{ "ride", isMaybeRide, 0, 80, exec::WwStatus::Arrived,
+                                          140 };
+        constexpr FarHopCase kFarHopRideLost{ "ride-lost-click", isMaybeRide, 1, 0,
+                                              exec::WwStatus::Arrived, 200 };
+
+        // Test 9b: the wait for a far hop to land is bounded however far the
+        // hop is. One lost click is made again and the run arrives; a loc that
+        // refuses every click ends the run; and a landing that comes late is
+        // still waited for on the one click, a ride's up to a minute late: a
+        // second click could pay for it twice. The old executor waited a tick
+        // per tile of the hop, over an hour for one lost click.
+        std::size_t testFarHopWait(ExecContext &ctx, const FarHopCase &c)
+        {
+            CrossAreaPick pick{};
+            if (!pickCrossAreaPair(ctx.reader, ctx.view, c.filter, pick))
+            {
+                std::printf("  exec:   far-hop %s test skipped (no such edge)\n", c.label);
+                return 0;
+            }
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, pick.start.x,
+                                              pick.start.y, pick.startPlane);
+            harness.transitionDest    = exec::WwTile{ pick.goal.x, pick.goal.y, pick.goalPlane };
+            harness.droppedInteracts  = c.droppedClicks;
+            harness.landingDelayTicks = c.landingDelay;
+            harness.areaWalls         = &ctx.view;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ pick.goal.x, pick.goal.y, pick.goalPlane, 1 });
+
+            const std::uint32_t txIndex = ctx.reader.areaEdges()[pick.edgeIndex].transitionIndex;
+            const bool isClickedRight = c.droppedClicks > 0 ? harness.interactCalls > 1
+                                                            : harness.interactCalls == 1;
+            std::printf("  exec:   far-hop %s tx%u hop=%d status=%d (expect %d) ticks=%d"
+                        " (expect at most %d) interacts=%d (expect %s)\n",
+                        c.label, txIndex, runtime::transitionHop(ctx.reader.transitions()[txIndex]),
+                        static_cast<int>(status), static_cast<int>(c.status), harness.ticksSlept,
+                        c.maxTicks, harness.interactCalls, c.droppedClicks > 0 ? "over 1" : "1");
+            printCallPattern("far-hop ", harness);
+            std::size_t failures = status == c.status ? 0u : 1u;
+            failures += harness.ticksSlept <= c.maxTicks ? 0u : 1u;
+            failures += isClickedRight ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
         // The live walk of 2026-10-16 at Everlight: from the bridge's south end
         // 3740,3253 to the Amphitheatre 3750,3296 over loc 116631 Bridge
         // [Traverse] (row 3740,3253 -> 3740,3259, a 6-tile hop). The game held
@@ -7067,6 +7156,12 @@ namespace ww::cli
         failures += report.record("exec/door-opens-short-shut", testDoorOpensShort(ctx, true));
         failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
         failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
+        failures += report.record("exec/far-hop-late", testFarHopWait(ctx, kFarHopLate));
+        failures += report.record("exec/far-hop-lost-click", testFarHopWait(ctx, kFarHopLost));
+        failures += report.record("exec/far-hop-refused", testFarHopWait(ctx, kFarHopRefused));
+        failures += report.record("exec/far-hop-ride", testFarHopWait(ctx, kFarHopRide));
+        failures += report.record("exec/far-hop-ride-lost-click",
+                                  testFarHopWait(ctx, kFarHopRideLost));
         failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
         return failures;
     }
