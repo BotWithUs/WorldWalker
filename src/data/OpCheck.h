@@ -73,11 +73,13 @@ namespace ww::data
     OpVerdict checkNpcOp(const OpTable &table, int32_t firstId, int32_t lastId, int32_t option);
 
     // The lowest 0-based option slot of loc `locId` whose text names the climb
-    // direction (`Climb-up` / `Climb up` / `Go-up` / `Walk-up` when `isUp`,
-    // the `-down` spellings otherwise, case-insensitive), or -1 when it has
-    // none. Only the loc's own options count, not a morph's: the slot is
-    // clicked on whatever the loc is at the time, and a morph that moves its
-    // options would make a morph's slot wrong on the base.
+    // direction (`Climb-up` / `Climb up` / `Go-up` / `Walk-up` / `Ascend` when
+    // `isUp`, the `-down` spellings and `Descend` otherwise, case-insensitive),
+    // or -1 when it has none. A loc with options of its own is judged by those
+    // alone: the slot is clicked on whatever the loc is at the time, and a morph
+    // that moves its options would make a morph's slot wrong on the base. A loc
+    // with none can only be clicked as a morph, so it takes the slot its morphs
+    // with options agree on, and -1 when they do not.
     int32_t directionalLocOp(const OpTable &table, int32_t locId, bool isUp);
 
     struct OpCheckReport

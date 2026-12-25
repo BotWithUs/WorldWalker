@@ -53,6 +53,9 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
+//   wizards_beam     - the Wizards' Tower beam connects all four floors, and
+//                      every row of it clicks the option for its direction
+//                      (named routes; a missing row is a FAIL, not a skip).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1020,6 +1023,122 @@ namespace
         }
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
+
+    constexpr int kTowerFloors = 4;
+    constexpr std::int32_t kBeamGround = 79770;
+    constexpr std::int32_t kBeamMiddle = 79771;
+    constexpr std::int32_t kBeamTop = 79772;
+    constexpr std::int32_t kBeamByFloor[kTowerFloors] = {kBeamGround, kBeamMiddle, kBeamMiddle, kBeamTop};
+
+    // The option that takes the beam from floor `from` to floor `to`, or -1.
+    // The menus, by floor: 0 "Ascend, Top floor"; 1 and 2 "Stand-in, Ascend,
+    // Descend, Top floor, Bottom floor"; 3 "Descend, Bottom floor".
+    // Where two options lead to the same floor, the one-floor option is it.
+    int beamOption(int from, int to)
+    {
+        constexpr int kOptions[kTowerFloors][kTowerFloors] = {
+            {-1, 0, -1, 1},
+            {2, -1, 1, 3},
+            {4, 2, -1, 1},
+            {1, -1, 0, -1},
+        };
+        return kOptions[from][to];
+    }
+
+    // True when `tx` is a beam row that clicks its floor's loc with the option
+    // for the floor it says it leads to.
+    bool isRightBeamRow(const ww::format::TransitionRecord &tx)
+    {
+        return tx.originPlane < kTowerFloors && tx.destPlane < kTowerFloors
+            && tx.objectId == kBeamByFloor[tx.originPlane]
+            && static_cast<int>(tx.optionIndex) == beamOption(tx.originPlane, tx.destPlane);
+    }
+
+    // Every baked beam row, curated or derived, that clicks a wrong option.
+    int wrongBeamRows(const ww::format::ArtifactReader &reader)
+    {
+        int wrong = 0;
+        for (const ww::format::TransitionRecord &tx : reader.transitions().first(reader.bakedTransitions()))
+        {
+            if (tx.objectId < kBeamGround || tx.objectId > kBeamTop || isRightBeamRow(tx))
+            {
+                continue;
+            }
+            std::printf("scripted:   beam %d at (%d,%d) floor %d to %d clicks option %d\n", tx.objectId,
+                        tx.originX, tx.originY, static_cast<int>(tx.originPlane),
+                        static_cast<int>(tx.destPlane), static_cast<int>(tx.optionIndex));
+            ++wrong;
+        }
+        return wrong;
+    }
+
+    // True when the plan from one floor to another, at a tile beside the beam,
+    // gets there by right beam rows alone.
+    bool ridesBeam(const ww::format::ArtifactReader &reader, ww::runtime::PathAssembler &assembler,
+                   const TilePoint &beside, int from, int to)
+    {
+        const ww::runtime::CapabilitySnapshot caps;
+        ww::runtime::Plan plan;
+        if (!assembler.assemble(beside.x, beside.y, from, beside.x, beside.y, to, &caps, plan))
+        {
+            return false;
+        }
+        const auto txs = reader.transitions();
+        int floor = from;
+        for (const ww::runtime::Step &s : plan.steps)
+        {
+            if (s.kind != ww::runtime::StepKind::Transition)
+            {
+                continue;
+            }
+            if (s.transitionIndex >= txs.size() || txs[s.transitionIndex].originPlane != floor
+                || !isRightBeamRow(txs[s.transitionIndex]))
+            {
+                return false;
+            }
+            floor = txs[s.transitionIndex].destPlane;
+        }
+        return floor == to;
+    }
+
+    // The floor pairs with no right route by the beam at a tile beside it.
+    int badBeamRoutes(const ww::format::ArtifactReader &reader,
+                      ww::runtime::PathAssembler &assembler, const TilePoint &beside)
+    {
+        int bad = 0;
+        for (int from = 0; from < kTowerFloors; ++from)
+        {
+            for (int to = 0; to < kTowerFloors; ++to)
+            {
+                if (from != to && !ridesBeam(reader, assembler, beside, from, to))
+                {
+                    std::printf("scripted:   beam: no right route from floor %d to %d at (%d,%d)\n",
+                                from, to, beside.x, beside.y);
+                    ++bad;
+                }
+            }
+        }
+        return bad;
+    }
+
+    // Category 10 - named routes: the Wizards' Tower beam, up and down between
+    // every two floors. From its east side the planner takes the curated rows,
+    // from its west side the derived ones.
+    CaseResult wizardsBeam(const ww::format::ArtifactReader &reader,
+                           ww::runtime::PathAssembler &assembler)
+    {
+        const int badRoutes = badBeamRoutes(reader, assembler, {3105, 3156})
+                            + badBeamRoutes(reader, assembler, {3100, 3154});
+        if (wrongBeamRows(reader) != 0)
+        {
+            return {"wizards_beam", Outcome::Fail, "a beam row clicks the wrong option"};
+        }
+        if (badRoutes != 0)
+        {
+            return {"wizards_beam", Outcome::Fail, "two floors have no route by the beam"};
+        }
+        return {"wizards_beam", Outcome::Pass, nullptr};
+    }
 }
 
 int runScriptedPaths(const char *wwaPath)
@@ -1044,6 +1163,7 @@ int runScriptedPaths(const char *wwaPath)
             paterdomusPassage(reader, assembler),
             phasmatysBarrier(reader, assembler),
             rangingGuildDoor(reader, assembler),
+            wizardsBeam(reader, assembler),
         };
         int passed  = 0;
         int failed  = 0;

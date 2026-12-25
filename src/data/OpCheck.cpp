@@ -47,8 +47,8 @@ namespace ww::data
 
         // `Climb-up`, `Climb up`, `climb_up`, `Go-up`, `Walk-up` (any case,
         // with anything after a separator) name the up direction; the same with
-        // `down` the down one. A bare `Climb` names neither: it opens the
-        // game's up/down chooser.
+        // `down` the down one. So do `Ascend` and `Descend`. A bare `Climb`
+        // names neither: it opens the game's up/down chooser.
         ClimbWord climbWordOf(std::string_view text)
         {
             std::string norm;
@@ -59,6 +59,14 @@ namespace ww::data
                 norm.push_back(isSeparator ? ' '
                                            : static_cast<char>(std::tolower(
                                                  static_cast<unsigned char>(ch))));
+            }
+            if (norm == "ascend")
+            {
+                return ClimbWord::Up;
+            }
+            if (norm == "descend")
+            {
+                return ClimbWord::Down;
             }
             constexpr std::string_view kVerbs[] = {"climb ", "go ", "walk "};
             for (const std::string_view verb : kVerbs)
@@ -321,6 +329,13 @@ namespace ww::data
             return false;
         }
 
+        // The lowest slot of `def` whose text names the direction, or -1.
+        int32_t directionalSlot(const OpDefinition &def, bool isUp)
+        {
+            const uint8_t mask = isUp ? def.upOpMask : def.downOpMask;
+            return mask == 0u ? -1 : std::countr_zero(static_cast<unsigned>(mask));
+        }
+
         OpVerdict verdictFor(const std::unordered_map<int32_t, OpDefinition> &defs,
                              int32_t firstId, int32_t lastId, int32_t option)
         {
@@ -418,8 +433,26 @@ namespace ww::data
         {
             return -1;
         }
-        const uint8_t mask = isUp ? it->second.upOpMask : it->second.downOpMask;
-        return mask == 0u ? -1 : std::countr_zero(static_cast<unsigned>(mask));
+        if (it->second.opMask != 0u)
+        {
+            return directionalSlot(it->second, isUp);
+        }
+        int32_t slot = -1;
+        for (const int32_t morph : it->second.morphs)
+        {
+            const auto form = table.locs.find(morph);
+            if (form == table.locs.end() || form->second.opMask == 0u)
+            {
+                continue;  // nothing to click in this form, so no wrong click either
+            }
+            const int32_t formSlot = directionalSlot(form->second, isUp);
+            if (formSlot < 0 || (slot >= 0 && formSlot != slot))
+            {
+                return -1;
+            }
+            slot = formSlot;
+        }
+        return slot;
     }
 
     TransitionModel dropInvalidOps(const TransitionModel &model, const OpTable &table,

@@ -16,6 +16,10 @@
 // route describes. That is the property the planner layer pins here with an
 // unexpected filter value.
 //
+// It also hosts the check of the bake's climb-direction rule
+// (ww::data::directionalLocOp) on a made-up definition export: it needs the same
+// fixture directory and, like the first two layers below, no artifact.
+//
 // Three layers, in increasing reach:
 //   * loader:   synthetic item_teleports.json fixtures through the production
 //     loadGlobalTeleports — which transitions, gates and chains each shape

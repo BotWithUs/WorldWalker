@@ -170,7 +170,11 @@ compile-features = ["cxx_std_23"]
 # (PathExport.cpp) — input to the standalone Leaflet viewer in tools/viewer/.
 [target.wwcli]
 type = "executable"
-sources = ["src/cli/*.cpp"]
+sources = [
+    "src/cli/*.cpp",
+    # Not exported by worldwalker; `wwcli lodestones` tests its direction rule.
+    "src/data/OpCheck.cpp",
+]
 include-directories = ["src"]
 link-libraries = ["worldwalker", "nlohmann_json::nlohmann_json"]
 compile-features = ["cxx_std_23"]
