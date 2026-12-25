@@ -5,9 +5,19 @@
 #include "data/Transitions.h"
 
 #include <cstddef>
+#include <vector>
 
 namespace ww::data
 {
+    // A raw transition dropped as dangling, by its index in the input model, and
+    // which of its ends has no walkable tile in reach (possibly both).
+    struct DanglingRow
+    {
+        std::size_t index{};
+        bool isOriginClosed{};
+        bool isDestClosed{};
+    };
+
     // Per-stage counts produced by finalizeTransitions, for build-log visibility.
     struct TransitionReport
     {
@@ -18,6 +28,7 @@ namespace ww::data
         std::size_t droppedDuplicate{}; // collapsed by content-fingerprint dedup
         std::size_t droppedNoLoc{};     // local origin naming object_id 0: nothing the host can click
         std::size_t snappedDest{};      // dest moved to a nearby walkable tile
+        std::vector<DanglingRow> dangling;  // the droppedDangling rows, in input order
     };
 
     // Finalize raw transitions: assign tick cost (chain waits + per-kind default),

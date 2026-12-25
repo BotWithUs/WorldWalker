@@ -461,7 +461,7 @@
       "plane_min": 0,
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Air_altar",
-      "note": "members=No; exit portal 2841,4828."
+      "note": "members=No; exit portal 2848,4822."
     },
     {
       "name": "Water altar",
@@ -472,7 +472,7 @@
       "plane_min": 0,
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Water_altar",
-      "note": "members=No; exit portal 3495,4832."
+      "note": "members=No; exit portal 3499,4833."
     },
     {
       "name": "Earth altar",
@@ -483,18 +483,18 @@
       "plane_min": 0,
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Earth_altar",
-      "note": "members=No; ruins 3305,3473 -> 2657,4830."
+      "note": "members=No; ruins 3305,3473 -> 2657,4830; exit portal 2658,4825."
     },
     {
       "name": "Fire altar",
-      "min_x": 2572,
-      "min_y": 4828,
-      "max_x": 2597,
-      "max_y": 4853,
+      "min_x": 2578,
+      "min_y": 4815,
+      "max_x": 2608,
+      "max_y": 4844,
       "plane_min": 0,
       "plane_max": 0,
       "source": "https://runescape.wiki/w/Fire_altar",
-      "note": "members=No; ruins 3312,3254 -> 2577,4846."
+      "note": "members=No; ruins 3312,3254 -> 2603,4829; exit portal 2605,4829."
     },
     {
       "name": "Mind altar",
