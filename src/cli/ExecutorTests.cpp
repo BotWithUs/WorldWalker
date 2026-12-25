@@ -36,6 +36,7 @@
 #include <string>
 #include <system_error>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 namespace ww::cli
@@ -6962,6 +6963,104 @@ namespace ww::cli
             failures += harness.unexpectedActions == 0 ? 0u : 1u;
             return failures;
         }
+
+        // The Holy barrier 3443 under Paterdomus, from Drezel's side onto the
+        // bridge over the Salve, and a goal a few tiles past the landing. The
+        // row needs Morytania access (varbit 9663).
+        constexpr std::int32_t kHolyBarrierLoc = 3443;
+        constexpr std::int32_t kMorytaniaAccess = 9663;
+        constexpr exec::WwTile kHolyBarrierTile{ 3440, 9887, 0 };
+        constexpr exec::WwTile kSalveBridge{ 3428, 3485, 0 };
+        constexpr exec::WwGoal kPastSalveBridge{ 3432, 3485, 0, 0 };
+        constexpr int kWarningNeverShown = -1;
+
+        // The harness plus the barrier's warning: the click raises it
+        // warningDelay ticks later, or, never shown ("don't ask me this
+        // again" ticked), carries the player across a tick after the click.
+        struct BarrierHarness
+        {
+            ExecHarness harness;  // first: the callbacks take a pointer to it
+            int         warningDelay;
+            int         warningAtTick;
+        };
+        static_assert(std::is_standard_layout_v<BarrierHarness>,
+                      "a BarrierHarness pointer must also point at its harness");
+
+        void openDueWarning(BarrierHarness &b)
+        {
+            if (b.warningAtTick >= 0 && b.harness.ticksSlept >= b.warningAtTick)
+            {
+                b.warningAtTick = -1;
+                b.harness.isContentWarningOpen = true;
+            }
+        }
+
+        std::int32_t barrierInteract(void *user, std::int32_t objectId, exec::WwTile, std::int32_t)
+        {
+            BarrierHarness &b = *static_cast<BarrierHarness *>(user);
+            ++b.harness.interactCalls;
+            b.harness.watchedInteracts += objectId == kHolyBarrierLoc ? 1 : 0;
+            if (b.warningDelay == kWarningNeverShown)
+            {
+                b.harness.pendingLandingTicks = 1;
+                return 1;
+            }
+            b.warningAtTick = b.harness.ticksSlept + b.warningDelay;
+            openDueWarning(b);
+            return 1;
+        }
+
+        void barrierSleepTicks(void *user, std::int32_t ticks)
+        {
+            harnessSleepTicks(user, ticks);
+            openDueWarning(*static_cast<BarrierHarness *>(user));
+        }
+
+        void barrierReadVarbits(void *user, const std::int32_t *ids, size_t count, std::int32_t *out)
+        {
+            harnessReadVarbits(user, ids, count, out);
+            for (size_t i = 0; i < count; ++i)
+            {
+                out[i] = ids[i] == kMorytaniaAccess ? 1 : out[i];
+            }
+        }
+
+        // The Holy barrier raises the content warning at once, late, or not at
+        // all, and the walk arrives past its landing each time, on one click of
+        // the barrier. The row once clicked the warning itself, so an account
+        // that had switched it off crossed and then failed the run waiting for
+        // it. An artifact without the row fails.
+        std::size_t testBarrierWarning(ExecContext &ctx, int warningDelay)
+        {
+            BarrierHarness barrier{ makeHarness(ExecHarnessMode::SimulateTransition,
+                                                kHolyBarrierTile.x, kHolyBarrierTile.y,
+                                                kHolyBarrierTile.plane),
+                                    warningDelay, -1 };
+            barrier.harness.transitionDest = kSalveBridge;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &barrier;
+            cb.interact = barrierInteract;
+            cb.sleepTicks = barrierSleepTicks;
+            cb.readVarbits = barrierReadVarbits;
+
+            exec::Executor executor(ctx.reader, ctx.pool, cb);
+            const exec::WwStatus status = executor.run(kPastSalveBridge);
+
+            const ExecHarness &h = barrier.harness;
+            const int wantConfirms = warningDelay == kWarningNeverShown ? 0 : 1;
+            std::printf("  exec:   barrier warning delay=%d status=%d (expect 0) barrier-clicks=%d"
+                        " (expect 1) confirms=%d (expect %d) replans=%d (expect 0) at (%d,%d)\n",
+                        warningDelay, static_cast<int>(status), h.watchedInteracts, h.cwsConfirms,
+                        wantConfirms, h.replanStartedEvents, h.position.x, h.position.y);
+            printCallPattern("barrier warning ", h);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += h.watchedInteracts == 1 && h.interactCalls == 1 ? 0u : 1u;
+            failures += h.cwsConfirms == wantConfirms ? 0u : 1u;
+            failures += h.cwsForbiddenClicks == 0 ? 0u : 1u;
+            failures += h.replanStartedEvents == 0 ? 0u : 1u;
+            failures += h.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
     }
 
     std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
@@ -7068,6 +7167,9 @@ namespace ww::cli
         failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
         failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
         failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
+        failures += report.record("exec/barrier-warning-at-once", testBarrierWarning(ctx, 0));
+        failures += report.record("exec/barrier-warning-late", testBarrierWarning(ctx, 8));
+        failures += report.record("exec/barrier-warning-never", testBarrierWarning(ctx, kWarningNeverShown));
         return failures;
     }
 }
