@@ -984,7 +984,8 @@ namespace
     }
 
     // One way through a gate that stands on its own tiles: from the tile in
-    // front of it to the tile behind it.
+    // front of it to the tile behind it. A fence gate has a row for each of
+    // its two halves, since the click may bring the player to either.
     struct GateCrossing
     {
         const char  *place;
@@ -1002,12 +1003,18 @@ namespace
     constexpr float kFenceGateCost = ww::data::kTransportTicks + 100.0f;
 
     constexpr GateCrossing kStandingGates[] = {
-        {"west fence gate, north",      kFenceGate,    2974, 3903, 2974, 3905},
-        {"west fence gate, south",      kFenceGate,    2974, 3905, 2974, 3903},
-        {"middle fence gate, north",    kFenceGate,    3224, 3903, 3224, 3905},
-        {"middle fence gate, south",    kFenceGate,    3224, 3905, 3224, 3903},
-        {"east fence gate, north",      kFenceGate,    3336, 3895, 3336, 3897},
-        {"east fence gate, south",      kFenceGate,    3336, 3897, 3336, 3895},
+        {"west fence gate, west half, north",   kFenceGate, 2974, 3903, 2974, 3905},
+        {"west fence gate, west half, south",   kFenceGate, 2974, 3905, 2974, 3903},
+        {"west fence gate, east half, north",   kFenceGate, 2975, 3903, 2975, 3905},
+        {"west fence gate, east half, south",   kFenceGate, 2975, 3905, 2975, 3903},
+        {"middle fence gate, west half, north", kFenceGate, 3224, 3903, 3224, 3905},
+        {"middle fence gate, west half, south", kFenceGate, 3224, 3905, 3224, 3903},
+        {"middle fence gate, east half, north", kFenceGate, 3225, 3903, 3225, 3905},
+        {"middle fence gate, east half, south", kFenceGate, 3225, 3905, 3225, 3903},
+        {"east fence gate, west half, north",   kFenceGate, 3336, 3895, 3336, 3897},
+        {"east fence gate, west half, south",   kFenceGate, 3336, 3897, 3336, 3895},
+        {"east fence gate, east half, north",   kFenceGate, 3337, 3895, 3337, 3897},
+        {"east fence gate, east half, south",   kFenceGate, 3337, 3897, 3337, 3895},
         {"fortress west gate, in",      kFortressGate, 3020, 3631, 3022, 3631},
         {"fortress west gate, out",     kFortressGate, 3022, 3631, 3020, 3631},
         {"fortress courtyard gate, out", kFortressGate, 3032, 3631, 3034, 3631},
@@ -1015,8 +1022,8 @@ namespace
     };
 
     // What is wrong with the rows of the standing gates in the artifact, or
-    // null: a cost other than the gate's own, or a `members` flag (the land
-    // decides who may pass).
+    // null: a cost other than the gate's own, so that both halves of a fence
+    // gate cost the same, or a `members` flag (the land decides who may pass).
     const char *standingGateRowFault(const ww::format::ArtifactReader &reader)
     {
         const auto txs = reader.transitions();
