@@ -2,7 +2,6 @@
 // "Rows without an object" in datasets/README.md, one line per row.
 // {row, object, option, origin, start beside the object, landing as baked,
 //  a tile on the side of the walls the landing belongs to, extra_cost}
-    {1304, 78443, 0, {3224, 9603, 0}, {3224, 9603, 0}, {3224, 9599, 0}, {3222, 9595, 0}, 0.0F},
     {1360, 101305, 0, {3069, 10252, 0}, {3069, 10252, 0}, {3069, 10250, 0}, {3069, 10250, 0}, 0.0F},
     {1410, 99398, 0, {2285, 3394, 1}, {2285, 3394, 1}, {2281, 3394, 1}, {2277, 3394, 1}, 0.0F},
     {1536, 2879, 0, {2508, 4687, 0}, {2507, 4687, 0}, {2542, 4718, 0}, {2538, 4714, 0}, 0.0F},

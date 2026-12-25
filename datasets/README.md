@@ -2098,7 +2098,7 @@ introductory dialogue on a character's first visit.
 
 658 rows named `object_id` 0 and no NPC (55 more are global teleports), so the
 bake dropped them as no-loc and many underground places could be entered but
-not left. 50 of those rows now name their object. Row numbers do not move.
+not left. 49 of those rows now name their object. Row numbers do not move.
 
 **Evidence per row.** The object and its option come from the cache, at the
 tile in the table; it has no state-dependent form. The landing was already in
@@ -2140,7 +2140,7 @@ on or out to the surface from there until 2455 names its object too; with
 teleports the player gets out. The tunnel before the hall has the same gap
 without these rows.
 
-**Exits of quest places.** These 24 rows leave a place that needs a quest, or a
+**Exits of quest places.** These 23 rows leave a place that needs a quest, or a
 stage of one. The exits carry no condition, because only a player who is already
 inside can use them. The ways in still have none, with one exception, 2236; they are older
 than these rows and are not changed here. A walk can therefore still send a
@@ -2148,7 +2148,6 @@ player without the quest to a way in, as before.
 
 | row | place | needs | ways in, no condition |
 |--|--|--|--|
-| 1304 | Goblin Mine | The Lost Tribe, varbit 13963 at least 11 | none in the map |
 | 1410 | Prifddinas Waterfall | Plague's End, varbit 23198 at least 400 | 1202 |
 | 1536 | Mage Arena chamber | the Mage Arena finished; no quest record found | 1353, behind lever 1352 |
 | 1630 | Underground Pass | Underground Pass, varp 2426 at least 10; how far it must be to get in is not clear | none in the map |
@@ -2171,7 +2170,9 @@ player without the quest to a way in, as before.
 The value is the last one in the quest's cache record; an earlier stage may
 already let a player in. Not one of these exits makes a walk between two outside
 places go through its place. Two exits that did, 2259 and 2309, and two that
-connect a closed-off pocket at their own entrance, 2213 and 2410, are not in this table.
+connect a closed-off pocket at their own entrance, 2213 and 2410, are not in this
+table. Nor is 1304: it leads out of the Goblin Mine into the Lumbridge Swamp
+Caves, past the wall beasts.
 2339 keeps `extra_cost` 500, so that the lair does not replace a walk that exists.
 It is a preference, not a gate.
 
@@ -2179,12 +2180,15 @@ Row 2286 has only the way-back row. For the Skavid caves (2211, 2218) a cave
 entrance stands beside each landing, but which of the entrances belongs to which
 cave is known from the way-back rows alone.
 
+**Kalphite ledge.** From 2948,1662 to 2949,1659 the planner used to report arrival
+after zero steps. With 2290 it refuses that walk on foot and gets there with
+teleports.
+
 Where the old origin tile was more than a tile from the object's anchor it
 moved to a tile that touches the object.
 
 | row | object | option | at | origin | landing | matching object at the landing | way-back row |
 |--|--|--|--|--|--|--|--|
-| 1304 | 78443 `Hole` | `Squeeze-through` | 3224,9602 | 3224,9603 | 3224,9599 | 78631 at 3224,9600 | none |
 | 1360 | 101305 `Boulder` | `Climb-over` | 3069,10251 | 3069,10252 | 3069,10250 | 101305 at 3069,10251 | 1541 |
 | 1410 | 99398 `Handholds` | `Climb` | 2282,3394,1 | 2285,3394,1 | 2281,3394,1 | 99398 at 2282,3394,1 | 1202 |
 | 1536 | 2879 `Sparkling pool` | `Step-into` | 2508,4686 | 2508,4687 | 2542,4718 | 2878 at 2541,4719 | 1353 |
