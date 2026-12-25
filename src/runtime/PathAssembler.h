@@ -271,16 +271,32 @@ namespace ww::runtime
                                       int32_t goalX, int32_t goalY, int32_t goalPlane,
                                       const CapabilitySnapshot *capabilities, Plan &outPlan);
 
+        enum class BoatRoute : uint8_t
+        {
+            NotABoats,  // no end afloat, no water in reach of the end ashore, or
+                        // refused to a free-to-play account whatever the boxes
+            Rowed,
+            Blocked,    // a boat's, but the avoid areas leave no way over the water
+        };
+
+        // Whether the free-to-play rule alone, with no avoid box, refuses the
+        // row between two water tiles. Always false for a query without that
+        // rule or without boxes. Needs the view in boat mode.
+        bool isRowRefusedToFree(int32_t fromX, int32_t fromY, int32_t toX, int32_t toY,
+                                int32_t plane);
+
         // Plan a route rowed over lake water (boat_water) when the player is
         // afloat, or when the goal is afloat and the player stands within
         // kBoardReachTiles of the water, replacing outPlan with Walk steps
         // planned with the view in boat mode. A start ashore gets a first Walk
         // step onto the nearest water, which the game rows the boat to; a goal
         // ashore is taken as the water tile nearest it within kShoreReachTiles.
-        // False, with the view out of boat mode and outPlan untouched, when the
-        // route is not a boat's or no rowable route exists.
-        bool assembleBoatRoute(int32_t startX, int32_t startY, int32_t startPlane,
-                               int32_t goalX, int32_t goalY, int32_t goalPlane, Plan &outPlan);
+        // Needs decideAvoidBoxes first: neither tile lies in an avoid box, and
+        // no shortest way from one step to the next enters one. Unless Rowed,
+        // the view is out of boat mode and outPlan untouched.
+        BoatRoute assembleBoatRoute(int32_t startX, int32_t startY, int32_t startPlane,
+                                    int32_t goalX, int32_t goalY, int32_t goalPlane,
+                                    Plan &outPlan);
 
         // Plan a route wholly inside a dynamic region (instance), appending Walk
         // steps to outPlan. Returns false when either endpoint is outside the

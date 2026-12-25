@@ -2,6 +2,7 @@
 #define WORLDWALKER_RUNTIME_BOATWATER_H
 
 #include <cstdint>
+#include <cstdlib>
 
 namespace ww::runtime
 {
@@ -22,12 +23,33 @@ namespace ww::runtime
         // cross.
         bool covers(int32_t x, int32_t y, int32_t plane);
 
-        // The water tile nearest (x, y) by Chebyshev distance, at most `reach`
-        // tiles away, on the tile's plane; the first found on the nearest ring
-        // (rows from south to north, then west to east). False, outputs
-        // untouched, when none is that near.
+        // The water tile nearest (x, y) by Chebyshev distance that
+        // accept(x, y) takes, at most `reach` tiles away, on the tile's
+        // plane; the first found on the nearest ring (rows from south to
+        // north, then west to east). False, outputs untouched, when none is
+        // that near.
+        template <typename Accept>
         bool nearestWater(int32_t x, int32_t y, int32_t plane, int32_t reach,
-                          int32_t &outX, int32_t &outY);
+                          const Accept &accept, int32_t &outX, int32_t &outY)
+        {
+            for (int32_t ring = 0; ring <= reach; ++ring)
+            {
+                for (int32_t dy = -ring; dy <= ring; ++dy)
+                {
+                    for (int32_t dx = -ring; dx <= ring; ++dx)
+                    {
+                        const bool isOnRing = std::abs(dx) == ring || std::abs(dy) == ring;
+                        if (isOnRing && isWater(x + dx, y + dy, plane) && accept(x + dx, y + dy))
+                        {
+                            outX = x + dx;
+                            outY = y + dy;
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
     }
 }
 
