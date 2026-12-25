@@ -755,7 +755,7 @@ namespace ww::runtime
         // case) does not trigger geometric grows on outPlan.steps mid-emit.
         const std::size_t stepCount = (n - 1u + kWalkStepTiles - 1u) / kWalkStepTiles;
         outPlan.steps.reserve(outPlan.steps.size() + stepCount);
-        const bool isBoxedWater = view->isBoatMode() && !fence.boxes.empty();
+        const bool isBoxedWater = view->isBoatMode() && !fenceBoxes.empty();
         std::size_t cursor = 0;
         while (cursor < n - 1)
         {
@@ -766,7 +766,7 @@ namespace ww::runtime
             const TilePoint &at = tilePath.tiles[cursor];
             while (isBoxedWater && next > cursor + 1
                    && tileSearch->canShortestWalkEnter(at.x, at.y, tilePath.tiles[next], plane,
-                                                       fence.boxes,
+                                                       fenceBoxes,
                                                        static_cast<int32_t>(kWalkStepTiles)))
             {
                 --next;
