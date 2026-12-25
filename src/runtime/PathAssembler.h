@@ -134,16 +134,21 @@ namespace ww::runtime
             int32_t x;
             int32_t y;
             int32_t area;
+            // Which step of the ranking found it and how far it is from the goal
+            // (squared). Tiles that agree in both are equally good to end on.
+            int32_t step{0};
+            int32_t distanceSq{0};
         };
 
-        // The tiles to end on for one goal, best first, none twice. The first
-        // one a route is found to is used.
+        // Tiles to end on for one goal, none twice.
         struct GoalTiles
         {
             // Tiles on the goal's own side; one more is kept for the fallback.
             static constexpr std::size_t kMaxOwnSide = 4;
+            // As many as lie equally far from a goal within kGoalSnapRadius.
+            static constexpr std::size_t kMaxTiles = 8;
 
-            std::array<GoalTile, kMaxOwnSide + 1> tiles{};
+            std::array<GoalTile, kMaxTiles> tiles{};
             std::size_t count{0};
 
             bool holdsArea(int32_t area) const
@@ -177,7 +182,8 @@ namespace ww::runtime
         //   2. the nearest on the goal's side of the walls, round a wall's end;
         //   3. the nearest of all, walls or not.
         // Of 1 and 2, the nearest in each area (in an instance, each patch of
-        // ground that connects nearby), up to kMaxOwnSide.
+        // ground that connects nearby), up to kMaxOwnSide. That one tile tells
+        // whether a route gets there at all; equalGoalTiles has the others.
         // An object against a wall can only be used from its own side, and the
         // tile behind the wall is often just as near: a sink in a Seers' Village
         // house (2699,3472) sent every walk to the grass outside. The last is
@@ -205,11 +211,29 @@ namespace ww::runtime
         GoalTiles standableGoals(int32_t goalX, int32_t goalY, int32_t plane,
                                  int32_t startArea) const;
 
+        // The other tiles beside a blocked goal that rank equal to `found`, the
+        // first of resolveGoalTiles' with a route: accepted by the same step, as
+        // far from the goal, on the same side of the Wilderness line. On the same
+        // patch of ground too, but not on that of a tile in `failed`, those tried
+        // before it. Empty for a goal that was not blocked.
+        GoalTiles equalGoalTiles(int32_t goalX, int32_t goalY, int32_t plane, int32_t startArea,
+                                 std::span<const GoalTile> failed, const GoalTile &found) const;
+
+        // Plan to the best of standableGoals that a route is found to, or to one
+        // of its equalGoalTiles with a cheaper route (the order between them is
+        // chance, and one can be a long way round). `improveTo(goal, ioBest,
+        // ioHaveBest)` plans to one tile and replaces ioBest only with a cheaper
+        // plan. False, outPlan untouched, when no tile has a route.
+        template <typename ImproveFn>
+        bool planToBestTile(int32_t goalX, int32_t goalY, int32_t goalPlane, int32_t startArea,
+                            const ImproveFn &improveTo, Plan &outPlan);
+
         // assembleTeleportOut to one resolved goal tile, with any instance set
-        // aside. False, outPlan untouched, when no teleport routes there.
-        bool teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+        // aside: improveTo for planToBestTile.
+        void teleportToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
                                 const GoalTile &goal, int32_t goalPlane,
-                                const CapabilitySnapshot *capabilities, Plan &outPlan);
+                                const CapabilitySnapshot *capabilities,
+                                Plan &ioBest, bool &ioHaveBest);
 
         // Standable, outside this plan's avoid boxes, in a baked area, and that
         // area is the start's or one some baked edge touches, so a route can get
@@ -254,11 +278,11 @@ namespace ww::runtime
                             int32_t startArea, int32_t goalX, int32_t goalY, int32_t goalPlane,
                             const CapabilitySnapshot *capabilities, Plan &outPlan);
 
-        // assembleStatic to one resolved goal tile. False, outPlan untouched,
-        // when no route ends there.
-        bool assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
+        // assembleStatic to one resolved goal tile: improveTo for planToBestTile.
+        void assembleToGoalTile(int32_t startX, int32_t startY, int32_t startPlane,
                                 int32_t startArea, const GoalTile &goal, int32_t goalPlane,
-                                const CapabilitySnapshot *capabilities, Plan &outPlan);
+                                const CapabilitySnapshot *capabilities,
+                                Plan &ioBest, bool &ioHaveBest);
 
         // The player stands where the baked graph has no way out: on a blocked
         // tile (the Wendlewick mine's cave exit drops them on 3517,1694, inside

@@ -539,6 +539,57 @@ namespace
         return WwArea{ t.plane, t.x, t.y, t.x, t.y };
     }
 
+    // A blocked goal with two tiles to end on, both with a route: `end` is the
+    // right one, `other` is not. Failure: a route that ends anywhere else or
+    // costs more than the direct one to `end`, or two tiles whose costs do not
+    // compare as the case needs (then it proved nothing).
+    int expectEnd(CHandles &h, const char *label, const WwTile &start, const WwTile &goal,
+                  const WwTile &end, const WwTile &other, bool isEndCheaper,
+                  std::uint32_t disabledMoves)
+    {
+        const WwPlanOptions opts = avoiding({}, disabledMoves);
+        const Planned p = plan(h, start, goal, &opts);
+        const Planned toEnd = plan(h, start, end, &opts);
+        const Planned toOther = plan(h, start, other, &opts);
+        const bool isCaseSound = toEnd.status == WW_OK && toOther.status == WW_OK
+            && (toEnd.cost < toOther.cost) == isEndCheaper;
+        const WwTile reached = endOf(h, p, start);
+        const bool isPass = isCaseSound && p.status == WW_OK && isIn(onlyTile(end), reached)
+            && p.cost <= toEnd.cost + 0.01f;
+        return report(isPass, std::string("end tile: ") + label + ": goal " + tileText(goal) + " ends on "
+                                  + tileText(reached) + " cost " + std::to_string(p.cost) + " (expect "
+                                  + tileText(end) + " cost " + std::to_string(toEnd.cost) + "; "
+                                  + tileText(other) + " costs " + std::to_string(toOther.cost) + ")");
+    }
+
+    // J: which of several tiles beside a blocked goal a route ends on. Among
+    // equally good ones the cheapest to reach, but a better one is never given
+    // up for a shorter walk.
+    int testEndTileChoice(CHandles &h, bool hasTeleports)
+    {
+        int failures = expectEnd(h, "equally near, the cheaper", { 2525, 3166, 0 }, { 2513, 3173, 0 },
+                                 { 2514, 3173, 0 }, { 2512, 3173, 0 }, true, kNoTeleports);
+        if (hasTeleports)
+        {
+            failures += expectEnd(h, "equally near, teleport out", { 100, 100, 0 }, { 2513, 3173, 0 },
+                                  { 2514, 3173, 0 }, { 2512, 3173, 0 }, true, kLodestonesOnly);
+        }
+        failures += expectEnd(h, "nearer, though dearer", { 3238, 3414, 0 }, { 3234, 3411, 0 },
+                              { 3234, 3412, 0 }, { 3236, 3410, 0 }, false, kNoTeleports);
+        failures += expectEnd(h, "not behind the wall, though dearer", { 3156, 3459, 0 },
+                              { 3148, 3449, 0 }, { 3148, 3450, 0 }, { 3149, 3449, 0 }, false,
+                              kNoTeleports);
+        failures += expectEnd(h, "not into the Wilderness, though dearer", { 3214, 3477, 0 },
+                              { 3199, 3521, 0 }, { 3199, 3520, 0 }, { 3200, 3521, 0 }, false,
+                              kNoTeleports);
+        failures += expectEnd(h, "one patch, no wall between", { 2645, 3612, 0 }, { 2677, 3600, 0 },
+                              { 2675, 3601, 0 }, { 2679, 3599, 0 }, true, kNoTeleports);
+        failures += expectEnd(h, "one patch, all behind a wall", { 2958, 3379, 0 },
+                              { 2936, 3349, 0 }, { 2937, 3349, 0 }, { 2935, 3349, 0 }, true,
+                              kNoTeleports);
+        return failures;
+    }
+
     // One goal the planner moves to a stand tile beside it, with that tile
     // avoided. Failure: a baseline that does not end beside the goal (nothing
     // was moved), no route, any entry into the area, or an end more than 3
@@ -675,6 +726,7 @@ int runAvoidTests(const char *wwaPath, const char *teleportDir)
     failures += testRouteLinks(h, hasTeleports);
     failures += testTeleportLandingAvoided(h, hasTeleports);
     failures += testLinksAbi(h);
+    failures += testEndTileChoice(h, hasTeleports);
     failures += testStandTiles(h, hasTeleports);
     std::printf("avoid: %s (%d failure(s))\n", failures == 0 ? "PASS" : "FAIL", failures);
     return failures == 0 ? 0 : 1;
