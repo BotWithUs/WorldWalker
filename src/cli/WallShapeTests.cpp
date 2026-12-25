@@ -228,13 +228,12 @@ namespace
             float limit;
             bool expected;
         };
-        // Off the wall's end only the step back down may be a diagonal (the
-        // step up to it would cross the wall), so half-length 3 costs 4 north,
-        // one diagonal and 3 south: 8.41. Half-length 5 costs 12.41.
+        // No diagonal may cut the wall's end, so half-length 3 costs 4 north,
+        // 1 across and 4 south: 9. Half-length 5 costs 13.
         constexpr std::array<Case, 6> kCases{{
             {"no wall",                  -1, false, 1.0f,  true },
-            {"short wall, enough",        3, false, 8.5f,  true },
-            {"short wall, one too few",   3, false, 8.4f,  false},
+            {"short wall, enough",        3, false, 9.0f,  true },
+            {"short wall, too few",       3, false, 8.9f,  false},
             {"long wall",                 5, false, 10.0f, false},
             {"long wall, larger limit",   5, false, 13.0f, true },
             {"blocked end costs more",    3, true,  9.0f,  false},
@@ -261,6 +260,70 @@ namespace
         }
         std::printf("walltest: walk round a door — %d/%d cases ok\n",
                     static_cast<int>(kCases.size()) - failures, static_cast<int>(kCases.size()));
+        return failures;
+    }
+
+    std::uint32_t wallToward(int dx, int dy)
+    {
+        if (dx != 0)
+        {
+            return dx > 0 ? ww::format::CLIP_WALL_E : ww::format::CLIP_WALL_W;
+        }
+        return dy > 0 ? ww::format::CLIP_WALL_N : ww::format::CLIP_WALL_S;
+    }
+
+    // Check 5: no diagonal slips round the end of a wall. Four edges meet at the
+    // corner a diagonal crosses, two on the tile it leaves and two on the one it
+    // enters. A wall on any one of them refuses the diagonal, whichever of the
+    // edge's two tiles carries the bit (a reflection outside its square is
+    // dropped), and leaves two straight steps round the other side.
+    int checkWallEnds()
+    {
+        constexpr float kDiagonal = 1.42f;
+        constexpr float kTwoStraight = 2.0f;
+        // Each edge as a tile and the direction across it, in units of the
+        // diagonal's own dx and dy.
+        constexpr std::array<std::array<int, 4>, 4> kEdges{{
+            {0, 0, 1, 0}, {0, 0, 0, 1}, {1, 0, 0, 1}, {0, 1, 1, 0},
+        }};
+        int total = 0;
+        int failures = 0;
+        const auto expectWalk = [&](const auto &clipAt, int dx, int dy, int edge, float limit,
+                                    bool isExpected)
+        {
+            ++total;
+            if (ww::format::isWalkWithin(clipAt, 0, 0, dx, dy, 0, limit) != isExpected)
+            {
+                std::printf("walltest: FAIL wall end, step (%d, %d), edge %d: expected %s within "
+                            "%.2f\n", dx, dy, edge, isExpected ? "a walk" : "no walk", limit);
+                ++failures;
+            }
+        };
+        for (int diagonal = 0; diagonal < 4; ++diagonal)
+        {
+            const int dx = (diagonal & 1) != 0 ? 1 : -1;
+            const int dy = (diagonal & 2) != 0 ? 1 : -1;
+            const auto openAt = [](int, int, int) -> std::uint32_t { return 0u; };
+            expectWalk(openAt, dx, dy, -1, kDiagonal, true);
+            for (int side = 0; side < 8; ++side)
+            {
+                const std::array<int, 4> &edge = kEdges[static_cast<std::size_t>(side / 2)];
+                const int acrossX = edge[2] * dx;
+                const int acrossY = edge[3] * dy;
+                const bool isFarSide = side % 2 != 0;
+                const int wallX = edge[0] * dx + (isFarSide ? acrossX : 0);
+                const int wallY = edge[1] * dy + (isFarSide ? acrossY : 0);
+                const std::uint32_t wall = isFarSide ? wallToward(-acrossX, -acrossY)
+                                                     : wallToward(acrossX, acrossY);
+                const auto clipAt = [&](int x, int y, int) -> std::uint32_t
+                {
+                    return x == wallX && y == wallY ? wall : 0u;
+                };
+                expectWalk(clipAt, dx, dy, side / 2, kDiagonal, false);
+                expectWalk(clipAt, dx, dy, side / 2, kTwoStraight, true);
+            }
+        }
+        std::printf("walltest: wall ends, %d/%d cases ok\n", total - failures, total);
         return failures;
     }
 }
@@ -368,8 +431,8 @@ namespace
     struct HopCase
     {
         const char *name;
-        // A wall this far either side of y = 0 is walked round for 12.41 at
-        // length 5 and 8.41 at length 3.
+        // A wall this far either side of y = 0 is walked round for 13 at
+        // length 5 and 9 at length 3.
         int halfLength;
         std::array<int, 4> hop;   // from x, y to x, y
         const char *option;       // of the clicked slot
@@ -396,6 +459,8 @@ namespace
             {"short way round, going west",   3, kWest, "Open", false, kWalk},
             {"short way round, gated",        3, kEast, "Open", true, kWalk},
             {"hop dearer than the way round", 5, kEast, "Open", false, kWalk, false, false, 13.0f},
+            {"round only by a cut, east",     5, kEast, "Open", false, kEdge, false, false, 12.5f},
+            {"round only by a cut, west",     5, kWest, "Open", false, kEdge, false, false, 12.5f},
             {"blocked origin, going east",    5, kEast, "Open", false, kWalk, false, true},
             {"blocked origin, going west",    5, kWest, "Open", true, kWalk, false, true},
             {"two tiles across",              5, {0, 0, 2, 0}, "Open", false, kUngated},
@@ -532,7 +597,7 @@ int runWallShapeTests()
     std::printf("walltest: door options — %d failure(s)\n", optionFail);
 
     const int totalFail = refFail + reflectFail + rotFail + optionFail + checkWalkRound()
-                        + checkHopRule();
+                        + checkWallEnds() + checkHopRule();
     if (totalFail == 0)
     {
         std::printf("walltest: PASS (all invariants hold)\n");

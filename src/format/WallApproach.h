@@ -171,9 +171,11 @@ namespace ww::format
         return false;
     }
 
-    // One step (dx, dy) off (x, y) as TileSearch takes it: the target is
-    // standable, no wall edge or corner lies between, and a diagonal also needs
-    // both flanking cardinal steps, so it never clips a wall corner.
+    // Whether a walk may take the one step (dx, dy) off (x, y): the target is
+    // standable and no wall edge or corner lies between. A diagonal also needs
+    // both flanking cardinal steps and no wall between either flanking tile and
+    // the target, so it never slips round the end of a wall. That is stricter
+    // than wallBlocksApproach, which one clear way round the corner satisfies.
     template <typename ClipAt>
     bool canStep(ClipAt &&clipAt, int x, int y, int plane, int dx, int dy)
     {
@@ -186,7 +188,9 @@ namespace ww::format
             return !wallBlocksCardinal(clipAt, x, y, plane, dx, dy);
         }
         return !cornerBlocksDiagonal(clipAt, x, y, plane, dx, dy)
-            && canStep(clipAt, x, y, plane, dx, 0) && canStep(clipAt, x, y, plane, 0, dy);
+            && canStep(clipAt, x, y, plane, dx, 0) && canStep(clipAt, x, y, plane, 0, dy)
+            && !wallBlocksCardinal(clipAt, x + dx, y, plane, 0, dy)
+            && !wallBlocksCardinal(clipAt, x, y + dy, plane, dx, 0);
     }
 
     namespace detail
