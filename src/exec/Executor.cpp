@@ -1735,7 +1735,7 @@ namespace ww::exec
                                   : Handoff{ lead, 0, true };
         }
         const bool isFinalStep = (i + 1 == plan.steps.size());
-        if (isFinalStep && goal.radius <= 0)
+        if (isFinalStep && (goal.radius <= 0 || isDoorwayWalk(i)))
         {
             return Handoff{ 0, 0, false };
         }
@@ -2314,15 +2314,13 @@ namespace ww::exec
         {
             return false;
         }
-        const runtime::Step &last = plan.steps.back();
-        const WwTile standIn{ last.targetX, last.targetY, static_cast<int32_t>(last.plane) };
+        const WwTile standIn = planEnd();
         const WwTile goalTile{ goal.x, goal.y, goal.plane };
-        if (last.kind != runtime::StepKind::Walk || isSameTile(standIn, goalTile)
-            || !isSameTile(at, standIn))
+        if (isSameTile(standIn, goalTile) || !isSameTile(at, standIn))
         {
             return false;
         }
-        // The planner ends a walk off the goal tile only when it snapped the
+        // The planner ends a route off the goal tile only when it snapped the
         // goal: the tile is blocked, or it sits in a sealed pocket (a banker
         // behind the booths) whose area the stand-in is not in.
         return !view.isStandable(goal.x, goal.y, goal.plane)
@@ -2330,26 +2328,83 @@ namespace ww::exec
                    != view.areaAt(standIn.x, standIn.y, standIn.plane);
     }
 
-    WwStatus Executor::judgeDrainedRun(const WwGoal &goal, runtime::WorldView &view,
-                                       WwTile &ioPosition)
+    WwTile Executor::planEnd() const
+    {
+        const runtime::Step &last = plan.steps.back();
+        if (last.kind == runtime::StepKind::Walk)
+        {
+            return targetOf(last);
+        }
+        // A Transition step's target is the tile it is clicked from.
+        const format::TransitionRecord &tx = artifact->transitions()[last.transitionIndex];
+        return WwTile{ tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane) };
+    }
+
+    bool Executor::isDoorwayWalk(std::size_t i) const
+    {
+        if (i == 0 || i + 1 != plan.steps.size() || plan.steps[i].kind != runtime::StepKind::Walk
+            || plan.steps[i - 1].kind != runtime::StepKind::Transition)
+        {
+            return false;
+        }
+        const format::TransitionRecord &tx =
+            artifact->transitions()[plan.steps[i - 1].transitionIndex];
+        const WwTile dest{ tx.destX, tx.destY, static_cast<int32_t>(tx.destPlane) };
+        return isSameTile(targetOf(plan.steps[i]), dest);
+    }
+
+    bool Executor::appendDoorwayWalk(std::size_t i, const WwTile &at)
+    {
+        const WwTile farTile = planEnd();
+        if (i + 1 != plan.steps.size() || isSameTile(at, farTile))
+        {
+            return false;
+        }
+        plan.steps.push_back({ runtime::StepKind::Walk, static_cast<uint8_t>(farTile.plane), 0U,
+                               farTile.x, farTile.y, std::numeric_limits<uint32_t>::max() });
+        return true;
+    }
+
+    bool Executor::returnToLastDoor(uint32_t transitionIndex, RunState &io)
+    {
+        if (io.retriedLastDoor == transitionIndex)
+        {
+            return false;
+        }
+        io.retriedLastDoor = transitionIndex;
+        plan.steps.pop_back();
+        return true;
+    }
+
+    bool Executor::replanShortOfGoal(const WwGoal &goal, runtime::SearchContext &context,
+                                     RunState &io, WwStatus &outTerminal)
     {
         const auto isArrived = [&]()
         {
-            return isInsideGoal(ioPosition, goal) || isAtGoalStandIn(goal, view, ioPosition);
+            return isInsideGoal(io.position, goal)
+                || isAtGoalStandIn(goal, context.view, io.position);
         };
         if (!isArrived())
         {
             // The walk poll often samples mid-stride; give the engine one
             // tick to commit the final tile before judging.
             callbacks->sleepTicks(callbacks->user, 1);
-            callbacks->readPosition(callbacks->user, &ioPosition);
+            callbacks->readPosition(callbacks->user, &io.position);
         }
         if (isArrived())
         {
             emit(WwEventKind::Arrived);
-            return WwStatus::Arrived;
+            outTerminal = WwStatus::Arrived;
+            return false;
         }
-        return failRun(static_cast<int32_t>(plan.steps.size()) - 1, -1);
+        const int32_t lastStep = static_cast<int32_t>(plan.steps.size()) - 1;
+        if (io.hasReplannedShort)
+        {
+            outTerminal = failRun(lastStep, -1);
+            return false;
+        }
+        io.hasReplannedShort = true;
+        return replanOnBudget(goal, context, lastStep, io, outTerminal);
     }
 
     WwStatus Executor::run(WwGoal goal)
@@ -2400,8 +2455,18 @@ namespace ww::exec
         st.isTeleAllowedAtLastPlan = isTeleAllowedForPlan(st.position);
 
         std::size_t i = 0;
-        while (i < plan.steps.size())
+        while (true)
         {
+            if (i >= plan.steps.size())
+            {
+                WwStatus terminal = WwStatus::Failed;
+                if (!replanShortOfGoal(goal, context, st, terminal))
+                {
+                    return terminal;
+                }
+                i = 0;
+                continue;
+            }
             // A Walk is clicked as a hop over several of the plan's steps. The
             // cursor moves onto the step clicked before it runs, so the steps
             // passed over are simply never executed and everything below
@@ -2481,6 +2546,20 @@ namespace ww::exec
                 // re-planned onto the same gate until the budget ran out).
                 const bool isHeldBack =
                     isStalledBehindSkip(skipped, step, st.position, context.view);
+                if (isDoorwayWalk(i))
+                {
+                    if (isHeldBack && returnToLastDoor(skipped->transitionIndex, st))
+                    {
+                        // Shut since it was skipped: click it again.
+                        --i;
+                        continue;
+                    }
+                    if (isInsideGoal(st.position, goal))
+                    {
+                        emit(WwEventKind::Arrived);
+                        return WwStatus::Arrived;
+                    }
+                }
                 if (report.isLocMissing || report.isChainRefused || isHeldBack)
                 {
                     const uint32_t dead =
@@ -2529,8 +2608,14 @@ namespace ww::exec
             }
 
             // Step Arrived; `st.position` holds the live position, so the goal
-            // check and the teleport-allowed flip need no redundant read.
-            if (isInsideGoal(st.position, goal))
+            // check and the teleport-allowed flip need no redundant read. A
+            // last door skipped as open is walked through before the goal is
+            // judged: its near side can already be within the goal's radius.
+            // One whose chain ran and moved no one (Shantay Pass with no gate
+            // found) is off course, not open, and is judged where it stands.
+            const bool isDoorwayAhead = report.isCrossingSkipped && !report.isOffCourse
+                && appendDoorwayWalk(i, st.position);
+            if (!isDoorwayAhead && isInsideGoal(st.position, goal))
             {
                 emit(WwEventKind::Arrived);
                 return WwStatus::Arrived;
@@ -2577,7 +2662,6 @@ namespace ww::exec
                 ++i;
             }
         }
-        return judgeDrainedRun(goal, context.view, st.position);
-        // lease destructor returns the context to the pool here.
+        // lease destructor returns the context to the pool on every return.
     }
 }

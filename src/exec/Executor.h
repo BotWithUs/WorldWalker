@@ -131,7 +131,10 @@ namespace ww::exec
     // open door; when the walk after it stalls with the player still on
     // the near side, nothing was open (a gate that needs an item, a loc the
     // host cannot see from the row's origin), and the crossing is handled as
-    // a missing loc: excluded with its loc's rows and re-planned around.
+    // a missing loc: excluded with its loc's rows and re-planned around. An
+    // open door that is the plan's last step has no walk after it, so one onto
+    // its far tile is added; stalled there, the door is clicked once more
+    // (it may have shut) before it counts as missing.
     //
     // The pool borrow is held across the loop so re-plans reuse the same
     // SearchContext without re-entering the blocking acquire path.
@@ -248,6 +251,12 @@ namespace ww::exec
             // (isHopMoving); cleared by any hop that moved them and by every
             // re-plan.
             int32_t stillPartWayHops{0};
+            // The last door returnToLastDoor() sent the run back to; one more
+            // stall behind it is a crossing that is not open.
+            std::optional<uint32_t> retriedLastDoor;
+            // A drained plan that left the player short of the goal was already
+            // re-planned (replanShortOfGoal); the next one fails the run.
+            bool hasReplannedShort{false};
         };
 
         // What a step learned beyond its status: a Transition that did not put
@@ -676,7 +685,8 @@ namespace ww::exec
         // out of a no-teleport `from` arrives within kArrivalChebyshev, so the
         // teleport re-plan fires on it. Otherwise no idle, and 0 for the final
         // walk of a radius-0 goal (the ARRIVED contract demands the exact
-        // tile, not its neighbour), else kArrivalChebyshev.
+        // tile, not its neighbour) and for the walk through a last door
+        // (isDoorwayWalk), else kArrivalChebyshev.
         // `isPartWay` (the hop ends short of step i, see executeStep) counts
         // as another Walk following. When another Walk follows and the click
         // after this hop is near the fence (isNextClickNearFence), the hop
@@ -739,17 +749,44 @@ namespace ww::exec
         // step targets the acceptance set, but the walk hands back at its
         // arrival radius, which can be a tile short of the goal test. Judge
         // the live position (after one settling tick) rather than assuming
-        // the drain implies arrival.
-        WwStatus judgeDrainedRun(const WwGoal &goal, runtime::WorldView &view,
-                                 WwTile &ioPosition);
+        // the drain implies arrival. A player short of the goal (a transition
+        // that landed a tile or two off) is planned for once more, on the
+        // stuck-recovery budget. True when the plan was rebuilt and the step
+        // cursor restarts at 0; false with outTerminal set otherwise.
+        bool replanShortOfGoal(const WwGoal &goal, runtime::SearchContext &context,
+                               RunState &io, WwStatus &outTerminal);
+
+        // The tile the plan ends on: its last Walk's target, or where its last
+        // Transition lands. The planner adds a closing walk unless that landing
+        // already is the goal tile it resolved, so this is always that tile.
+        // The plan must not be empty.
+        WwTile planEnd() const;
+
+        // A door skipped as open is walked through by the Walk after it. When
+        // the door is the plan's last step (i) there is none, so add one onto
+        // its far tile. False, and nothing added, when step i is not the last
+        // or the player already stands there.
+        bool appendDoorwayWalk(std::size_t i, const WwTile &at);
+
+        // Whether step i is the Walk appendDoorwayWalk() added: the last step,
+        // onto the landing of the Transition before it. The planner emits no
+        // such step. It arrives on its exact tile, since a tile short of it is
+        // the near side of the door.
+        bool isDoorwayWalk(std::size_t i) const;
+
+        // The appended Walk stalled on the near side: the door shut after it
+        // was skipped. Drop that Walk so the door is clicked again. Once per
+        // door: false the second time, when it was not open at all.
+        bool returnToLastDoor(uint32_t transitionIndex, RunState &io);
 
         // The goal tile cannot be stood on (a bartender's spawn behind the
         // counter, an object's footprint), so the planner ended the route on
-        // the nearest standable tile instead, and the player is on it. The
-        // goal test alone can never pass there: the Rusty Anchor's walk to
-        // 3050,3257 reached the stand-in 3050,3256 and was judged FAILED. The
-        // same holds for a standable goal in a sealed pocket (East Ardougne's
-        // banker tile 2614,3330), which the planner moves across the booth.
+        // the nearest standable tile instead, and the player is on it, whether
+        // a walk, a teleport or a climb put them there. The goal test alone
+        // can never pass there: the Rusty Anchor's walk to 3050,3257 reached
+        // the stand-in 3050,3256 and was judged FAILED. The same holds for a
+        // standable goal in a sealed pocket (East Ardougne's banker tile
+        // 2614,3330), which the planner moves across the booth.
         bool isAtGoalStandIn(const WwGoal &goal, runtime::WorldView &view,
                              const WwTile &at) const;
 

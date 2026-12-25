@@ -109,6 +109,18 @@ namespace ww::cli
             exec::WwTile target{};  // a walk hop's click (harnessWalkTo)
         };
 
+        // How the doorway of testLastDoor behaves when it is not a plain shut
+        // door: already open, open until the player walks at it and shut from
+        // then on, or a crossing whose loc is never there and never lets
+        // anyone through.
+        enum class Doorway : std::uint8_t
+        {
+            None = 0,
+            Open,
+            ShutsOnWalk,
+            NeverOpens,
+        };
+
         struct ExecHarness
         {
             exec::WwTile      position;
@@ -432,6 +444,12 @@ namespace ww::cli
             bool                    hasRefusedTarget;
             exec::WwTile            refusedTarget;
             int                     refusedWalkIns;
+            // SimulateTransition, when not None: the one door of the route. An
+            // interact finds it (and lands on transitionDest) only while it is
+            // shut, and a walk into another area of doorwayView passes only
+            // while it is open.
+            Doorway                 doorway;
+            runtime::WorldView     *doorwayView;
         };
 
         // Every callback that can surprise the harness. The class each one
@@ -832,6 +850,14 @@ namespace ww::cli
             {
                 return;
             }
+            if (h->doorway != Doorway::None && h->doorway != Doorway::Open
+                && !isSameArea(*h->doorwayView, h->position, target))
+            {
+                // Shut in the player's face: from now on a plain shut door.
+                h->doorway = h->doorway == Doorway::ShutsOnWalk ? Doorway::None : h->doorway;
+                h->areaWalls = h->doorwayView;
+                return;
+            }
             if (h->wanderPollsLeft > 0 || h->isWanderingForever)
             {
                 // A re-click keeps the wander (and its clock) going.
@@ -955,7 +981,7 @@ namespace ww::cli
             {
                 recordUnexpected(h, HarnessCallback::Interact);
             }
-            else if (h->isLocMissing)
+            else if (h->isLocMissing || h->doorway != Doorway::None)
             {
                 return 0;
             }
@@ -6962,6 +6988,381 @@ namespace ww::cli
             failures += harness.unexpectedActions == 0 ? 0u : 1u;
             return failures;
         }
+
+        // A route whose last step is one local transition, the only one on it.
+        struct LastTransitionRoute
+        {
+            std::uint32_t transitionIndex;
+            exec::WwTile  start;
+            exec::WwTile  approach;  // where the plan clicks the transition from
+            exec::WwTile  landing;
+        };
+
+        exec::WwTile landingOf(const format::TransitionRecord &tx)
+        {
+            return exec::WwTile{ tx.destX, tx.destY, static_cast<std::int32_t>(tx.destPlane) };
+        }
+
+        bool isLastAndOnlyTransition(const runtime::Plan &plan, std::uint32_t transitionIndex)
+        {
+            const auto isTransition = [](const runtime::Step &step)
+            { return step.kind == runtime::StepKind::Transition; };
+            return !plan.steps.empty() && isTransition(plan.steps.back())
+                && plan.steps.back().transitionIndex == transitionIndex
+                && std::count_if(plan.steps.begin(), plan.steps.end(), isTransition) == 1;
+        }
+
+        constexpr std::size_t kLastTransitionRoutes = 40;
+
+        // Up to kLastTransitionRoutes routes through a transition `filter`
+        // takes, spread over the artifact, each from the farthest tile of its
+        // near area within `reach` and at least `minReach` tiles out.
+        std::vector<LastTransitionRoute> pickLastTransitionRoutes(ExecContext &ctx,
+                                                                 TransitionFilter filter,
+                                                                 std::int32_t minReach,
+                                                                 std::int32_t reach)
+        {
+            std::vector<LastTransitionRoute> routes;
+            std::vector<const format::AreaEdgeRecord *> edges;
+            for (const format::AreaEdgeRecord &edge : ctx.reader.areaEdges())
+            {
+                if (edge.fromArea != edge.toArea
+                    && filter(ctx.reader.transitions()[edge.transitionIndex]))
+                {
+                    edges.push_back(&edge);
+                }
+            }
+            const std::size_t stride = edges.size() / (kLastTransitionRoutes * 4) + 1;
+            for (std::size_t e = 0; e < edges.size() && routes.size() < kLastTransitionRoutes;
+                 e += stride)
+            {
+                const std::uint32_t index = edges[e]->transitionIndex;
+                const format::TransitionRecord &tx = ctx.reader.transitions()[index];
+                const exec::WwTile origin{ tx.originX, tx.originY,
+                                           static_cast<std::int32_t>(tx.originPlane) };
+                const runtime::TilePoint farthest = farthestInArea(ctx.view, origin.x, origin.y,
+                                                                   origin.plane, edges[e]->fromArea,
+                                                                   reach);
+                const exec::WwTile start{ farthest.x, farthest.y, origin.plane };
+                const exec::WwTile dest = landingOf(tx);
+                runtime::Plan plan;
+                if (tileChebyshev(start, origin) >= minReach
+                    && ctx.view.areaAt(start.x, start.y, start.plane) == edges[e]->fromArea
+                    && planLikeExecutor(ctx, start, { dest.x, dest.y, dest.plane, 0 }, plan)
+                    && isLastAndOnlyTransition(plan, index))
+                {
+                    routes.push_back({ index, start, stepTile(plan.steps.back()), dest });
+                }
+            }
+            return routes;
+        }
+
+        bool acceptPlainOneTileDoor(const format::TransitionRecord &tx)
+        {
+            return acceptPlainLocDoor(tx) && acceptUngatedOneTileDoor(tx);
+        }
+
+        // Whether a player who stays in `start`'s area can stand within `radius`
+        // of `goal`. Not so where the door's own near tile is out of reach
+        // (blocked, say) and the tiles beside it are farther off.
+        bool isRadiusInReach(runtime::WorldView &view, const exec::WwTile &start,
+                             const exec::WwTile &goal, std::int32_t radius)
+        {
+            for (std::int32_t dx = -radius; dx <= radius; ++dx)
+            {
+                for (std::int32_t dy = -radius; dy <= radius; ++dy)
+                {
+                    if (isSameArea(view, start, { goal.x + dx, goal.y + dy, goal.plane }))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Test 10: the goal is the tile right behind a door, so the door is the
+        // plan's last step. Skipped as open, it must still be walked through:
+        // the old executor stopped on the near side, failed the run at radius 0
+        // and called it arrived at radius 1. A door that shuts as the player
+        // walks at it is clicked and lands them too. One that never opens still
+        // counts as arrived when the tile it is clicked from is within the radius
+        // asked for, and must fail when no tile of the near side is. In between
+        // (`unjudged`) only a step aside would arrive, which the executor does not
+        // take: the route cannot reach the door's own near tile.
+        std::size_t testLastDoor(ExecContext &ctx, Doorway doorway, std::int32_t radius,
+                                 const char *label)
+        {
+            // Far enough out that the approach never ends inside a radius of 1
+            // before the door is reached: the click is tried from range first.
+            const TransitionFilter filter =
+                doorway == Doorway::NeverOpens ? acceptPlainOneTileDoor : acceptPlainLocDoor;
+            const std::vector<LastTransitionRoute> routes =
+                pickLastTransitionRoutes(ctx, filter, 5, 8);
+            if (routes.empty())
+            {
+                std::printf("  exec:   last-door %s test skipped (no door ends a route)\n", label);
+                return 0;
+            }
+            std::size_t arrived = 0;
+            std::size_t onFarTile = 0;
+            std::size_t mustArrive = 0;
+            std::size_t unjudged = 0;
+            std::size_t misjudged = 0;
+            int unexpected = 0;
+            for (const LastTransitionRoute &route : routes)
+            {
+                ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition,
+                                                  route.start.x, route.start.y, route.start.plane);
+                harness.transitionDest = route.landing;
+                harness.doorway        = doorway;
+                harness.doorwayView    = &ctx.view;
+                exec::Callbacks cb = kCallbackPrototype;
+                cb.user = &harness;
+                exec::Executor executor(ctx.reader, ctx.pool, cb, route.transitionIndex);
+                const exec::WwStatus status = executor.run(
+                    { route.landing.x, route.landing.y, route.landing.plane, radius });
+                const bool isArrived = status == exec::WwStatus::Arrived;
+                const bool isDue = doorway != Doorway::NeverOpens
+                    || tileChebyshev(route.approach, route.landing) <= radius;
+                const bool isReachable =
+                    isDue || isRadiusInReach(ctx.view, route.start, route.landing, radius);
+                arrived += isArrived ? 1u : 0u;
+                mustArrive += isDue ? 1u : 0u;
+                unjudged += isReachable && !isDue ? 1u : 0u;
+                misjudged += (isDue && !isArrived) || (!isReachable && isArrived) ? 1u : 0u;
+                onFarTile += isSameTile(harness.position, route.landing) ? 1u : 0u;
+                unexpected += harness.unexpectedActions;
+            }
+            const std::size_t wantOnFarTile = doorway == Doorway::NeverOpens ? 0 : routes.size();
+            std::printf("  exec:   last-door %s radius=%d doors=%zu arrived=%zu (expect %zu)"
+                        " unjudged=%zu misjudged=%zu (expect 0) on-far-tile=%zu (expect %zu)"
+                        " actions=%d (expect 0)\n",
+                        label, radius, routes.size(), arrived, mustArrive, unjudged,
+                        misjudged, onFarTile, wantOnFarTile, unexpected);
+            std::size_t failures = misjudged == 0 ? 0u : 1u;
+            failures += onFarTile == wantOnFarTile ? 0u : 1u;
+            failures += unexpected == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // A blocked tile beside `landing`, which the planner snaps back to it.
+        bool pickBlockedNeighbour(runtime::WorldView &view, const exec::WwTile &landing,
+                                  exec::WwTile &outGoal)
+        {
+            for (std::int32_t dx = -1; dx <= 1; ++dx)
+            {
+                for (std::int32_t dy = -1; dy <= 1; ++dy)
+                {
+                    outGoal = { landing.x + dx, landing.y + dy, landing.plane };
+                    if (!view.isStandable(outGoal.x, outGoal.y, outGoal.plane))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // A tile of `landing`'s area exactly two tiles from it.
+        bool pickTwoTilesOff(runtime::WorldView &view, const exec::WwTile &landing,
+                             exec::WwTile &outTile)
+        {
+            for (std::int32_t dx = -2; dx <= 2; ++dx)
+            {
+                for (std::int32_t dy = -2; dy <= 2; ++dy)
+                {
+                    outTile = { landing.x + dx, landing.y + dy, landing.plane };
+                    if (tileChebyshev(outTile, landing) == 2 && isSameArea(view, landing, outTile))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        struct LandingTally
+        {
+            std::size_t routes;
+            std::size_t exact;     // landed on the baked tile: arrived there
+            std::size_t walkedOn;  // landed two tiles off: walked on to a tile as near the goal
+            std::size_t held;      // two tiles off and no walk moves: failed
+            int         mostReplans;
+        };
+
+        // One radius-0 run to `goal` whose transition lands on `landing`.
+        exec::WwStatus runToLanding(ExecContext &ctx, const exec::WwTile &start,
+                                    const exec::WwTile &goal, const exec::WwTile &landing,
+                                    bool isHeldThere, ExecHarness &outHarness)
+        {
+            outHarness = makeHarness(ExecHarnessMode::SimulateTransition, start.x, start.y,
+                                     start.plane);
+            outHarness.transitionDest    = landing;
+            outHarness.droppedWalkClicks = isHeldThere ? std::numeric_limits<int>::max() : 0;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &outHarness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb, 1u);
+            return executor.run({ goal.x, goal.y, goal.plane, 0 });
+        }
+
+        // The three landings of a route from `start` that ends on `tile`, its
+        // goal the blocked tile beside it.
+        void tallyLanding(ExecContext &ctx, const exec::WwTile &start, const exec::WwTile &tile,
+                          const exec::WwTile &goal, const exec::WwTile &off, LandingTally &io)
+        {
+            ExecHarness harness{};
+            const auto isEndedOn = [&](const exec::WwTile &landing, bool isHeldThere,
+                                       exec::WwStatus wantStatus, const exec::WwTile &wantTile)
+            {
+                const exec::WwStatus status =
+                    runToLanding(ctx, start, goal, landing, isHeldThere, harness);
+                io.mostReplans = std::max(io.mostReplans, harness.replanStartedEvents);
+                return status == wantStatus && isSameTile(harness.position, wantTile);
+            };
+            // Walked on from the wrong landing to a tile as near the goal as `tile`:
+            // which of the equally near ones is the planner's choice. `off` can be
+            // one of them, and standing still on it is not walking on.
+            const auto isWalkedOn = [&]()
+            {
+                const exec::WwStatus status = runToLanding(ctx, start, goal, off, false, harness);
+                io.mostReplans = std::max(io.mostReplans, harness.replanStartedEvents);
+                return status == exec::WwStatus::Arrived && !isSameTile(harness.position, off)
+                    && harness.position.plane == tile.plane
+                    && straightSq(harness.position, goal) == straightSq(tile, goal);
+            };
+            ++io.routes;
+            io.exact    += isEndedOn(tile, false, exec::WwStatus::Arrived, tile) ? 1u : 0u;
+            io.walkedOn += isWalkedOn() ? 1u : 0u;
+            io.held     += isEndedOn(off, true, exec::WwStatus::Failed, off) ? 1u : 0u;
+        }
+
+        std::size_t reportLandings(const char *label, const LandingTally &tally)
+        {
+            // The stuck budget of 3 re-plans bounds a run that gets nowhere.
+            constexpr int kMostReplans = 3;
+            std::printf("  exec:   stand-in-landing %s routes=%zu exact=%zu walked-on=%zu held=%zu"
+                        " (expect all %zu) replans<=%d (expect <=%d)\n",
+                        label, tally.routes, tally.exact, tally.walkedOn, tally.held,
+                        tally.routes, tally.mostReplans, kMostReplans);
+            std::size_t failures = tally.exact == tally.routes ? 0u : 1u;
+            failures += tally.walkedOn == tally.routes ? 0u : 1u;
+            failures += tally.held == tally.routes ? 0u : 1u;
+            failures += tally.mostReplans <= kMostReplans ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 11: the goal is a blocked tile beside a ladder's or stair's
+        // landing, so the planner's stand-in for it is the landing itself and
+        // the plan ends on the climb. Standing there is arrival; the old
+        // executor took only a plan that ends on a Walk and failed the run.
+        // Two tiles off is not arrival: the run walks on to the landing or to a
+        // tile just as near the goal, or fails if it cannot.
+        std::size_t testClimbOntoStandIn(ExecContext &ctx)
+        {
+            LandingTally tally{};
+            for (const LastTransitionRoute &route :
+                 pickLastTransitionRoutes(ctx, acceptPlainLocClimb, 0, 4))
+            {
+                exec::WwTile goal{};
+                exec::WwTile off{};
+                runtime::Plan plan;
+                if (!pickBlockedNeighbour(ctx.view, route.landing, goal)
+                    || !pickTwoTilesOff(ctx.view, route.landing, off)
+                    || !planLikeExecutor(ctx, route.start, { goal.x, goal.y, goal.plane, 0 }, plan)
+                    || !isLastAndOnlyTransition(plan, route.transitionIndex))
+                {
+                    continue;
+                }
+                // From the tile the climb is clicked on, so the held run's only
+                // walks are the ones after the landing.
+                tallyLanding(ctx, stepTile(plan.steps.back()), route.landing, goal, off, tally);
+            }
+            if (tally.routes == 0)
+            {
+                std::printf("  exec:   stand-in-landing climb test skipped (no such climb)\n");
+                return 0;
+            }
+            return reportLandings("climb", tally);
+        }
+
+        // Test 12: the same for a teleport, the Lumbridge lodestone, whose own
+        // tile is blocked and stands right beside its landing.
+        std::size_t testTeleportOntoStandIn(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   stand-in-landing teleport test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kRefusedTeleportFixture) == 0)
+            {
+                std::printf("  exec:   stand-in-landing fixture did not append a lodestone\n");
+                return 1;
+            }
+            const exec::WwTile landing = landingOf(reader.transitions().back());
+            const exec::WwTile goal{ landing.x, landing.y + 1, landing.plane };
+            runtime::WorldView view(reader);
+            runtime::ContextPool pool(reader, 1);
+            ExecContext ctx{ reader, pool, view, reader.areaNodes()[0], landing.plane, {} };
+            exec::WwTile off{};
+            if (view.areaAt(landing.x, landing.y, landing.plane) < 0
+                || view.isStandable(goal.x, goal.y, goal.plane)
+                || !pickTwoTilesOff(view, landing, off))
+            {
+                std::printf("  exec:   stand-in-landing teleport test skipped (no Lumbridge)\n");
+                return 0;
+            }
+            LandingTally tally{};
+            // From off the map, where a teleport is the only way.
+            tallyLanding(ctx, kOffMapStart, landing, goal, off, tally);
+            return reportLandings("teleport", tally);
+        }
+
+        // Test 13: the last door is Shantay Pass, whose row carries a chain
+        // that runs even when the host finds no gate to click, and the gate
+        // lets no one through. Its near side is within `radius` of the goal, so
+        // the run arrives there after one try. The walk through a last door is
+        // for one skipped as open; put ahead of the goal test here, it had the
+        // run re-plan onto the same gate until its reroutes were spent.
+        std::size_t testAbsentChainedLastDoor(ExecContext &ctx, std::int32_t radius)
+        {
+            // Far enough out that the gate is tried from range: from closer in the
+            // approach ends within the radius before the gate is reached.
+            constexpr exec::WwTile kNorthOfPass{ 3303, 3124, 0 };
+            if (findShantaySouth(ctx.reader) == nullptr
+                || !isSameArea(ctx.view, kNorthOfPass, kShantayOrigin))
+            {
+                std::printf("  exec:   absent-chained-door test skipped (no southbound row)\n");
+                return 0;
+            }
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, kNorthOfPass.x,
+                                              kNorthOfPass.y, kNorthOfPass.plane);
+            harness.transitionDest  = kShantayDest;
+            harness.areaWalls       = &ctx.view;
+            harness.isLocMissing    = true;
+            harness.inertInterfaces = { kDesertWarningConfirm >> 16 };
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(ctx.reader, ctx.pool, cb, 1u);
+            const exec::WwStatus status =
+                executor.run({ kShantayDest.x, kShantayDest.y, kShantayDest.plane, radius });
+
+            const bool isOnNearSide = isSameArea(ctx.view, harness.position, kShantayOrigin);
+            std::printf("  exec:   absent-chained-door radius=%d status=%d (expect 0) near-side=%d"
+                        " (expect 1) confirms=%d (expect 1) replans=%d (expect 0)\n",
+                        radius, static_cast<int>(status), isOnNearSide ? 1 : 0,
+                        harness.inertClicks, harness.replanStartedEvents);
+            printLanding("absent-chained-door", harness, { kShantayDest.x, kShantayDest.y },
+                         kShantayDest.plane);
+            std::size_t failures = status == exec::WwStatus::Arrived ? 0u : 1u;
+            failures += isOnNearSide ? 0u : 1u;
+            failures += harness.inertClicks == 1 ? 0u : 1u;
+            failures += harness.replanStartedEvents == 0 ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
     }
 
     std::size_t runExecutorTests(const format::ArtifactReader &reader, const char *artifactPath,
@@ -7068,6 +7469,15 @@ namespace ww::cli
         failures += report.record("exec/door-opens-short-already-open", testDoorOpensShort(ctx, false));
         failures += report.record("exec/long-hop-windup", testLongHopWindup(ctx));
         failures += report.record("exec/absurd-detour", testAbsurdDetour(artifactPath));
+        failures += report.record("exec/last-door-shut", testLastDoor(ctx, Doorway::None, 0, "shut"));
+        failures += report.record("exec/last-door-open", testLastDoor(ctx, Doorway::Open, 0, "open"));
+        failures += report.record("exec/last-door-open-radius-1", testLastDoor(ctx, Doorway::Open, 1, "open"));
+        failures += report.record("exec/last-door-shuts", testLastDoor(ctx, Doorway::ShutsOnWalk, 0, "shuts"));
+        failures += report.record("exec/last-door-shuts-radius-1", testLastDoor(ctx, Doorway::ShutsOnWalk, 1, "shuts"));
+        failures += report.record("exec/last-door-never-opens", testLastDoor(ctx, Doorway::NeverOpens, 1, "never-opens"));
+        failures += report.record("exec/stand-in-climb", testClimbOntoStandIn(ctx));
+        failures += report.record("exec/stand-in-teleport", testTeleportOntoStandIn(artifactPath));
+        failures += report.record("exec/absent-chained-door", testAbsentChainedLastDoor(ctx, 2));
         return failures;
     }
 }
