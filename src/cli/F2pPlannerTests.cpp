@@ -2,9 +2,11 @@
 
 #include "c_api/worldwalker_c.h"
 #include "data/DatasetLoader.h"
+#include "data/F2pZones.h"
 #include "data/Transitions.h"
 #include "format/Artifact.h"
 #include "format/ArtifactReader.h"
+#include "format/ClipFlags.h"
 #include "format/F2pLand.h"
 #include "format/MoveCategory.h"
 #include "runtime/RuntimeTeleports.h"
@@ -24,6 +26,8 @@
 #include <set>
 #include <span>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace
@@ -324,9 +328,9 @@ namespace
         failures += checkRefused(h, lumbridge, WwTile{3304, 3110, 0}, "test 3 south of Shantay");
         failures += checkArrives(f, h, lumbridge, WwTile{3303, 3120, 0}, "test 3 Shantay north");
         // The brief's test 4 named the Digsite, which the wiki says is free
-        // (Archaeology, 2020). Fort Forinthry is the walk-only members ground
-        // in the same area: Varrock walks into it through no transition.
-        failures += checkRefused(h, lumbridge, WwTile{3305, 3553, 0}, "test 4 Fort Forinthry");
+        // (Archaeology, 2020). The Wilderness Agility Course is members ground
+        // with free land on every side.
+        failures += checkRefused(h, lumbridge, WwTile{2998, 3955, 0}, "test 4 Wilderness Agility Course");
         failures += checkArrives(f, h, lumbridge, WwTile{3360, 3420, 0}, "test 4 Digsite (free)");
         return failures;
     }
@@ -504,6 +508,437 @@ namespace
              + checkFreeToPlayPlan(f, p, "test 6 boat");
     }
 
+    // ---- Every free place can be reached and left ------------------------------
+
+    // A free place the table cuts off from the towns is a mistake in a box, or
+    // a crossing that is flagged and should not be. So: walk the whole map from
+    // the free lodestones, over free land and crossings a free player may take,
+    // both ways, and compare with the same walk that ignores the land.
+    //
+    // The land is the dataset's, not the artifact's, so the test speaks about
+    // the table in this tree on any map.
+
+    // Free ground a free player can enter and not walk out of (one-way in the
+    // game, or a crossing this map does not have). docs/f2p-zones.md, "Places
+    // without a way back", has the reason for each.
+    constexpr std::array<WwTile, 12> kNoWayBack = {{
+        {3055, 3903, 0},                                    // Wilderness north of the fence
+        {1020, 1700, 0}, {1047, 1790, 0}, {1157, 1700, 0}, {1020, 1776, 0},  // City of Um
+        {416, 661, 0}, {402, 650, 0}, {420, 682, 0},        // Death's office
+        {2529, 4714, 0},                                    // Mage Arena bank
+        {512, 1664, 0}, {577, 1664, 0},                     // Harvest Hollow
+        {3082, 3572, 0},                                    // hut over a members dungeon
+    }};
+
+    // Smaller cut-off pieces are corners behind furniture, not places.
+    constexpr std::size_t kSmallestPlace = 10;
+
+    // Fewer tiles than this reached means the walk did not work, not that the
+    // table is good: the free surface alone has more than 300,000.
+    constexpr std::size_t kLeastReached = 300000;
+
+    constexpr uint8_t kTileOpen = 0x10;      // standable
+    constexpr uint8_t kTileFree = 0x20;      // free-to-play land
+    constexpr uint8_t kTileCrossing = 0x40;  // some crossing starts or ends here
+
+    // The four straight steps, with the wall bits that stop one: on the tile
+    // left and on the tile entered.
+    struct StraightStep
+    {
+        int32_t dx;
+        int32_t dy;
+        uint32_t leaveWall;
+        uint32_t enterWall;
+    };
+
+    constexpr std::array<StraightStep, 4> kStraightSteps = {{
+        {0, 1, ww::format::CLIP_WALL_N, ww::format::CLIP_WALL_S},
+        {1, 0, ww::format::CLIP_WALL_E, ww::format::CLIP_WALL_W},
+        {0, -1, ww::format::CLIP_WALL_S, ww::format::CLIP_WALL_N},
+        {-1, 0, ww::format::CLIP_WALL_W, ww::format::CLIP_WALL_E},
+    }};
+
+    // One byte per tile of the whole map: bit d says straight step d is not
+    // walled off on this tile's side, the rest are the kTile* bits. A diagonal
+    // step needs both straight ones, so four directions find the same areas.
+    class ReachGrid
+    {
+    public:
+        ReachGrid(const ww::format::ArtifactReader &reader, const ww::format::F2pLand &land)
+        {
+            std::vector<uint32_t> words;
+            const auto squares = reader.collisionSquares();
+            tiles.assign(squares.size() * ww::format::kClipWordsPerSquare, 0u);
+            for (std::size_t s = 0; s < squares.size(); ++s)
+            {
+                squareIndex[keyOf(squares[s].squareX, squares[s].squareY)] = s;
+                origins.push_back({squares[s].squareX * ww::format::kClipSize,
+                                   squares[s].squareY * ww::format::kClipSize, 0});
+                if (reader.decompressSquare(squares[s].squareX, squares[s].squareY, words))
+                {
+                    fillSquare(s, words, land);
+                }
+            }
+        }
+
+        static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+
+        std::size_t size() const
+        {
+            return tiles.size();
+        }
+
+        uint8_t at(std::size_t i) const
+        {
+            return tiles[i];
+        }
+
+        void mark(std::size_t i, uint8_t bit)
+        {
+            tiles[i] = static_cast<uint8_t>(tiles[i] | bit);
+        }
+
+        std::size_t indexOf(WwTile t) const
+        {
+            if (t.x < 0 || t.y < 0 || t.plane < 0 || t.plane >= ww::format::kClipPlanes)
+            {
+                return kNone;
+            }
+            const auto it = squareIndex.find(keyOf(t.x / ww::format::kClipSize, t.y / ww::format::kClipSize));
+            if (it == squareIndex.end())
+            {
+                return kNone;
+            }
+            return it->second * ww::format::kClipWordsPerSquare
+                 + static_cast<std::size_t>((t.plane * ww::format::kClipSize + t.x % ww::format::kClipSize)
+                                                * ww::format::kClipSize
+                                            + t.y % ww::format::kClipSize);
+        }
+
+        WwTile tileOf(std::size_t i) const
+        {
+            const WwTile &origin = origins[i / ww::format::kClipWordsPerSquare];
+            const auto cell = static_cast<int32_t>(i % ww::format::kClipWordsPerSquare);
+            constexpr int32_t kPerPlane = ww::format::kClipSize * ww::format::kClipSize;
+            return {origin.x + cell % kPerPlane / ww::format::kClipSize,
+                    origin.y + cell % ww::format::kClipSize, cell / kPerPlane};
+        }
+
+        // The tile straight step `dir` leads to, or kNone when a wall, the edge
+        // of the map or a tile without every bit of `need` is in the way.
+        std::size_t step(std::size_t i, std::size_t dir, uint8_t need) const
+        {
+            if ((tiles[i] & (1u << dir)) == 0u)
+            {
+                return kNone;
+            }
+            const StraightStep &d = kStraightSteps[dir];
+            const std::size_t to = neighbour(i, d.dx, d.dy);
+            const uint32_t back = 1u << ((dir + 2u) & 3u);
+            return to != kNone && (tiles[to] & back) != 0u && (tiles[to] & need) == need ? to : kNone;
+        }
+
+    private:
+        static int32_t keyOf(int32_t squareX, int32_t squareY)
+        {
+            return squareX << 16 | squareY;
+        }
+
+        std::size_t neighbour(std::size_t i, int32_t dx, int32_t dy) const
+        {
+            const auto x = static_cast<int32_t>(i / ww::format::kClipSize % ww::format::kClipSize) + dx;
+            const auto y = static_cast<int32_t>(i % ww::format::kClipSize) + dy;
+            if (x >= 0 && y >= 0 && x < ww::format::kClipSize && y < ww::format::kClipSize)
+            {
+                return static_cast<std::size_t>(static_cast<std::ptrdiff_t>(i) + dx * ww::format::kClipSize + dy);
+            }
+            const WwTile t = tileOf(i);
+            return indexOf(WwTile{t.x + dx, t.y + dy, t.plane});
+        }
+
+        void fillSquare(std::size_t square, const std::vector<uint32_t> &words, const ww::format::F2pLand &land)
+        {
+            const std::size_t first = square * ww::format::kClipWordsPerSquare;
+            for (std::size_t cell = 0; cell < words.size(); ++cell)
+            {
+                if ((words[cell] & ww::format::kClipStandBlockedMask) != 0u)
+                {
+                    continue;
+                }
+                uint8_t bits = kTileOpen;
+                for (std::size_t dir = 0; dir < kStraightSteps.size(); ++dir)
+                {
+                    const bool isWalled = (words[cell] & kStraightSteps[dir].leaveWall) != 0u;
+                    bits = static_cast<uint8_t>(bits | (isWalled ? 0u : 1u << dir));
+                }
+                const WwTile t = tileOf(first + cell);
+                bits = static_cast<uint8_t>(bits | (land.isFreeToPlay(t.x, t.y, t.plane) ? kTileFree : 0u));
+                tiles[first + cell] = bits;
+            }
+        }
+
+        std::vector<uint8_t> tiles;
+        std::vector<WwTile> origins;  // each square's south-west tile
+        std::unordered_map<int32_t, std::size_t> squareIndex;
+    };
+
+    using CrossingEnds = std::vector<std::pair<WwTile, WwTile>>;
+    using Hops = std::unordered_multimap<std::size_t, std::size_t>;
+
+    // The tiles a crossing end can be used from: the tile itself, or when it
+    // has none of `need` (it is the object's own tile) those around it.
+    std::vector<std::size_t> standsAt(const ReachGrid &grid, WwTile t, uint8_t need)
+    {
+        const auto isGood = [&](std::size_t i)
+        { return i != ReachGrid::kNone && (grid.at(i) & need) == need; };
+        const std::size_t own = grid.indexOf(t);
+        if (isGood(own))
+        {
+            return {own};
+        }
+        std::vector<std::size_t> out;
+        for (int32_t n = 0; n < 9; ++n)
+        {
+            const std::size_t i = grid.indexOf(WwTile{t.x + n % 3 - 1, t.y + n / 3 - 1, t.plane});
+            if (isGood(i))
+            {
+                out.push_back(i);
+            }
+        }
+        return out;
+    }
+
+    // Every tile walked to from `from` over tiles with every bit of `need`,
+    // taking the crossings of `ends`: as they go, or against them for the tiles
+    // that lead to `from`.
+    std::vector<uint8_t> flood(ReachGrid &grid, std::span<const WwTile> from, const CrossingEnds &ends,
+                               bool isAgainst, uint8_t need)
+    {
+        Hops hops;
+        for (const auto &[origin, dest] : ends)
+        {
+            for (const std::size_t a : standsAt(grid, isAgainst ? dest : origin, need))
+            {
+                grid.mark(a, kTileCrossing);
+                for (const std::size_t b : standsAt(grid, isAgainst ? origin : dest, need))
+                {
+                    hops.emplace(a, b);
+                }
+            }
+        }
+        std::vector<uint8_t> isReached(grid.size(), 0u);
+        std::vector<std::size_t> open;
+        const auto reach = [&](std::size_t i)
+        {
+            if (i != ReachGrid::kNone && isReached[i] == 0u)
+            {
+                isReached[i] = 1u;
+                open.push_back(i);
+            }
+        };
+        for (const WwTile &t : from)
+        {
+            std::ranges::for_each(standsAt(grid, t, need), reach);
+        }
+        while (!open.empty())
+        {
+            const std::size_t at = open.back();
+            open.pop_back();
+            for (std::size_t dir = 0; dir < kStraightSteps.size(); ++dir)
+            {
+                reach(grid.step(at, dir, need));
+            }
+            if ((grid.at(at) & kTileCrossing) != 0u)
+            {
+                const auto [first, last] = hops.equal_range(at);
+                std::for_each(first, last, [&](const auto &hop) { reach(hop.second); });
+            }
+        }
+        return isReached;
+    }
+
+    using CrossingKey = std::array<int32_t, 4>;  // object, x, y, plane
+
+    std::set<CrossingKey> flaggedCrossings(const ww::data::LoadedDatasets &datasets)
+    {
+        std::set<CrossingKey> out;
+        for (const ww::data::Transition &t : datasets.model.transitions)
+        {
+            if (t.membersOverride == 1 && t.objectId > 0)
+            {
+                out.insert({t.objectId, t.originX, t.originY, t.originPlane});
+            }
+        }
+        return out;
+    }
+
+    // The map's local crossings a free player may take as far as flags and
+    // networks go. Land is left to the walk. The artifact's own flags count
+    // too, and the dataset's by object and tile, so an older map is judged by
+    // the flags of this tree.
+    CrossingEnds usableCrossings(const Fixture &f, const std::set<CrossingKey> &flagged)
+    {
+        CrossingEnds out;
+        const auto txs = f.reader.transitions();
+        for (uint32_t i = 0; i < f.reader.bakedTransitions(); ++i)
+        {
+            const auto &tx = txs[i];
+            const bool isGlobal = (tx.flags & ww::format::kTransitionFlagGlobalOrigin) != 0u;
+            const int8_t flag = f.reader.membersOverrides()[i];
+            const bool isMembers = flag == 1 || (flag < 0 && ww::format::isMembersNetwork(f.categoryOf(i)))
+                || flagged.contains({tx.objectId, tx.originX, tx.originY, tx.originPlane});
+            if (!isGlobal && !isMembers)
+            {
+                out.push_back({WwTile{tx.originX, tx.originY, tx.originPlane},
+                               WwTile{tx.destX, tx.destY, tx.destPlane}});
+            }
+        }
+        return out;
+    }
+
+    std::vector<WwTile> freeLodestoneLandings(const Fixture &f)
+    {
+        std::vector<WwTile> out;
+        const auto txs = f.reader.transitions();
+        for (std::size_t i = f.reader.bakedTransitions(); i < txs.size(); ++i)
+        {
+            const bool isLodestone = static_cast<ww::data::TransitionKind>(txs[i].kind)
+                                     == ww::data::TransitionKind::Lodestone;
+            if (isLodestone && kFreeLodestones.contains(f.labels[i]))
+            {
+                out.push_back(WwTile{txs[i].destX, txs[i].destY, txs[i].destPlane});
+            }
+        }
+        return out;
+    }
+
+    ww::format::F2pLand datasetLand(const ww::data::F2pZonesModel &model)
+    {
+        const auto encode = [](const std::vector<ww::data::F2pBox> &boxes)
+        {
+            std::vector<ww::format::F2pBoxRecord> out;
+            for (const ww::data::F2pBox &b : boxes)
+            {
+                ww::format::F2pBoxRecord r{};
+                r.minX = b.minX;
+                r.minY = b.minY;
+                r.maxX = b.maxX;
+                r.maxY = b.maxY;
+                r.planeMin = b.planeMin;
+                r.planeMax = b.planeMax;
+                out.push_back(r);
+            }
+            return out;
+        };
+        return {encode(model.zones), encode(model.holes)};
+    }
+
+    // Where a walk got to: with the land and without it, there and back.
+    struct Reached
+    {
+        std::vector<uint8_t> in;
+        std::vector<uint8_t> back;
+        std::vector<uint8_t> inAnyLand;
+        std::vector<uint8_t> backAnyLand;
+    };
+
+    // The tiles of the free walking area around `first`, marked in `isSeen`.
+    std::size_t areaSize(const ReachGrid &grid, std::size_t first, std::vector<uint8_t> &isSeen)
+    {
+        constexpr uint8_t kNeed = kTileOpen | kTileFree;
+        std::vector<std::size_t> area{first};
+        isSeen[first] = 1u;
+        for (std::size_t head = 0; head < area.size(); ++head)
+        {
+            for (std::size_t dir = 0; dir < kStraightSteps.size(); ++dir)
+            {
+                const std::size_t to = grid.step(area[head], dir, kNeed);
+                if (to != ReachGrid::kNone && isSeen[to] == 0u)
+                {
+                    isSeen[to] = 1u;
+                    area.push_back(to);
+                }
+            }
+        }
+        return area.size();
+    }
+
+    int checkFreeAreas(const ReachGrid &grid, const Reached &r)
+    {
+        constexpr uint8_t kNeed = kTileOpen | kTileFree;
+        std::vector<uint8_t> isSeen(grid.size(), 0u);
+        std::size_t reached = 0;
+        std::size_t unconnected = 0;
+        int failures = 0;
+        for (std::size_t i = 0; i < grid.size(); ++i)
+        {
+            if ((grid.at(i) & kNeed) != kNeed || isSeen[i] != 0u)
+            {
+                continue;
+            }
+            const std::size_t tiles = areaSize(grid, i, isSeen);
+            const bool isJoined = r.in[i] != 0u && r.back[i] != 0u;
+            reached += isJoined ? tiles : 0u;
+            unconnected += r.inAnyLand[i] == 0u && r.backAnyLand[i] == 0u ? tiles : 0u;
+            const std::string place = std::to_string(tiles) + " free tiles at " + tileText(grid.tileOf(i));
+            const bool isPlace = tiles >= kSmallestPlace;
+            failures += expect(!isPlace || r.in[i] != 0u || r.inAnyLand[i] == 0u,
+                               "reach: the table cuts off the way into " + place);
+            failures += expect(!isPlace || r.back[i] != 0u || r.backAnyLand[i] == 0u,
+                               "reach: the table cuts off the way back from " + place);
+        }
+        std::printf("f2p: reach: %zu free tiles can be reached and left, %zu have no crossing in this map\n",
+                    reached, unconnected);
+        return failures + expect(reached >= kLeastReached, "reach: only " + std::to_string(reached)
+                                                               + " free tiles reached, the walk is broken");
+    }
+
+    int checkReach(const Fixture &f, const std::filesystem::path &datasetDir)
+    {
+        const ww::data::LoadedDatasets datasets = ww::data::loadDatasets(datasetDir.string());
+        const ww::format::F2pLand land = datasetLand(datasets.f2pZones);
+        const CrossingEnds ends = usableCrossings(f, flaggedCrossings(datasets));
+        const std::vector<WwTile> homes = freeLodestoneLandings(f);
+        std::vector<WwTile> ways = homes;
+        ways.insert(ways.end(), kNoWayBack.begin(), kNoWayBack.end());
+        ReachGrid grid(f.reader, land);
+        constexpr uint8_t kFree = kTileOpen | kTileFree;
+        Reached r;
+        r.in = flood(grid, homes, ends, false, kFree);
+        r.back = flood(grid, ways, ends, true, kFree);
+        r.inAnyLand = flood(grid, homes, ends, false, kTileOpen);
+        r.backAnyLand = flood(grid, homes, ends, true, kTileOpen);
+        return checkFreeAreas(grid, r);
+    }
+
+    // The map derives the Falador grapple wall by itself, open to all. A dataset
+    // row takes a derived crossing's place only with the same two ends, so each
+    // of the map's must have its row, or it stays open.
+    int checkGrappleWallRows(const Fixture &f, const std::filesystem::path &datasetDir)
+    {
+        std::set<std::array<int32_t, 7>> rows;
+        for (const ww::data::Transition &t : ww::data::loadDatasets(datasetDir.string()).model.transitions)
+        {
+            rows.insert({t.objectId, t.originX, t.originY, t.originPlane, t.destX, t.destY, t.destPlane});
+        }
+        std::size_t crossings = 0;
+        int failures = 0;
+        for (const auto &tx : f.reader.transitions().first(f.reader.bakedTransitions()))
+        {
+            if (tx.objectId != 213 && tx.objectId != 214)
+            {
+                continue;
+            }
+            ++crossings;
+            failures += expect(rows.contains({tx.objectId, tx.originX, tx.originY, tx.originPlane, tx.destX,
+                                              tx.destY, tx.destPlane}),
+                               "grapple wall: no dataset row for the map's crossing at "
+                                   + tileText(WwTile{tx.originX, tx.originY, tx.originPlane}));
+        }
+        std::printf("f2p: grapple wall: %zu crossings in the map\n", crossings);
+        return failures + expect(crossings > 0, "grapple wall: the map has no such crossing to check");
+    }
+
     // ---- An artifact without the section ---------------------------------------
 
     // No land: the bit still refuses the members networks, and nothing else
@@ -553,13 +988,14 @@ int runF2pPlannerTests(const char *wwaPath, const std::filesystem::path &dataset
             return fail(std::string("planner: cannot open the artifact or load teleports: ") + ww_last_error());
         }
         const Fixture f(wwaPath, datasetDir.string());
+        const int reachFailures = checkReach(f, datasetDir) + checkGrappleWallRows(f, datasetDir);
         if (!f.reader.hasF2pZones())
         {
-            const int failures = checkWithoutLand(f, h);
+            const int failures = reachFailures + checkWithoutLand(f, h);
             std::printf("f2p: planner SKIP (the artifact has no F2pZones section)\n");
             return failures;
         }
-        const int failures = runAll(f, h);
+        const int failures = reachFailures + runAll(f, h);
         std::printf("f2p: planner %s\n", failures == 0 ? "PASS" : "FAIL");
         return failures;
     }

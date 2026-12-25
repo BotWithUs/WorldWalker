@@ -807,7 +807,8 @@
     "option_index": 0,
     "dest_x": 3144,
     "dest_y": 3514,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Climb-into",
@@ -820,7 +821,708 @@
     "option_index": 0,
     "dest_x": 3138,
     "dest_y": 3516,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Broken railing (Draynor Manor)",
+    "object_id": 37703,
+    "x": 3083,
+    "y": 3353,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3084,
+    "dest_y": 3353,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Broken railing (Draynor Manor)",
+    "object_id": 37703,
+    "x": 3084,
+    "y": 3353,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3083,
+    "dest_y": 3353,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 894,
+    "y": 5442,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 894,
+    "dest_y": 5443,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 894,
+    "y": 5443,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 894,
+    "dest_y": 5442,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 2750,
+    "y": 6346,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2750,
+    "dest_y": 6347,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 2750,
+    "y": 6347,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 2750,
+    "dest_y": 6346,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 3006,
+    "y": 3394,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3006,
+    "dest_y": 3395,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 213,
+    "x": 3006,
+    "y": 3395,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3006,
+    "dest_y": 3394,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 893,
+    "y": 5440,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 893,
+    "dest_y": 5441,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 893,
+    "y": 5441,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 893,
+    "dest_y": 5440,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 2749,
+    "y": 6344,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2749,
+    "dest_y": 6345,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 2749,
+    "y": 6345,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 2749,
+    "dest_y": 6344,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 3005,
+    "y": 3392,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3005,
+    "dest_y": 3393,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Wall (Falador)",
+    "object_id": 214,
+    "x": 3005,
+    "y": 3393,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3005,
+    "dest_y": 3392,
+    "dest_plane": 0,
+    "members": true,
+    "requirements": {
+      "skill": [
+        {
+          "id": 16,
+          "level": 11
+        },
+        {
+          "id": 4,
+          "level": 19
+        },
+        {
+          "id": 2,
+          "level": 37
+        }
+      ],
+      "worn": [
+        {
+          "id": 9419
+        }
+      ]
+    }
+  },
+  {
+    "name": "Gate (Lava Maze)",
+    "object_id": 1596,
+    "x": 3071,
+    "y": 3861,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3072,
+    "dest_y": 3861,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Gate (Lava Maze)",
+    "object_id": 1596,
+    "x": 3072,
+    "y": 3861,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3071,
+    "dest_y": 3861,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Gate (Lava Maze)",
+    "object_id": 1597,
+    "x": 3071,
+    "y": 3860,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3072,
+    "dest_y": 3860,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Gate (Lava Maze)",
+    "object_id": 1597,
+    "x": 3072,
+    "y": 3860,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3071,
+    "dest_y": 3860,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (magic axe hut)",
+    "object_id": 2557,
+    "x": 3190,
+    "y": 3958,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3190,
+    "dest_y": 3957,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (magic axe hut)",
+    "object_id": 2557,
+    "x": 3191,
+    "y": 3962,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3191,
+    "dest_y": 3963,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (magic axe hut)",
+    "object_id": 2557,
+    "x": 3191,
+    "y": 3963,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3191,
+    "dest_y": 3962,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Fence (Varrock)",
+    "object_id": 9300,
+    "x": 3230,
+    "y": 3330,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3230,
+    "dest_y": 3331,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Fence (Varrock)",
+    "object_id": 9300,
+    "x": 3230,
+    "y": 3331,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 3,
+    "option_index": 0,
+    "dest_x": 3230,
+    "dest_y": 3330,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Gate (Varrock Museum)",
+    "object_id": 24536,
+    "x": 3261,
+    "y": 3446,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3261,
+    "dest_y": 3447,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Gate (Varrock Museum)",
+    "object_id": 24536,
+    "x": 3261,
+    "y": 3447,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3261,
+    "dest_y": 3446,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3037,
+    "y": 3956,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3038,
+    "dest_y": 3956,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3038,
+    "y": 3956,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 3037,
+    "dest_y": 3956,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3041,
+    "y": 3959,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3041,
+    "dest_y": 3960,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3041,
+    "y": 3960,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 1,
+    "option_index": 0,
+    "dest_x": 3041,
+    "dest_y": 3959,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3044,
+    "y": 3956,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3045,
+    "dest_y": 3956,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Pirates' Hideout)",
+    "object_id": 65717,
+    "x": 3045,
+    "y": 3956,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3044,
+    "dest_y": 3956,
+    "dest_plane": 0,
+    "members": true
+  },
+  {
+    "name": "Door (Zanaris shed)",
+    "object_id": 118019,
+    "x": 3202,
+    "y": 3169,
+    "plane": 0,
+    "shape": 0,
+    "rotation": 2,
+    "option_index": 0,
+    "dest_x": 3201,
+    "dest_y": 3169,
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Jump across",
@@ -833,7 +1535,8 @@
     "option_index": 0,
     "dest_x": 2883,
     "dest_y": 3402,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Jump across",
@@ -846,7 +1549,8 @@
     "option_index": 0,
     "dest_x": 2883,
     "dest_y": 3410,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Climb-down",
@@ -1701,7 +2405,8 @@
     "option_index": 0,
     "dest_x": 3202,
     "dest_y": 3169,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Climb-up",
@@ -4809,7 +5514,8 @@
     "global": true,
     "dest_x": 3369,
     "dest_y": 3889,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Cross",
@@ -8719,7 +9425,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8764,7 +9471,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8809,7 +9517,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8850,7 +9559,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8891,7 +9601,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8932,7 +9643,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -8973,7 +9685,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9018,7 +9731,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9063,7 +9777,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9104,7 +9819,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9149,7 +9865,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9198,7 +9915,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9243,7 +9961,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9288,7 +10007,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9333,7 +10053,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9378,7 +10099,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9423,7 +10145,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9464,7 +10187,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9505,7 +10229,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9546,7 +10271,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9595,7 +10321,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9640,7 +10367,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9685,7 +10413,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9730,7 +10459,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9775,7 +10505,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9820,7 +10551,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9865,7 +10597,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9906,7 +10639,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9947,7 +10681,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Balloons",
@@ -9988,7 +10723,8 @@
       {
         "wait": 6
       }
-    ]
+    ],
+    "members": true
   },
   {
     "name": "Spirit tree re-rooter",
@@ -17391,7 +18127,8 @@
     "option_index": 0,
     "dest_x": 2786,
     "dest_y": 4383,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Jennica's ring",
@@ -27079,7 +27816,8 @@
     "option_index": 1,
     "dest_x": 2452,
     "dest_y": 4473,
-    "dest_plane": 0
+    "dest_plane": 0,
+    "members": true
   },
   {
     "name": "Interactive scenery",
@@ -34317,7 +35055,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 27)",
@@ -34363,7 +35102,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 35)",
@@ -34409,7 +35149,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 44)",
@@ -34455,7 +35196,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 13 to level 50)",
@@ -34501,7 +35243,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 13)",
@@ -34547,7 +35290,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 27)",
@@ -34593,7 +35337,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 35)",
@@ -34639,7 +35384,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 44)",
@@ -34685,7 +35431,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 18 to level 50)",
@@ -34731,7 +35478,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 27 to level 13)",
@@ -35017,7 +35765,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 18)",
@@ -35063,7 +35812,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 27)",
@@ -35109,7 +35859,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 44)",
@@ -35155,7 +35906,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 35 to level 50)",
@@ -35201,7 +35953,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 13)",
@@ -35247,7 +36000,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 18)",
@@ -35293,7 +36047,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 27)",
@@ -35339,7 +36094,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 35)",
@@ -35385,7 +36141,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 44 to level 50)",
@@ -35431,7 +36188,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 13)",
@@ -35477,7 +36235,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 18)",
@@ -35523,7 +36282,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 27)",
@@ -35569,7 +36329,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 35)",
@@ -35615,7 +36376,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Wilderness obelisk (level 50 to level 44)",
@@ -35661,7 +36423,8 @@
         "id": 33386,
         "value": 1
       }
-    }
+    },
+    "members": true
   },
   {
     "name": "Poison Waste Islands",
