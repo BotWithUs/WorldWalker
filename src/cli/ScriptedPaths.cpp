@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -53,9 +54,11 @@
 //                      2514 and Ranged 39 does not; leaving takes the door
 //                      either way (a named route; skips on an artifact
 //                      without the door rows).
-//   named_ways_out   - places whose only way out (or in) was a row without an
-//                      object: each plans to its landing through the object
-//                      (named routes; fails on an artifact without the rows).
+//   named_ways_out   - every row of kNamedCrossings, which used to name no
+//                      object: baked with its object, option, origin, landing
+//                      and cost, used by the route from beside the object, and
+//                      landing on the right side of the walls (named rows;
+//                      fails on an artifact without them).
 namespace
 {
     enum class Outcome { Pass, Fail, Skip };
@@ -1024,59 +1027,112 @@ namespace
         return {"ranging_guild_door", Outcome::Pass, nullptr};
     }
 
-    // One crossing that used to name no object: from beside the object to where
-    // it lands. `minCost` is above 0 for the rows whose `extra_cost` keeps
-    // walks between two other places from using the cave as a shortcut.
+    struct Spot
+    {
+        std::int32_t x, y, plane;
+    };
+
+    // One row that used to name no object, as the bake must carry it.
     struct NamedCrossing
     {
-        const char  *place;
+        int          row;         // in datasets/transport_links.json
         std::int32_t object;
-        std::int32_t fromX, fromY, fromPlane;
-        std::int32_t toX, toY, toPlane;
-        float        minCost;
+        std::uint8_t option;
+        Spot         origin;
+        Spot         start;       // where the player stands to use the object
+        Spot         landing;     // after the bake snapped it to a standable tile
+        Spot         side;        // a short walk from the landing, same side of every wall
+        float        extraCost;
     };
 
     constexpr NamedCrossing kNamedCrossings[] = {
-        {"Ogre Enclave, out",             32494, 2599, 9469, 0,  2540, 3054, 0,  250.0F},
-        {"Jadinko lair, out",             12327, 3012, 9275, 0,  2948, 2955, 0,  500.0F},
-        {"Karamja volcano, out",          1764,  2856, 9568, 0,  2856, 3167, 0,  0.0F},
-        {"Rellekka tunnel, out",          5014,  2773, 10161, 0, 2730, 3713, 0,  250.0F},
-        {"Exiled Kalphite Hive, in",      82019, 3235, 2858, 0,  2949, 1659, 0,  0.0F},
-        {"Exiled Kalphite Hive, out",     82021, 2949, 1659, 0,  3235, 2858, 0,  0.0F},
-        {"Keldagrim cave, west to east",  5973,  2780, 10161, 0, 2838, 10124, 0, 0.0F},
-        {"Keldagrim cave, east to west",  5998,  2838, 10124, 0, 2780, 10161, 0, 0.0F},
-        {"Piscatoris pool, out",          111373, 2207, 9102, 0, 2276, 3554, 0,  0.0F},
-        {"Lumbridge Castle cellar, out",  29355, 3208, 9616, 0,  3210, 3216, 0,  0.0F},
+#include "cli/NamedCrossings.inc"
     };
 
-    // True when `plan` rides `c.object` at no less than `c.minCost`.
-    bool ridesCrossing(const ww::format::ArtifactReader &reader, const ww::runtime::Plan &plan,
-                       const NamedCrossing &c)
+    constexpr float kLongestSideWalk = 12.0F;   // the side tiles are a few steps away
+
+    bool isAt(std::int32_t x, std::int32_t y, std::uint8_t plane, const Spot &spot)
     {
-        const auto txs = reader.transitions();
-        return std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &s) {
-            return s.kind == ww::runtime::StepKind::Transition
-                && txs[s.transitionIndex].objectId == c.object
-                && txs[s.transitionIndex].cost >= c.minCost;
-        });
+        return x == spot.x && y == spot.y && plane == spot.plane;
     }
 
-    // Category 10 - named routes: places that had no way out, or no way in,
-    // because the row named no object and the bake dropped it. Every one must
-    // plan to its landing through the object. There is no skip: an artifact
-    // without the rows is exactly the fault this looks for.
+    // The baked transition of `c` with its object, option, origin, landing and
+    // cost all as listed, or nullopt.
+    std::optional<std::uint32_t> findCrossing(const ww::format::ArtifactReader &reader,
+                                              const NamedCrossing &c)
+    {
+        const auto txs = reader.transitions();
+        for (std::uint32_t i = 0; i < reader.bakedTransitions(); ++i)
+        {
+            const ww::format::TransitionRecord &tx = txs[i];
+            if (tx.objectId == c.object && tx.optionIndex == c.option && tx.cost >= c.extraCost
+                && isAt(tx.originX, tx.originY, tx.originPlane, c.origin)
+                && isAt(tx.destX, tx.destY, tx.destPlane, c.landing))
+            {
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // True when the plan from beside the object to the landing rides `crossing`.
+    bool ridesCrossing(ww::runtime::PathAssembler &assembler, const NamedCrossing &c,
+                       std::uint32_t crossing)
+    {
+        ww::runtime::Plan plan;
+        return assembler.assemble(c.start.x, c.start.y, c.start.plane,
+                                  c.landing.x, c.landing.y, c.landing.plane, plan)
+            && std::any_of(plan.steps.begin(), plan.steps.end(), [&](const ww::runtime::Step &s) {
+                   return s.kind == ww::runtime::StepKind::Transition && s.transitionIndex == crossing;
+               });
+    }
+
+    // True when the landing reaches the row's side tile by walking alone. A
+    // landing behind a wall needs a door, a ladder or a long way round.
+    bool landsOnItsSide(ww::runtime::PathAssembler &assembler, const NamedCrossing &c)
+    {
+        ww::runtime::Plan plan;
+        return assembler.assemble(c.landing.x, c.landing.y, c.landing.plane,
+                                  c.side.x, c.side.y, c.side.plane, plan)
+            && plan.cost <= kLongestSideWalk
+            && std::all_of(plan.steps.begin(), plan.steps.end(), [](const ww::runtime::Step &s) {
+                   return s.kind == ww::runtime::StepKind::Walk;
+               });
+    }
+
+    const char *crossingFault(const ww::format::ArtifactReader &reader,
+                              ww::runtime::PathAssembler &assembler, const NamedCrossing &c)
+    {
+        const std::optional<std::uint32_t> crossing = findCrossing(reader, c);
+        if (!crossing)
+        {
+            return "not baked with this object, option, origin, landing and cost";
+        }
+        if (!ridesCrossing(assembler, c, *crossing))
+        {
+            return "no route from beside the object takes it";
+        }
+        return landsOnItsSide(assembler, c) ? nullptr : "the landing is on the wrong side of a wall";
+    }
+
+    // Category 10 - places that had no way out, or no way in, because the row
+    // named no object and the bake dropped it. Checks every such row. There is
+    // no skip: an artifact without the rows is exactly the fault this looks for.
     CaseResult namedWaysOut(const ww::format::ArtifactReader &reader,
                             ww::runtime::PathAssembler &assembler)
     {
+        int faults = 0;
         for (const NamedCrossing &c : kNamedCrossings)
         {
-            ww::runtime::Plan plan;
-            const bool found = assembler.assemble(c.fromX, c.fromY, c.fromPlane,
-                                                  c.toX, c.toY, c.toPlane, plan);
-            if (!found || !ridesCrossing(reader, plan, c))
+            if (const char *fault = crossingFault(reader, assembler, c))
             {
-                return {"named_ways_out", Outcome::Fail, c.place};
+                std::printf("scripted:   row %d, object %d: %s\n", c.row, c.object, fault);
+                ++faults;
             }
+        }
+        if (faults > 0)
+        {
+            return {"named_ways_out", Outcome::Fail, "see the rows above"};
         }
         return {"named_ways_out", Outcome::Pass, nullptr};
     }
