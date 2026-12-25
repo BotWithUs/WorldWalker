@@ -304,6 +304,11 @@ namespace ww::cli
             // ("This teleport has vanished."). inertClicks counts those clicks
             // and teleportEvents every TeleportInitiated.
             std::vector<std::int32_t> inertInterfaces;
+            // One component (interface << 16 | component) refused the same way,
+            // where the rest of its interface works; and whether a refused cast
+            // finds the player still running, a tile further on each time.
+            std::int32_t            inertComponent;
+            bool                    isRunningOnRefusal;
             int                     inertClicks;
             int                     teleportEvents;
             // SimulateTransition: these interfaces never open, as a teleport
@@ -1039,12 +1044,17 @@ namespace ww::cli
             }
         }
 
-        // A Click step whose interface (param3 >> 16) the harness refuses.
+        // A Click step whose interface (param3 >> 16) or component the harness
+        // refuses.
         bool isInertClick(const ExecHarness &h, std::int32_t kind, std::int32_t hash)
         {
             if (kind != static_cast<std::int32_t>(data::ChainStepKind::Click))
             {
                 return false;
+            }
+            if (h.inertComponent != 0 && hash == h.inertComponent)
+            {
+                return true;
             }
             const std::int32_t interfaceId = hash >> 16;
             return std::find(h.inertInterfaces.begin(), h.inertInterfaces.end(), interfaceId)
@@ -1232,6 +1242,7 @@ namespace ww::cli
             else if (isInertClick(*h, kind, d))
             {
                 ++h->inertClicks;
+                h->position.x += h->isRunningOnRefusal ? 1 : 0;
             }
             else if (!(isNpcClick && h->isNpcAbsent))
             {
@@ -6308,6 +6319,121 @@ namespace ww::cli
             return failures;
         }
 
+        // Four lodestones round Varrock's fountain, all by the map pick and the
+        // first by the ability-book cast too: five ways to teleport there.
+        const char *const kVarrockTeleportsFixture = R"({
+          "lodestones": {
+            "config": { "open_interface": 1465, "open_component": 34,
+                        "select_interface": 1092, "open_wait": 6, "teleport_wait": 18 },
+            "destinations": [
+              { "name": "Fountain", "x": 3213, "y": 3428, "plane": 0, "component": 17,
+                "routes": [
+                  { "name": "ability book",
+                    "requirements": { "varbit": { "id": 50990, "value": 0 } },
+                    "chain": [ { "click": [1461, 1, 1, 234] }, { "wait": 18 } ] }
+                ] },
+              { "name": "Fountain west", "x": 3211, "y": 3428, "plane": 0, "component": 18 },
+              { "name": "Fountain east", "x": 3215, "y": 3428, "plane": 0, "component": 19 },
+              { "name": "Fountain south", "x": 3213, "y": 3426, "plane": 0, "component": 20 }
+            ]
+          }
+        })";
+        constexpr std::size_t  kVarrockTeleportCount = 5;
+        constexpr exec::WwTile kFountain{ 3213, 3428, 0 };
+        constexpr exec::WwTile kLumbridgeCourt{ 3234, 3222, 0 };
+        constexpr std::int32_t kFirstPick = (kLodestoneMap << 16) | 17;
+
+        // One run to the fountain with the chains' clicks on `inert` interfaces
+        // refused.
+        struct BlockedTeleportCase
+        {
+            const char               *label;
+            exec::WwTile              start;
+            std::vector<std::int32_t> inert;
+            exec::WwStatus            wantStatus;
+            int                       wantTeleports;
+            bool                      isWalkWanted;
+            // The first lodestone's map pick refused too, the others not.
+            bool                      isFirstPlaceDead{false};
+            bool                      isRunning{false};
+        };
+
+        std::size_t runBlockedTeleports(const format::ArtifactReader &reader,
+                                        runtime::ContextPool &pool, const BlockedTeleportCase &c)
+        {
+            ExecHarness harness = makeHarness(ExecHarnessMode::SimulateTransition, c.start.x,
+                                              c.start.y, c.start.plane);
+            harness.transitionDest  = kFountain;
+            harness.inertInterfaces = c.inert;
+            harness.inertComponent  = c.isFirstPlaceDead ? kFirstPick : 0;
+            harness.isRunningOnRefusal = c.isRunning;
+            exec::Callbacks cb = kCallbackPrototype;
+            cb.user = &harness;
+            exec::Executor executor(reader, pool, cb, 1u);
+            const exec::WwStatus status =
+                executor.run(exec::WwGoal{ kFountain.x, kFountain.y, kFountain.plane, 0 });
+
+            std::printf("  exec:   blocked-teleports %s status=%d (expect %d) teleports=%d"
+                        " (expect %d) walked=%d (expect %d) replans=%d\n",
+                        c.label, static_cast<int>(status), static_cast<int>(c.wantStatus),
+                        harness.teleportEvents, c.wantTeleports, harness.walkToCalls > 0 ? 1 : 0,
+                        c.isWalkWanted ? 1 : 0, harness.replanStartedEvents);
+            printCallPattern("blocked-teleports ", harness);
+            std::size_t failures = status == c.wantStatus ? 0u : 1u;
+            failures += harness.teleportEvents == c.wantTeleports ? 0u : 1u;
+            failures += (harness.walkToCalls > 0) == c.isWalkWanted ? 0u : 1u;
+            failures += harness.unexpectedActions == 0 ? 0u : 1u;
+            return failures;
+        }
+
+        // Test 7b: every teleport refused, as Teleport Block does, with a way
+        // on foot: they are tried until a second place has refused (at most
+        // three casts, a lodestone having two rows), then the run walks there,
+        // also when each cast finds the player still running. One refused cast
+        // alone does not turn teleports off, nor does one place that refuses
+        // both its rows, and where there is no way on foot the run tries
+        // teleports until its reroutes are spent, as before.
+        std::size_t testBlockedTeleports(const char *artifactPath)
+        {
+            if (artifactPath == nullptr)
+            {
+                std::printf("  exec:   blocked-teleports test skipped (no artifact path)\n");
+                return 0;
+            }
+            format::ArtifactReader reader(artifactPath);
+            if (appendTeleportFixture(reader, kVarrockTeleportsFixture) != kVarrockTeleportCount)
+            {
+                std::printf("  exec:   blocked-teleports fixture did not append its rows\n");
+                return 1;
+            }
+            runtime::WorldView view(reader);
+            if (view.areaAt(kFountain.x, kFountain.y, kFountain.plane) < 0
+                || view.areaAt(kLumbridgeCourt.x, kLumbridgeCourt.y, kLumbridgeCourt.plane) < 0)
+            {
+                std::printf("  exec:   blocked-teleports test skipped (no Lumbridge or Varrock)\n");
+                return 0;
+            }
+            runtime::ContextPool pool(reader, 1);
+            const std::vector<std::int32_t> all{ kAbilityBook, kMinimap, kLodestoneMap };
+            std::size_t failures = runBlockedTeleports(
+                reader, pool, { "all", kLumbridgeCourt, all, exec::WwStatus::Arrived, 3, true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "all-running", kLumbridgeCourt, all, exec::WwStatus::Arrived, 3, true, false,
+                  true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "one-place", kLumbridgeCourt, { kAbilityBook, kMinimap },
+                  exec::WwStatus::Arrived, 3, false, true });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "one", kLumbridgeCourt, { kAbilityBook }, exec::WwStatus::Arrived, 2, false });
+            failures += runBlockedTeleports(
+                reader, pool,
+                { "no-way-on-foot", kOffMapStart, all, exec::WwStatus::Failed, 4, false });
+            return failures;
+        }
+
         // One dead-chain run: the chains' interfaces in `closed` never open, every
         // other chain click lands on the lodestone.
         struct DeadChainCase
@@ -7059,6 +7185,7 @@ namespace ww::cli
         failures += report.record("exec/range-stop-walls", testRangeStopWalls(ctx));
         failures += report.record("exec/ffi", testFfi(ctx, artifactPath));
         failures += report.record("exec/refused-teleport", testRefusedTeleport(artifactPath));
+        failures += report.record("exec/blocked-teleports", testBlockedTeleports(artifactPath));
         failures += report.record("exec/dead-chain", testDeadChainTeleport(artifactPath));
         failures += report.record("exec/worn-direct", testWornDirectItem(artifactPath));
         failures += report.record("exec/worn-gate", testWornGate(artifactPath));

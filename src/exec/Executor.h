@@ -126,7 +126,9 @@ namespace ww::exec
     // budget (a local one that stopped short by a tile or two is retried once
     // instead when the way round costs many times the way through it); so is
     // a global teleport whose chain left the player short of its destination,
-    // which stays excluded even when nothing else reaches the goal. A
+    // which stays excluded even when nothing else reaches the goal. After
+    // teleports to two places that left the player behind the run is planned on
+    // foot, while a way on foot exists (isOnFoot). A
     // same-floor crossing whose loc was missing is walked on through as an
     // open door; when the walk after it stalls with the player still on
     // the near side, nothing was open (a gate that needs an item, a loc the
@@ -228,6 +230,9 @@ namespace ww::exec
             int32_t replansUsed{0};
             int32_t reroutesUsed{0};
             bool    isTeleAllowedAtLastPlan{false};
+            // Reroutes spent on global teleports; reroutesUsed counts those
+            // spent on local transitions.
+            int32_t teleportReroutesUsed{0};
             // Transitions ruled out for the rest of this run: one whose loc was
             // missing or that landed off course, with every other transition
             // from that loc and origin. Every (re-)plan excludes them.
@@ -254,7 +259,8 @@ namespace ww::exec
         // the player across it (isOffCourse, see hasMissedLanding()), one that
         // failed because the host could not find its loc (isLocMissing), a
         // global teleport whose chain failed with the player still where it
-        // was clicked from (isChainRefused: its dialog never opened), or a
+        // was clicked from (isChainRefused: its dialog never opened), one that
+        // left them behind however its chain went (isTeleportRefused), or a
         // same-floor crossing walked on through because its loc was missing
         // (isCrossingSkipped).
         struct StepReport
@@ -262,6 +268,7 @@ namespace ww::exec
             bool isOffCourse{false};
             bool isLocMissing{false};
             bool isChainRefused{false};
+            bool isTeleportRefused{false};
             bool isCrossingSkipped{false};
             // A Walk's re-click (stall, dialog resume) would have gone past the
             // leg ceiling from where the player now stands, so none was made.
@@ -309,7 +316,8 @@ namespace ww::exec
         // the budget the re-plan belongs to (stuck recovery and the teleport
         // flip share replansUsed; an off-course landing spends reroutesUsed).
         // The caller restarts its step cursor on Restarted; Arrived has
-        // already emitted the Arrived event.
+        // already emitted the Arrived event. On foot (isOnFoot) with no route
+        // left, plans once more with teleports.
         ReplanOutcome replan(const WwGoal &goal, runtime::SearchContext &context,
                              int32_t stepIndex, RunState &io);
 
@@ -366,6 +374,20 @@ namespace ww::exec
         // (appendChartersToDestination).
         void excludeForReroute(uint32_t transitionIndex,
                                std::vector<uint32_t> &ioExcluded) const;
+
+        // Whether a player at `at` was not teleported from `start` at all:
+        // still there, or run on from there under the last walk click, which
+        // reaches kLegMaxTiles at most. Asked of a teleport that missed its
+        // destination.
+        static bool isLeftBehind(const WwTile &start, const WwTile &at);
+
+        // The game refused the global teleport at `transitionIndex`. With
+        // kMaxRefusedPlaces destinations refused, the run goes on foot.
+        void noteRefusedTeleport(uint32_t transitionIndex);
+
+        // Take one reroute off the budget `transitionIndex` belongs to (global
+        // teleports have their own); false when that is spent.
+        bool spendReroute(uint32_t transitionIndex, RunState &io) const;
 
         // The transition at `transitionIndex` cannot be taken from here: its
         // loc is missing, or it is a global teleport whose chain failed before
@@ -1115,6 +1137,10 @@ namespace ww::exec
         // Movement categories (format::MoveCategory bits) every plan and
         // re-plan of this run refuses; see ww_executor_run_ex.
         uint32_t disabledMoves{0};
+        // Destinations of the global teleports refused in this run, and whether
+        // its plans now leave teleports out for it (kMaxRefusedPlaces).
+        std::vector<WwTile> refusedPlaces;
+        bool                isOnFoot{false};
 
         // Transitions the caller excluded for the whole run (ww_executor_run_opts).
         // Every plan refuses them alongside RunState::excludedTransitions; see
