@@ -11,6 +11,7 @@
 #  pragma warning(pop)
 #endif
 
+#include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -1263,6 +1264,53 @@ namespace ww::data
             }
         }
 
+        std::string readRequiredText(const json &node, const char *key, const char *context)
+        {
+            if (!node.contains(key) || !node.at(key).is_string()
+                || node.at(key).get<std::string>().empty())
+            {
+                throw std::runtime_error(std::string(context) + ": '" + key
+                                         + "' must be a non-empty string");
+            }
+            return node.at(key).get<std::string>();
+        }
+
+        // held_doors.json: an array of {object_id, name, x, y, plane, reason,
+        // release_when}, every field required, no door twice.
+        void loadHeldDoors(const json &j, const RowSink &, LoadedDatasets &out)
+        {
+            if (!j.is_array())
+            {
+                throw std::runtime_error("held_doors: must be an array");
+            }
+            for (const json &node : j)
+            {
+                HeldDoor door;
+                door.objectId = readRequiredInt(node, "object_id", "held_doors");
+                door.x = readRequiredInt(node, "x", "held_doors");
+                door.y = readRequiredInt(node, "y", "held_doors");
+                const int plane = readRequiredInt(node, "plane", "held_doors");
+                door.name = readRequiredText(node, "name", "held_doors");
+                door.reason = readRequiredText(node, "reason", "held_doors");
+                door.releaseWhen = readRequiredText(node, "release_when", "held_doors");
+                if (plane < 0 || plane > 3)
+                {
+                    throw std::runtime_error("held_doors: 'plane' must be 0..3");
+                }
+                door.plane = static_cast<uint8_t>(plane);
+                const auto isSameDoor = [&door](const HeldDoor &other)
+                {
+                    return other.objectId == door.objectId && other.x == door.x
+                        && other.y == door.y && other.plane == door.plane;
+                };
+                if (std::any_of(out.heldDoors.begin(), out.heldDoors.end(), isSameDoor))
+                {
+                    throw std::runtime_error("held_doors: listed twice: " + describeHeldDoor(door));
+                }
+                out.heldDoors.push_back(std::move(door));
+            }
+        }
+
         using LoaderFn = void (*)(const json &, const RowSink &, LoadedDatasets &);
 
         void loadOne(const std::string &directory, const char *filename, LoaderFn parser,
@@ -1305,6 +1353,7 @@ namespace ww::data
         loadOne(directory, "item_teleports.json", &loadItemTeleports, kBake, result);
         loadOne(directory, "dialog_zones.json", &loadDialogZones, kBake, result);
         loadOne(directory, "f2p_zones.json", &loadF2pZones, kBake, result);
+        loadOne(directory, "held_doors.json", &loadHeldDoors, kBake, result);
         return result;
     }
 

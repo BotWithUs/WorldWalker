@@ -2,6 +2,7 @@
 #define WORLDWALKER_BUILD_CACHECLIENT_H
 
 #include "c_api/nxtcache_c.h"
+#include "data/HeldDoors.h"
 
 #include <cstdint>
 #include <string>
@@ -98,6 +99,11 @@ namespace ww::build
         // clears outCrossings first.
         bool mapSquareClipAndCrossings(int squareX, int squareY, SquareClip &outClip,
                                        std::vector<Crossing> &outCrossings) const;
+
+        // Every loc placement of one map square as stored, whatever the loc is:
+        // unlike crossings, nothing is filtered and the plane is the stored
+        // one. Empty when the square is absent; throws on a decode error.
+        std::vector<ww::data::PlacedObject> placedObjects(int squareX, int squareY) const;
 
         // Read one file of a cache group as stored (decompressed, not decoded)
         // into outBytes. Returns false when the group or the file is absent;

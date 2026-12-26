@@ -118313,5 +118313,107 @@
         "wait": 6
       }
     ]
+  },
+  {
+    "name": "Open",
+    "object_id": 2259,
+    "x": 2874,
+    "y": 2952,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2875,
+    "dest_y": 2952,
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2793,
+        "value": 15
+      }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 2259,
+    "x": 2875,
+    "y": 2952,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2874,
+    "dest_y": 2952,
+    "dest_plane": 0,
+    "requirements": {
+      "varp_at_least": {
+        "id": 2793,
+        "value": 15
+      }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 49014,
+    "x": 2613,
+    "y": 3386,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2613,
+    "dest_y": 3387,
+    "dest_plane": 0,
+    "requirements": {
+      "skill": {
+        "id": 10,
+        "level": 68
+      }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 49014,
+    "x": 2613,
+    "y": 3387,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2613,
+    "dest_y": 3386,
+    "dest_plane": 0
+  },
+  {
+    "name": "Open",
+    "object_id": 1600,
+    "x": 2584,
+    "y": 3088,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2585,
+    "dest_y": 3088,
+    "dest_plane": 0,
+    "requirements": {
+      "skill": {
+        "id": 6,
+        "level": 66
+      }
+    }
+  },
+  {
+    "name": "Open",
+    "object_id": 1600,
+    "x": 2585,
+    "y": 3088,
+    "plane": 0,
+    "shape": 10,
+    "rotation": 0,
+    "option_index": 0,
+    "dest_x": 2584,
+    "dest_y": 3088,
+    "dest_plane": 0
   }
 ]
