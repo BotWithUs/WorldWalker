@@ -475,5 +475,176 @@
     "plane": 0,
     "reason": "A door on the island east of Mos Le'Harmless, its condition is not known",
     "release_when": "somebody opens it in game with no quest or level behind it, or a row with its gate is added"
+  },
+  {
+    "object_id": 41131,
+    "name": "Large door",
+    "x": 2594,
+    "y": 3180,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 41133,
+    "name": "Large door",
+    "x": 2595,
+    "y": 3180,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 12349,
+    "name": "Large door",
+    "x": 3213,
+    "y": 3221,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 12350,
+    "name": "Large door",
+    "x": 3213,
+    "y": 3222,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11716,
+    "name": "Castle door",
+    "x": 2965,
+    "y": 3338,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11716,
+    "name": "Castle door",
+    "x": 2971,
+    "y": 3337,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11716,
+    "name": "Castle door",
+    "x": 2981,
+    "y": 3341,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11721,
+    "name": "Castle door",
+    "x": 2965,
+    "y": 3339,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11721,
+    "name": "Castle door",
+    "x": 2970,
+    "y": 3337,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 11721,
+    "name": "Castle door",
+    "x": 2981,
+    "y": 3340,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 100169,
+    "name": "Castle door",
+    "x": 2960,
+    "y": 3342,
+    "plane": 2,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 100170,
+    "name": "Castle door",
+    "x": 2961,
+    "y": 3342,
+    "plane": 2,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 1516,
+    "name": "Large door",
+    "x": 2613,
+    "y": 3481,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 1519,
+    "name": "Large door",
+    "x": 2612,
+    "y": 3481,
+    "plane": 0,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 82432,
+    "name": "Door",
+    "x": 3432,
+    "y": 3550,
+    "plane": 1,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 82432,
+    "name": "Door",
+    "x": 3432,
+    "y": 3572,
+    "plane": 1,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 82432,
+    "name": "Door",
+    "x": 3445,
+    "y": 3547,
+    "plane": 1,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 82432,
+    "name": "Door",
+    "x": 3432,
+    "y": 3550,
+    "plane": 2,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
+  },
+  {
+    "object_id": 82432,
+    "name": "Door",
+    "x": 3432,
+    "y": 3566,
+    "plane": 2,
+    "reason": "Nobody has tried it in game yet, and walks that work without it would start to use it",
+    "release_when": "live check says it opens both ways"
   }
 ]
