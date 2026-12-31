@@ -8,7 +8,8 @@
 //
 // Needs no artifact and no cache. It writes small artifacts of its own (header,
 // directory, provenance section) to a temporary directory and opens each one
-// through ww_artifact_open. Three layers:
+// through ww_artifact_open. Four layers:
+//   * memory:      a large record costs no more than a few times its own size;
 //   * fingerprint: readable records return the stated value, 0 included; every
 //     unreadable record still opens, then answers WW_ERR_NOT_FOUND with the
 //     output zeroed and a reason in ww_last_error;

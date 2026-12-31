@@ -3,6 +3,9 @@
 #include "c_api/worldwalker_c.h"
 #include "format/Artifact.h"
 
+#include <windows.h>
+#include <psapi.h>
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -209,6 +212,17 @@ namespace
                      std::numeric_limits<uint64_t>::max()),
             readable("deeply nested arrays", R"({"a":)" + deepArray + tail, 7),
             readable("deeply nested objects", R"({"a":)" + deepObject + tail, 7),
+            readable("lower-case digits", documentWith(R"("0x0123456789abcdef")"),
+                     0x0123456789ABCDEFull),
+            readable("nested key after the field",
+                     R"({"collisionFingerprint":"0x0000000000000007",)"
+                     R"("a":{"collisionFingerprint":"0x0000000000000008"},)"
+                     R"("b":[{"collisionFingerprint":"0x0000000000000009"}]})", 7),
+            readable("duplicate, both good",
+                     R"({"collisionFingerprint":"0x0000000000000007",)"
+                     R"("collisionFingerprint":"0x0000000000000008"})", 8),
+            readable("duplicate, good one last",
+                     R"({"collisionFingerprint":null,"collisionFingerprint":"0x0000000000000007"})", 7),
         };
     }
 
@@ -251,6 +265,20 @@ namespace
             unavailable("missing field", R"({"schema":1})", noString),
             unavailable("null field", documentWith("null"), noString),
             unavailable("numeric field", documentWith("81985529216486895"), noString),
+            unavailable("nested in an object",
+                        R"({"a":{"collisionFingerprint":"0x0000000000000007"}})", noString),
+            unavailable("nested in an array",
+                        R"({"a":[{"collisionFingerprint":"0x0000000000000007"}]})", noString),
+            unavailable("array holding a good value", documentWith(R"(["0x0000000000000007"])"),
+                        noString),
+            unavailable("object holding the field",
+                        documentWith(R"({"collisionFingerprint":"0x0000000000000007"})"), noString),
+            unavailable("duplicate, null last",
+                        R"({"collisionFingerprint":"0x0000000000000007","collisionFingerprint":null})",
+                        noString),
+            unavailable("duplicate, malformed last",
+                        R"({"collisionFingerprint":"0x0000000000000007","collisionFingerprint":"7"})",
+                        notHex),
             unavailable("empty string", documentWith(R"("")"), notHex),
             unavailable("too short", documentWith(R"("0x0123456789ABCDE")"), notHex),
             unavailable("too long", documentWith(R"("0x0123456789ABCDEF0")"), notHex),
@@ -294,6 +322,53 @@ namespace
             expectError(tally, name, kFingerprintPrefix, test.reason);
         }
         ww_artifact_close(artifact);
+    }
+
+    // ---- Memory ---------------------------------------------------------------
+
+    PROCESS_MEMORY_COUNTERS processMemory()
+    {
+        PROCESS_MEMORY_COUNTERS counters{};
+        counters.cb = sizeof(counters);
+        if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
+        {
+            throw std::runtime_error("cannot read this process's memory use");
+        }
+        return counters;
+    }
+
+    // Reading the one field must not cost a multiple of whatever else is in the
+    // record. A json tree of this one takes over ten times its size.
+    //
+    // The peak is the process's highest ever, so an earlier, higher one can only
+    // fail this check, never pass it. Runs first for that reason.
+    void checkMemory(const TempDir &dir, Tally &tally)
+    {
+        constexpr std::size_t kArrays = 1000000;
+        constexpr std::size_t kMaxMultiple = 4;
+        std::string json = R"({"a":[[])";
+        json.reserve(kArrays * 3 + 128);
+        for (std::size_t i = 1; i < kArrays; ++i)
+        {
+            json += ",[]";
+        }
+        json += R"(],"collisionFingerprint":"0x0000000000000007"})";
+        const std::size_t recordSize = json.size();
+
+        ww_artifact *artifact = ww_artifact_open(dir.write(render(makeImage(std::move(json)))).c_str());
+        expect(tally, artifact != nullptr, std::string("large record: did not open: ") + ww_last_error());
+        const std::size_t before = processMemory().PagefileUsage;
+        uint64_t value = kUntouched;
+        const ww_result result = ww_artifact_collision_fingerprint(artifact, &value);
+        const std::size_t growth = processMemory().PeakPagefileUsage - before;
+        ww_artifact_close(artifact);
+
+        expect(tally, result == WW_OK && value == 7, "large record: the field was not read");
+        std::printf("artifactinfo: %zu KB record, peak commit at most %zu KB above the start\n",
+                    recordSize / 1024, growth / 1024);
+        expect(tally, growth <= recordSize * kMaxMultiple,
+               "large record: peak commit grew by more than " + std::to_string(kMaxMultiple)
+                   + " times the record");
     }
 
     // ---- Arguments ------------------------------------------------------------
@@ -403,6 +478,9 @@ namespace
     {
         const TempDir dir;
 
+        Tally memory;
+        checkMemory(dir, memory);
+
         Tally fingerprint;
         for (const auto &cases : {readableCases(), badDocumentCases(), badFieldCases()})
         {
@@ -423,8 +501,8 @@ namespace
                 checkRefused(dir, test, open);
             }
         }
-        return report("fingerprint", fingerprint) + report("arguments", arguments)
-             + report("open", open);
+        return report("memory", memory) + report("fingerprint", fingerprint)
+             + report("arguments", arguments) + report("open", open);
     }
 
     int describeArtifact(const char *path)

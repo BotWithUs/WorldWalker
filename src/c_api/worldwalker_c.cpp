@@ -166,6 +166,86 @@ namespace
         return error == std::errc{} && stop == end;
     }
 
+    // Picks the top-level collisionFingerprint out of the parser's events. A
+    // json tree would cost many times the record's size, and its destructor
+    // allocates: out of memory there is std::terminate, not an exception.
+    // The member names and signatures are the ones nlohmann's sax_parse calls.
+    struct FingerprintHandler
+    {
+        enum class Field
+        {
+            Missing,    // absent, or not a string
+            Malformed,
+            Readable,
+        };
+
+        std::size_t depth{};
+        bool isObject{};
+        bool isFieldValueNext{};
+        Field field{Field::Missing};
+        uint64_t value{};
+
+        bool key(const std::string &name)
+        {
+            if (depth != 1)
+            {
+                return true;
+            }
+            isFieldValueNext = name == "collisionFingerprint";
+            if (isFieldValueNext)
+            {
+                field = Field::Missing;  // the last duplicate wins, readable or not
+            }
+            return true;
+        }
+
+        bool string(const std::string &text)
+        {
+            if (depth == 1 && isFieldValueNext)
+            {
+                field = parseFingerprint(text, value) ? Field::Readable : Field::Malformed;
+            }
+            return true;
+        }
+
+        bool start_object(std::size_t)
+        {
+            isObject = isObject || depth == 0;
+            ++depth;
+            return true;
+        }
+
+        bool start_array(std::size_t)
+        {
+            ++depth;
+            return true;
+        }
+
+        bool end_object()
+        {
+            --depth;
+            return true;
+        }
+
+        bool end_array()
+        {
+            --depth;
+            return true;
+        }
+
+        bool null() { return true; }
+        bool boolean(bool) { return true; }
+        bool number_integer(nlohmann::json::number_integer_t) { return true; }
+        bool number_unsigned(nlohmann::json::number_unsigned_t) { return true; }
+        bool number_float(nlohmann::json::number_float_t, const std::string &) { return true; }
+        bool binary(nlohmann::json::binary_t &) { return true; }
+
+        bool parse_error(std::size_t, const std::string &, const nlohmann::json::exception &)
+        {
+            return false;
+        }
+    };
+
     // Reads the fingerprint out of the provenance document. `outValue` is only
     // meaningful on WW_OK.
     ww_result readFingerprint(const ww::format::ArtifactReader &reader, uint64_t &outValue)
@@ -185,26 +265,26 @@ namespace
         {
             return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record contains a NUL byte");
         }
-        const nlohmann::json document = nlohmann::json::parse(text, nullptr, false);
-        if (document.is_discarded())
+        FingerprintHandler handler;
+        if (!nlohmann::json::sax_parse(text, &handler))
         {
             return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record is not valid JSON");
         }
-        if (!document.is_object())
+        if (!handler.isObject)
         {
             return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record is not a JSON object");
         }
-        const auto field = document.find("collisionFingerprint");
-        if (field == document.end() || !field->is_string())
+        if (handler.field == FingerprintHandler::Field::Missing)
         {
             return fingerprintError(WW_ERR_NOT_FOUND,
                                     "the provenance record has no collisionFingerprint string");
         }
-        if (!parseFingerprint(field->get_ref<const std::string &>(), outValue))
+        if (handler.field == FingerprintHandler::Field::Malformed)
         {
             return fingerprintError(WW_ERR_NOT_FOUND,
                                     "collisionFingerprint is not \"0x\" and 16 hex digits");
         }
+        outValue = handler.value;
         return WW_OK;
     }
 

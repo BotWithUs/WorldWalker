@@ -98,7 +98,7 @@ WW_API void ww_artifact_close(ww_artifact *artifact);
 WW_API uint32_t ww_artifact_format_version(const ww_artifact *artifact);
 
 /* The fingerprint of the baked map data, as the file's provenance record states
-   it (`collisionFingerprint`).
+   it (`collisionFingerprint`). Hex digits may be either case; the last duplicate wins.
 
    Returns WW_OK and fills *outFingerprint; WW_ERR_NOT_FOUND when the file does
    not state one this library can read (no provenance record, a record schema it
