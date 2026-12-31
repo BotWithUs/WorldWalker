@@ -93,6 +93,39 @@ WW_API ww_artifact *ww_artifact_open(const char *path);
 /* Release an artifact handle. Safe to pass NULL. */
 WW_API void ww_artifact_close(ww_artifact *artifact);
 
+/* The format version of the opened file, or 0 when artifact is NULL (0 is never
+   a real version). Never fails and never touches ww_last_error. */
+WW_API uint32_t ww_artifact_format_version(const ww_artifact *artifact);
+
+/* The fingerprint of the baked map data, as the file's provenance record states
+   it (`collisionFingerprint`).
+
+   Returns WW_OK and fills *outFingerprint; WW_ERR_NOT_FOUND when the file does
+   not state one this library can read (no provenance record, a record schema it
+   does not know, a malformed record, a missing or malformed field);
+   WW_ERR_INVALID when an argument is NULL; WW_ERR_INTERNAL on an unexpected
+   failure such as running out of memory. On every error *outFingerprint is 0
+   (when the pointer is not NULL) and ww_last_error says why.
+
+   THE RETURN CODE IS THE SIGNAL, not the value: a file that states 0 returns
+   WW_OK with 0.
+
+   The value is what the file says. It is not recomputed from, or checked
+   against, the map in that file. It identifies map data, so two files can be
+   compared; it does not say whether that data is current. The file header's
+   cacheRevision is deliberately not exposed: it does not track the map data
+   (docs/artifact-delivery.md section 3).
+
+   Safe from any thread, inside an executor callback included: it takes no lock,
+   so it never waits on ww_artifact_load_teleports. The record is parsed on each
+   call, so read it once rather than polling it.
+
+   A worldwalker.dll older than this function exports neither it nor
+   ww_artifact_format_version. A host that resolves symbols by name should treat
+   a missing one as "not available". */
+WW_API ww_result ww_artifact_collision_fingerprint(const ww_artifact *artifact,
+                                                   uint64_t          *outFingerprint);
+
 /* Load (or reload) the scripter-editable global teleports — spell_teleports.json
    and item_teleports.json in `dir` — and append them onto the artifact's
    transitions so the planner considers them and the executor can fire them.

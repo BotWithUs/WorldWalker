@@ -273,6 +273,7 @@ endif()
 # Target: wwcli
 set(wwcli_SOURCES
 	cmake.toml
+	"src/cli/ArtifactInfoTests.cpp"
 	"src/cli/AvoidTests.cpp"
 	"src/cli/Bench.cpp"
 	"src/cli/BoatTests.cpp"
