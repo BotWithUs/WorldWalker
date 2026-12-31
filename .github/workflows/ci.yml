@@ -70,14 +70,14 @@ jobs:
           .\build\Release\wwcli.exe walltest
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: wwcli instance (dynamic-region chunk remap)
-        run: |
-          .\build\Release\wwcli.exe instance
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
       - name: wwcli artifactinfo (format version + map fingerprint over the C ABI)
         run: |
           .\build\Release\wwcli.exe artifactinfo
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: wwcli instance (dynamic-region chunk remap)
+        run: |
+          .\build\Release\wwcli.exe instance
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # Loader and schema layers only: without an artifact the planner layer
