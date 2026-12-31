@@ -15,8 +15,11 @@
 namespace ww::format
 {
     // Header metadata surfaced to the runtime. formatVersion is a hard gate
-    // (construction throws on mismatch); cacheRevision/datasetHash let a caller
-    // soft-warn that the artifact predates the running cache or datasets.
+    // (construction throws on mismatch). datasetHash identifies the datasets the
+    // artifact was baked with. cacheRevision is kept only because the header
+    // carries it: it does not track the map data and nothing may compare it
+    // (see ArtifactHeader). The provenance record's collisionFingerprint is
+    // what identifies the map data.
     struct ArtifactInfo
     {
         uint32_t formatVersion{};
@@ -352,8 +355,8 @@ namespace ww::format
         }
 
         // The raw UTF-8 JSON document, empty when the section is absent. Handed
-        // back unparsed: the reader compiles into the runtime DLL, which has no
-        // reason to pay for a JSON parse of text only tools and humans read.
+        // back unparsed, so opening never pays for the parse and never fails on
+        // a bad document; ww_artifact_collision_fingerprint parses on request.
         const std::string &provenanceJson() const
         {
             return provenanceDoc;

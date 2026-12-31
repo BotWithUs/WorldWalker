@@ -11,7 +11,16 @@
 #include "runtime/RuntimeTeleports.h"
 #include "runtime/SearchContext.h"
 
+#if defined(_MSC_VER)
+#  pragma warning(push, 0)
+#endif
+#include <nlohmann/json.hpp>
+#if defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -21,6 +30,8 @@
 #include <shared_mutex>
 #include <span>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -121,6 +132,160 @@ namespace
     void setLastError(std::string message)
     {
         g_lastError = std::move(message);
+    }
+
+    // Record why ww_artifact_collision_fingerprint failed and hand back its
+    // code. noexcept because it also runs while handling a bad_alloc, where
+    // building the message can throw again: the caller then gets the code with
+    // an empty message.
+    ww_result fingerprintError(ww_result code, const char *reason) noexcept
+    {
+        try
+        {
+            setLastError(std::string("ww_artifact_collision_fingerprint: ") + reason);
+        }
+        catch (...)
+        {
+            g_lastError.clear();
+        }
+        return code;
+    }
+
+    // Exactly "0x" + 16 hex digits, the form wwbuild writes.
+    bool parseFingerprint(std::string_view text, uint64_t &outValue)
+    {
+        constexpr std::string_view kPrefix = "0x";
+        constexpr std::size_t kDigits = 16;
+        if (text.size() != kPrefix.size() + kDigits || !text.starts_with(kPrefix))
+        {
+            return false;
+        }
+        const char *end = text.data() + text.size();
+        const auto [stop, error] =
+            std::from_chars(text.data() + kPrefix.size(), end, outValue, 16);
+        return error == std::errc{} && stop == end;
+    }
+
+    // Picks the top-level collisionFingerprint out of the parser's events. A
+    // json tree would cost many times the record's size, and its destructor
+    // allocates: out of memory there is std::terminate, not an exception.
+    // The member names and signatures are the ones nlohmann's sax_parse calls.
+    struct FingerprintHandler
+    {
+        enum class Field
+        {
+            Missing,    // absent, or not a string
+            Malformed,
+            Readable,
+        };
+
+        std::size_t depth{};
+        bool isObject{};
+        bool isFieldValueNext{};
+        Field field{Field::Missing};
+        uint64_t value{};
+
+        bool key(const std::string &name)
+        {
+            if (depth != 1)
+            {
+                return true;
+            }
+            isFieldValueNext = name == "collisionFingerprint";
+            if (isFieldValueNext)
+            {
+                field = Field::Missing;  // the last duplicate wins, readable or not
+            }
+            return true;
+        }
+
+        bool string(const std::string &text)
+        {
+            if (depth == 1 && isFieldValueNext)
+            {
+                field = parseFingerprint(text, value) ? Field::Readable : Field::Malformed;
+            }
+            return true;
+        }
+
+        bool start_object(std::size_t)
+        {
+            isObject = isObject || depth == 0;
+            ++depth;
+            return true;
+        }
+
+        bool start_array(std::size_t)
+        {
+            ++depth;
+            return true;
+        }
+
+        bool end_object()
+        {
+            --depth;
+            return true;
+        }
+
+        bool end_array()
+        {
+            --depth;
+            return true;
+        }
+
+        bool null() { return true; }
+        bool boolean(bool) { return true; }
+        bool number_integer(nlohmann::json::number_integer_t) { return true; }
+        bool number_unsigned(nlohmann::json::number_unsigned_t) { return true; }
+        bool number_float(nlohmann::json::number_float_t, const std::string &) { return true; }
+        bool binary(nlohmann::json::binary_t &) { return true; }
+
+        bool parse_error(std::size_t, const std::string &, const nlohmann::json::exception &)
+        {
+            return false;
+        }
+    };
+
+    // Reads the fingerprint out of the provenance document. `outValue` is only
+    // meaningful on WW_OK.
+    ww_result readFingerprint(const ww::format::ArtifactReader &reader, uint64_t &outValue)
+    {
+        if (!reader.hasProvenance())
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND, "the artifact has no provenance record");
+        }
+        if (reader.provenanceSchema() != ww::format::kProvenanceSchema)
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND, "unknown provenance schema");
+        }
+        const std::string &text = reader.provenanceJson();
+        // nlohmann reads a raw NUL as the end of the input, so it would accept
+        // a document with anything at all after one. JSON never contains one.
+        if (text.find('\0') != std::string::npos)
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record contains a NUL byte");
+        }
+        FingerprintHandler handler;
+        if (!nlohmann::json::sax_parse(text, &handler))
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record is not valid JSON");
+        }
+        if (!handler.isObject)
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND, "the provenance record is not a JSON object");
+        }
+        if (handler.field == FingerprintHandler::Field::Missing)
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND,
+                                    "the provenance record has no collisionFingerprint string");
+        }
+        if (handler.field == FingerprintHandler::Field::Malformed)
+        {
+            return fingerprintError(WW_ERR_NOT_FOUND,
+                                    "collisionFingerprint is not \"0x\" and 16 hex digits");
+        }
+        outValue = handler.value;
+        return WW_OK;
     }
 
     // The artifacts whose lifecycle lock this thread holds shared for a
@@ -381,6 +546,40 @@ ww_artifact *ww_artifact_open(const char *path)
 void ww_artifact_close(ww_artifact *artifact)
 {
     delete artifact;
+}
+
+// Neither getter takes `lifecycle`: a reload rewrites only the teleport pools,
+// and what these read never changes after open.
+uint32_t ww_artifact_format_version(const ww_artifact *artifact)
+{
+    return artifact == nullptr ? 0u : artifact->reader.info().formatVersion;
+}
+
+ww_result ww_artifact_collision_fingerprint(const ww_artifact *artifact, uint64_t *outFingerprint)
+{
+    if (outFingerprint == nullptr)
+    {
+        return fingerprintError(WW_ERR_INVALID, "outFingerprint is null");
+    }
+    *outFingerprint = 0;
+    if (artifact == nullptr)
+    {
+        return fingerprintError(WW_ERR_INVALID, "artifact is null");
+    }
+    try
+    {
+        uint64_t value = 0;
+        const ww_result result = readFingerprint(artifact->reader, value);
+        if (result == WW_OK)
+        {
+            *outFingerprint = value;
+        }
+        return result;
+    }
+    catch (const std::exception &e)
+    {
+        return fingerprintError(WW_ERR_INTERNAL, e.what());
+    }
 }
 
 ww_result ww_artifact_load_teleports(ww_artifact *artifact, const char *dir)

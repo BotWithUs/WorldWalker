@@ -1,4 +1,5 @@
 #include "c_api/worldwalker_c.h"
+#include "cli/ArtifactInfoTests.h"
 #include "cli/AvoidTests.h"
 #include "cli/Bench.h"
 #include "cli/CrossCheck.h"
@@ -1079,6 +1080,11 @@ namespace
         return runF2pTests(argc >= 1 ? argv[0] : nullptr, argc >= 2 ? argv[1] : nullptr);
     }
 
+    int runArtifactInfoTestsCmd(int argc, char **argv)
+    {
+        return runArtifactInfoTests(argc >= 1 ? argv[0] : nullptr);
+    }
+
     int runLodestoneTestsCmd(int argc, char **argv)
     {
         return runLodestoneTests(argc >= 1 ? argv[0] : nullptr);
@@ -1314,6 +1320,7 @@ namespace
          runCrossCheckCmd},
         {"walltest",   0, "wwcli walltest", runWallShapeTestsCmd},
         {"instance",   0, "wwcli instance", runInstanceTestsCmd},
+        {"artifactinfo", 0, "wwcli artifactinfo [<artifact.wwa>]", runArtifactInfoTestsCmd},
         {"lodestones", 0, "wwcli lodestones [<artifact.wwa>]", runLodestoneTestsCmd},
         {"spellbook",  0, "wwcli spellbook [<artifact.wwa>]", runSpellbookTestsCmd},
         {"f2p",        0, "wwcli f2p [<artifact.wwa> [<dataset_dir>]]", runF2pTestsCmd},

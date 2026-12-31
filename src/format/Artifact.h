@@ -61,8 +61,8 @@ namespace ww::format
     // when the client merely runs, and can sit still when the map data changes.
     // The field is kept as-is so nothing downstream shifts behaviour, but the
     // honest, machine-independent fingerprint of the baked map data is
-    // `collisionFingerprint` in the Provenance section. ADR 0005's soft-warn
-    // wants that one.
+    // `collisionFingerprint` in the Provenance section. Nothing compares
+    // either value at runtime (ADR 0005).
     struct ArtifactHeader
     {
         uint32_t magic;          // kArtifactMagic

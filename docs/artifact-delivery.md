@@ -133,8 +133,9 @@ nothing downstream can tell it from a real one. Re-bake instead.
 
 ## 3. `cacheRevision` in the header is not what its name says
 
-ADR 0005 describes a safety property: a cache-revision mismatch soft-warns that
-the artifact predates the running game data. **That has never worked.**
+ADR 0005 originally described a safety property: a cache-revision mismatch
+soft-warns that the artifact predates the running game data. **That was never
+built**, and the value it would have compared could not have supported it.
 
 `deriveCacheRevision` hashes the mtimes of `main_file_cache.dat2` and
 `main_file_cache.js5`. Those files **do not exist** — they are the old Java
@@ -145,8 +146,9 @@ when the client merely runs, and can sit still when the map data changes.
 
 The field is still written, unchanged, so nothing downstream shifts behaviour.
 `cacheDirMtime` in the provenance record preserves its raw input, honestly
-labelled. Repointing the runtime's soft-warn at `collisionFingerprint` is the real
-fix and is tracked separately — it is a behaviour change, not a provenance change.
+labelled. What identifies the map data is `collisionFingerprint`, which a host can
+read through `ww_artifact_collision_fingerprint`. Nothing compares it at runtime,
+so a stale map loads silently (see the ADR's amendment).
 
 Two revisions that would be genuinely meaningful exist in NXTCacheLibrary and are
 not exposed over its C ABI: `Index::version` (the map index's reference-table
